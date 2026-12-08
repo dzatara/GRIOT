@@ -98,12 +98,19 @@ Two real defects surfaced that no gate could have caught: a missing translation 
 threw a redbox on first load) and the header colliding with the status bar before
 `react-native-safe-area-context` was added. Both are fixed and confirmed by screenshot.
 
-### Metro needs polling on this machine
+### Why edits did not reach the phone — two separate causes
 
-The project lives on an external volume where native file events do not fire. Metro served stale
-bundles: edits saved to disk were simply absent from the bundle. `metro.config.js` now sets
-`watcher.usePolling = true, interval: 600`. If fast refresh ever appears to do nothing, restart
-with `npx expo start --clear` before debugging the code.
+Both were true, and fixing only one leaves you chasing a ghost:
+
+1. **`CI=1` disables reloads.** Metro logs `Metro is running in CI mode, reloads are disabled`.
+   The app on the phone keeps running the old bundle until it is force-stopped and relaunched, no
+   matter what is on disk. CI mode is right for scripted/headless runs and wrong for iterating.
+2. **External volume, unreliable file events.** Even a fresh bundle request returned the previous
+   transform of the edited file. `metro.config.js` now sets `watcher.usePolling = true` with a
+   600 ms interval.
+
+Iterating on the device: `npx expo start --localhost` (no `CI`). Scripted screenshot runs:
+`CI=1 npx expo start --localhost --clear`, then force-stop and relaunch the app.
 
 ### Repeating the check
 
