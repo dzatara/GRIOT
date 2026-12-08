@@ -51,3 +51,67 @@ Real evidence that no emulator can give: notification delivery while the app is 
 microphone and speech recognition with your own accent, battery drain over a day, and
 the feel of the record tap. Budget these checks into T05, T13 and T28 — they are the
 checks the guide asks for and the emulator cannot answer.
+
+## Detection: verified 8 December, and what it showed
+
+`adb` is not installed as part of any SDK here; platform-tools were fetched standalone (15 MB,
+no Android SDK, no Java) into
+`~/.hermes/profiles/sa/cache/scratch/platform-tools`. To check the device at any time:
+
+```bash
+export PATH="$HOME/.hermes/profiles/sa/cache/scratch/platform-tools:$PATH"
+adb devices -l          # attached devices (serial, model, state)
+adb mdns services       # Android 11+ wireless-debugging advertisements
+```
+
+Result on 8 December: `adb devices` empty, `adb mdns services` empty, and nothing phone-shaped on
+USB (`system_profiler SPUSBDataType`). **No Android device is detectable or usable yet** — that is
+a state of the setup, not a fault in the app.
+
+This Mac is currently tethered: `en1` at `172.20.10.10`, gateway `172.20.10.1` (the standard
+phone-hotspot subnet), gateway answers ping. If the Android phone is the one providing that
+hotspot, then it and the Mac are already on the same network and Metro is reachable at
+`http://172.20.10.10:8081` without any router — Expo Go can load the app with no adb at all.
+
+### To make it detectable
+
+- **USB:** Settings → About phone → tap Build number ×7 → Developer options → USB debugging on;
+  plug in; accept the RSA fingerprint prompt on the phone. `adb devices -l` then shows a serial.
+  A dock or hub can break data, so plug direct if the serial does not appear.
+- **Wireless (Android 11+):** Developer options → Wireless debugging → Pair device with pairing
+  code → `adb pair <ip>:<port>` with the code, then `adb connect <ip>:<port>`.
+- **Just to run the app:** neither is required. Install Expo Go, `npm start`, scan the QR.
+
+
+## Verified on device — 8 December, Pixel 7
+
+| Item | Value |
+|---|---|
+| Device | Pixel 7 (`2B281FDH200C6T`), authorised |
+| Android | 17 (SDK 37 from `ro.build.version.sdk`), ABI arm64-v8a |
+| Display | 1080×2400 @ 420 dpi (356 override) |
+| Expo Go | 58.0.6, installed via `adb install` (SDK 58 build) |
+| Transport | USB, with `adb reverse tcp:8081 tcp:8081` so Metro is reachable as `127.0.0.1:8081` |
+| App | Entries screen rendered from fixtures |
+
+Two real defects surfaced that no gate could have caught: a missing translation key (the app
+threw a redbox on first load) and the header colliding with the status bar before
+`react-native-safe-area-context` was added. Both are fixed and confirmed by screenshot.
+
+### Metro needs polling on this machine
+
+The project lives on an external volume where native file events do not fire. Metro served stale
+bundles: edits saved to disk were simply absent from the bundle. `metro.config.js` now sets
+`watcher.usePolling = true, interval: 600`. If fast refresh ever appears to do nothing, restart
+with `npx expo start --clear` before debugging the code.
+
+### Repeating the check
+
+```bash
+export PATH="$PWD/node_modules/.bin:$PATH"   # or the platform-tools path above
+adb devices -l
+adb reverse tcp:8081 tcp:8081
+npx expo start --localhost --clear           # CI=1 for non-interactive
+adb shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:8081"
+adb exec-out screencap -p > /tmp/shot.png
+```

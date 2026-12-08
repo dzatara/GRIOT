@@ -29,27 +29,45 @@
     "skipped": "Non fait"
   },
   "today": {
-    "greeting.morning": "Bonjour",
-    "greeting.afternoon": "Bon après-midi",
-    "greeting.evening": "Bonsoir",
-    "plan.title": "Plan",
-    "log.title": "Journal",
-    "anytime.title": "Sans heure fixe",
-    "empty.title": "Rien pour l'instant aujourd'hui",
-    "empty.body": "Votre prochain point est à {{time}}.",
-    "empty.action": "Commencer maintenant",
+    "greeting": {
+      "morning": "Bonjour",
+      "afternoon": "Bon après-midi",
+      "evening": "Bonsoir"
+    },
+    "plan": {
+      "title": "Plan"
+    },
+    "log": {
+      "title": "Journal"
+    },
+    "anytime": {
+      "title": "Sans heure fixe"
+    },
+    "empty": {
+      "title": "Rien pour l'instant aujourd'hui",
+      "body": "Votre prochain point est à {{time}}.",
+      "action": "Commencer maintenant"
+    },
     "nextCheckIn": "Prochain point à {{time}}",
     "record": "Parler",
     "recall": "Ouvrir",
     "lowConfidence": "À vérifier",
-    "a11y.planRow": "{{title}}, prévu à {{time}}, {{status}}",
-    "a11y.logRow": "{{title}}, {{time}}, {{kind}}",
-    "a11y.record": "Commencer l'enregistrement"
+    "a11y": {
+      "planRow": "{{title}}, prévu à {{time}}, {{status}}",
+      "logRow": "{{title}}, {{time}}, {{kind}}",
+      "record": "Commencer l'enregistrement"
+    }
   },
   "checkin": {
-    "morning.prompt": "Qu'est-ce qui compte le plus aujourd'hui ?",
-    "evening.prompt": "Comment s'est passée la journée ?",
-    "quick.prompt": "Qu'avez-vous en tête ?",
+    "morning": {
+      "prompt": "Qu'est-ce qui compte le plus aujourd'hui ?"
+    },
+    "evening": {
+      "prompt": "Comment s'est passée la journée ?"
+    },
+    "quick": {
+      "prompt": "Qu'avez-vous en tête ?"
+    },
     "record": "Parler",
     "stop": "Arrêter",
     "paused": "En pause",
@@ -60,71 +78,121 @@
     "resume": "Reprendre",
     "pause": "Pause",
     "openFull": "Ouvrir la vérification",
-    "a11y.sheet": "Fenêtre de point",
-    "a11y.waveform": "Niveau d'enregistrement",
-    "a11y.dismiss": "Fermer le point"
+    "a11y": {
+      "sheet": "Fenêtre de point",
+      "waveform": "Niveau d'enregistrement",
+      "dismiss": "Fermer le point"
+    }
   },
   "review": {
     "title": "Vérifier",
-    "transcript.title": "Ce que vous avez dit",
-    "items.title": "Éléments",
+    "transcript": {
+      "title": "Ce que vous avez dit"
+    },
+    "items": {
+      "title": "Éléments"
+    },
     "save": "Enregistrer",
     "editLater": "Modifier plus tard",
-    "empty.title": "Rien à vérifier",
-    "empty.body": "Parlez ou écrivez pour ajouter quelque chose.",
-    "error.title": "La mise en forme a échoué",
-    "error.body": "Vos mots sont conservés. Réessayez quand vous voulez.",
-    "a11y.confidence": "À vérifier",
-    "a11y.row": "{{title}}, {{kind}}, {{confidence}}"
+    "empty": {
+      "title": "Rien à vérifier",
+      "body": "Parlez ou écrivez pour ajouter quelque chose."
+    },
+    "error": {
+      "title": "La mise en forme a échoué",
+      "body": "Vos mots sont conservés. Réessayez quand vous voulez."
+    },
+    "a11y": {
+      "confidence": "À vérifier",
+      "row": "{{title}}, {{kind}}, {{confidence}}"
+    }
   },
   "onboarding": {
-    "welcome.title": "Deux minutes, deux fois par jour.",
-    "welcome.body": "Dictez votre plan du matin et votre soirée. GRIOT en fait une chronologie que vous pouvez parcourir.",
-    "welcome.cta": "Commencer",
-    "reminders.title": "Quand voulez-vous faire le point ?",
-    "reminders.morning": "Matin",
-    "reminders.evening": "Soir",
-    "reminders.quiet": "Heures calmes",
-    "ai.title": "Quelle place pour l'IA ?",
-    "ai.subtitle": "Modifiable à tout moment.",
-    "ai.level.basic.title": "Sur ce téléphone",
-    "ai.level.basic.body": "Rien de ce que vous dites ne quitte votre téléphone. Le tri se fait sur l'appareil.",
-    "ai.level.assisted.title": "IA GRIOT",
-    "ai.level.assisted.body": "Votre texte est envoyé à un service d'IA pour être mis en forme. L'audio reste sur votre téléphone.",
-    "ai.level.own.title": "Votre propre IA",
-    "ai.level.own.badge": "Bientôt",
-    "ai.level.own.body": "Utilisez votre propre clé API chez le fournisseur de votre choix. La clé reste dans le trousseau du téléphone.",
-    "ai.footnote": "Rien n'est envoyé avant votre confirmation.",
-    "permissions.mic": "GRIOT a besoin du micro pour enregistrer vos points. L'audio est d'abord enregistré sur votre téléphone.",
-    "permissions.notify": "Les notifications font arriver les points jusqu'à vous. Vous pouvez les couper dans les réglages."
+    "welcome": {
+      "title": "Deux minutes, deux fois par jour.",
+      "body": "Dictez votre plan du matin et votre soirée. GRIOT en fait une chronologie que vous pouvez parcourir.",
+      "cta": "Commencer"
+    },
+    "reminders": {
+      "title": "Quand voulez-vous faire le point ?",
+      "morning": "Matin",
+      "evening": "Soir",
+      "quiet": "Heures calmes"
+    },
+    "ai": {
+      "title": "Quelle place pour l'IA ?",
+      "subtitle": "Modifiable à tout moment.",
+      "level": {
+        "basic": {
+          "title": "Sur ce téléphone",
+          "body": "Rien de ce que vous dites ne quitte votre téléphone. Le tri se fait sur l'appareil."
+        },
+        "assisted": {
+          "title": "IA GRIOT",
+          "body": "Votre texte est envoyé à un service d'IA pour être mis en forme. L'audio reste sur votre téléphone."
+        },
+        "own": {
+          "title": "Votre propre IA",
+          "badge": "Bientôt",
+          "body": "Utilisez votre propre clé API chez le fournisseur de votre choix. La clé reste dans le trousseau du téléphone."
+        }
+      },
+      "footnote": "Rien n'est envoyé avant votre confirmation."
+    },
+    "permissions": {
+      "mic": "GRIOT a besoin du micro pour enregistrer vos points. L'audio est d'abord enregistré sur votre téléphone.",
+      "notify": "Les notifications font arriver les points jusqu'à vous. Vous pouvez les couper dans les réglages."
+    }
   },
   "archive": {
     "title": "Archives",
-    "tab.list": "Liste",
-    "tab.calendar": "Calendrier",
-    "search.placeholder": "Rechercher dans vos journées",
-    "empty.title": "Aucune entrée",
-    "empty.body": "Vos journées apparaîtront ici dès le premier enregistrement.",
-    "filter.type": "Type",
-    "filter.date": "Date"
+    "tab": {
+      "list": "Liste",
+      "calendar": "Calendrier"
+    },
+    "search": {
+      "placeholder": "Rechercher dans vos journées"
+    },
+    "empty": {
+      "title": "Aucune entrée",
+      "body": "Vos journées apparaîtront ici dès le premier enregistrement."
+    },
+    "filter": {
+      "type": "Type",
+      "date": "Date"
+    }
   },
   "settings": {
-    "focus.title": "Votre profil",
-    "focus.change": "Modifier",
-    "focus.blended": "Mixte",
+    "focus": {
+      "title": "Votre profil",
+      "change": "Modifier",
+      "blended": "Mixte"
+    },
     "language": "Langue",
     "appearance": "Apparence"
   },
   "entries": {
     "title": "Entrées",
-    "search.placeholder": "Rechercher dans vos jours",
-    "empty.title": "Aucune entrée",
-    "empty.body": "Vos journées apparaîtront ici dès le premier enregistrement.",
-    "card.items": "{{count}} éléments",
-    "card.photos": "{{count}} photos",
-    "a11y.card": "{{day}}, {{summary}}, {{count}}",
+    "search": {
+      "placeholder": "Rechercher dans vos jours"
+    },
+    "empty": {
+      "title": "Aucune entrée",
+      "body": "Vos journées apparaîtront ici dès le premier enregistrement."
+    },
+    "card": {
+      "items": "{{count}} éléments",
+      "photos": "{{count}} photos",
+      "item_one": "{{count}} élément",
+      "item_other": "{{count}} éléments",
+      "photo_one": "{{count}} photo",
+      "photo_other": "{{count}} photos"
+    },
+    "a11y": {
+      "card": "{{day}}, {{summary}}, {{count}}",
+      "audio": "Enregistrement audio"
+    },
     "today": "Aujourd'hui",
-    "yesterday": "Hier",
-    "a11y.audio": "Enregistrement audio"
+    "yesterday": "Hier"
   }
 }

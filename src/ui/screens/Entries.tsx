@@ -246,6 +246,21 @@ function splitColumns(cards: EntryCardVM[]) {
   return [left, right] as const;
 }
 
+
+/**
+ * Arabic needs six forms and this is not that. For EN and FR the rule is one vs rest,
+ * and copy carries both variants so translators can inflect properly instead of
+ * appending an "s" in code.
+ */
+function plural(
+  t: (key: string, vars?: Record<string, string | number>) => string,
+  count: number,
+  oneKey: string,
+  otherKey: string,
+): string {
+  return t(count === 1 ? oneKey : otherKey, { count });
+}
+
 function MediaBlock({
   items,
   overflow,
@@ -298,12 +313,11 @@ function EntryCardView({
   const t = useT();
   const theme = useTheme();
   const photos = card.media.length + card.moreMedia;
+  const items = plural(t, card.itemCount, 'entries.card.item_one', 'entries.card.item_other');
   const countLabel =
     photos > 0
-      ? `${t('entries.card.items', { count: card.itemCount })} · ${t('entries.card.photos', {
-          count: photos,
-        })}`
-      : t('entries.card.items', { count: card.itemCount });
+      ? `${items} · ${plural(t, photos, 'entries.card.photo_one', 'entries.card.photo_other')}`
+      : items;
 
   return (
     <Pressable

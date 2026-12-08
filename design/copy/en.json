@@ -29,27 +29,45 @@
     "skipped": "Skipped"
   },
   "today": {
-    "greeting.morning": "Good morning",
-    "greeting.afternoon": "Good afternoon",
-    "greeting.evening": "Good evening",
-    "plan.title": "Plan",
-    "log.title": "Log",
-    "anytime.title": "No set time",
-    "empty.title": "Nothing yet today",
-    "empty.body": "Your next check-in is at {{time}}.",
-    "empty.action": "Start now",
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "plan": {
+      "title": "Plan"
+    },
+    "log": {
+      "title": "Log"
+    },
+    "anytime": {
+      "title": "No set time"
+    },
+    "empty": {
+      "title": "Nothing yet today",
+      "body": "Your next check-in is at {{time}}.",
+      "action": "Start now"
+    },
     "nextCheckIn": "Next check-in {{time}}",
     "record": "Record",
     "recall": "Open",
     "lowConfidence": "Check this",
-    "a11y.planRow": "{{title}}, planned for {{time}}, {{status}}",
-    "a11y.logRow": "{{title}}, {{time}}, {{kind}}",
-    "a11y.record": "Start recording"
+    "a11y": {
+      "planRow": "{{title}}, planned for {{time}}, {{status}}",
+      "logRow": "{{title}}, {{time}}, {{kind}}",
+      "record": "Start recording"
+    }
   },
   "checkin": {
-    "morning.prompt": "What matters most today?",
-    "evening.prompt": "How did today go?",
-    "quick.prompt": "What is on your mind?",
+    "morning": {
+      "prompt": "What matters most today?"
+    },
+    "evening": {
+      "prompt": "How did today go?"
+    },
+    "quick": {
+      "prompt": "What is on your mind?"
+    },
     "record": "Record",
     "stop": "Stop",
     "paused": "Paused",
@@ -60,71 +78,121 @@
     "resume": "Resume",
     "pause": "Pause",
     "openFull": "Open full review",
-    "a11y.sheet": "Check-in sheet",
-    "a11y.waveform": "Recording level",
-    "a11y.dismiss": "Dismiss check-in"
+    "a11y": {
+      "sheet": "Check-in sheet",
+      "waveform": "Recording level",
+      "dismiss": "Dismiss check-in"
+    }
   },
   "review": {
     "title": "Review",
-    "transcript.title": "What you said",
-    "items.title": "Items",
+    "transcript": {
+      "title": "What you said"
+    },
+    "items": {
+      "title": "Items"
+    },
     "save": "Save",
     "editLater": "Edit later",
-    "empty.title": "Nothing to review",
-    "empty.body": "Speak or type to add something.",
-    "error.title": "Could not organise this",
-    "error.body": "Your words are saved. Try again when you are ready.",
-    "a11y.confidence": "Needs checking",
-    "a11y.row": "{{title}}, {{kind}}, {{confidence}}"
+    "empty": {
+      "title": "Nothing to review",
+      "body": "Speak or type to add something."
+    },
+    "error": {
+      "title": "Could not organise this",
+      "body": "Your words are saved. Try again when you are ready."
+    },
+    "a11y": {
+      "confidence": "Needs checking",
+      "row": "{{title}}, {{kind}}, {{confidence}}"
+    }
   },
   "onboarding": {
-    "welcome.title": "Two minutes, twice a day.",
-    "welcome.body": "Speak your morning plan and your evening. GRIOT turns both into a timeline you can search.",
-    "welcome.cta": "Get started",
-    "reminders.title": "When should we check in?",
-    "reminders.morning": "Morning",
-    "reminders.evening": "Evening",
-    "reminders.quiet": "Quiet hours",
-    "ai.title": "How much AI do you want?",
-    "ai.subtitle": "You can change this at any time.",
-    "ai.level.basic.title": "On this phone",
-    "ai.level.basic.body": "Nothing you say leaves your phone. Planning and sorting happen on the device.",
-    "ai.level.assisted.title": "GRIOT AI",
-    "ai.level.assisted.body": "Your text is sent to an AI service to organise it. Audio stays on your phone.",
-    "ai.level.own.title": "Your own AI",
-    "ai.level.own.badge": "Coming soon",
-    "ai.level.own.body": "Use your own API key with the provider you choose. The key stays in your phone's keychain.",
-    "ai.footnote": "Nothing is sent until you confirm.",
-    "permissions.mic": "GRIOT needs the microphone to record your check-ins. Audio is saved on your phone first.",
-    "permissions.notify": "Notifications are how check-ins reach you. You can turn them off in settings."
+    "welcome": {
+      "title": "Two minutes, twice a day.",
+      "body": "Speak your morning plan and your evening. GRIOT turns both into a timeline you can search.",
+      "cta": "Get started"
+    },
+    "reminders": {
+      "title": "When should we check in?",
+      "morning": "Morning",
+      "evening": "Evening",
+      "quiet": "Quiet hours"
+    },
+    "ai": {
+      "title": "How much AI do you want?",
+      "subtitle": "You can change this at any time.",
+      "level": {
+        "basic": {
+          "title": "On this phone",
+          "body": "Nothing you say leaves your phone. Planning and sorting happen on the device."
+        },
+        "assisted": {
+          "title": "GRIOT AI",
+          "body": "Your text is sent to an AI service to organise it. Audio stays on your phone."
+        },
+        "own": {
+          "title": "Your own AI",
+          "badge": "Coming soon",
+          "body": "Use your own API key with the provider you choose. The key stays in your phone's keychain."
+        }
+      },
+      "footnote": "Nothing is sent until you confirm."
+    },
+    "permissions": {
+      "mic": "GRIOT needs the microphone to record your check-ins. Audio is saved on your phone first.",
+      "notify": "Notifications are how check-ins reach you. You can turn them off in settings."
+    }
   },
   "archive": {
     "title": "Archive",
-    "tab.list": "List",
-    "tab.calendar": "Calendar",
-    "search.placeholder": "Search your days",
-    "empty.title": "No entries yet",
-    "empty.body": "Your days appear here once you record one.",
-    "filter.type": "Type",
-    "filter.date": "Date"
+    "tab": {
+      "list": "List",
+      "calendar": "Calendar"
+    },
+    "search": {
+      "placeholder": "Search your days"
+    },
+    "empty": {
+      "title": "No entries yet",
+      "body": "Your days appear here once you record one."
+    },
+    "filter": {
+      "type": "Type",
+      "date": "Date"
+    }
   },
   "settings": {
-    "focus.title": "Your focus",
-    "focus.change": "Change",
-    "focus.blended": "Mixed",
+    "focus": {
+      "title": "Your focus",
+      "change": "Change",
+      "blended": "Mixed"
+    },
     "language": "Language",
     "appearance": "Appearance"
   },
   "entries": {
     "title": "Entries",
-    "search.placeholder": "Search your days",
-    "empty.title": "No entries yet",
-    "empty.body": "Your days appear here once you record one.",
-    "card.items": "{{count}} items",
-    "card.photos": "{{count}} photos",
-    "a11y.card": "{{day}}, {{summary}}, {{count}}",
+    "search": {
+      "placeholder": "Search your days"
+    },
+    "empty": {
+      "title": "No entries yet",
+      "body": "Your days appear here once you record one."
+    },
+    "card": {
+      "items": "{{count}} items",
+      "photos": "{{count}} photos",
+      "item_one": "{{count}} item",
+      "item_other": "{{count}} items",
+      "photo_one": "{{count}} photo",
+      "photo_other": "{{count}} photos"
+    },
+    "a11y": {
+      "card": "{{day}}, {{summary}}, {{count}}",
+      "audio": "Audio recording"
+    },
     "today": "Today",
-    "yesterday": "Yesterday",
-    "a11y.audio": "Audio recording"
+    "yesterday": "Yesterday"
   }
 }
