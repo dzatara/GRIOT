@@ -203,6 +203,16 @@
   </ul>
 </div>
 
+<h2>Security posture <span class="dim" style="text-transform:none;letter-spacing:0">— docs/security/assessment-log.md</span></h2>
+<div class="panel">
+  <ul>
+    <li><b style="color:var(--blocked)">4 high</b> · unencrypted database · no key management · proxy hygiene unbuilt · export would ship plaintext</li>
+    <li><b style="color:var(--partial)">5 medium</b> · custom-scheme deep links · no transcript-logging rule · EXIF stripping · no TLS policy · no app lock</li>
+    <li><b>3 low</b> · dev-toolchain advisories · unsigned dev tooling · unapproved install scripts</li>
+    <li class="dim">Gate: <code>npm run security</code> runs advisories, secrets, SQL interpolation, privacy claims and debug output on every verify and in CI. 5/5 passing.</li>
+  </ul>
+</div>
+
 <h2>Verified today</h2>
 <div class="panel">
   <ul>
