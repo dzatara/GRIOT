@@ -19,13 +19,13 @@ export function TimelineRow({ item, onPress }: { item: TimelineItemVM; onPress: 
   // same check at reduced weight rather than a different, smaller-looking shape.
   const hasMark = item.status === 'done' || item.status === 'partial' || item.status === 'skipped';
   const isSkipped = item.status === 'skipped';
+  const isPartial = item.status === 'partial';
   const markColour =
     item.status === 'done'
       ? theme.color.accent
       : item.status === 'partial'
         ? theme.color.accent
         : theme.color.textTertiary;
-  const markOpacity = item.status === 'partial' ? 0.55 : 1;
 
   const parts = [item.title, item.statusLabel];
   if (item.startLabel) parts.push(`at ${item.startLabel}`);
@@ -72,21 +72,41 @@ export function TimelineRow({ item, onPress }: { item: TimelineItemVM; onPress: 
       >
         {hasMark && isSkipped ? (
           // Drawn, not typed: a dash glyph's ink sits off-centre inside its advance width, so
-          // it never lined up with the checkmarks above it.
+          // it never lined up with the marks above it.
           <View
             style={{
-              width: theme.space[3],
+              width: theme.space[4],
               height: theme.size.hairline * 2,
-              borderRadius: theme.radius.pill,
+              borderRadius: theme.size.iconStroke,
               backgroundColor: theme.color.textTertiary,
             }}
           />
+        ) : hasMark && isPartial ? (
+          // A half-filled disc says "partly done" in a way a check cannot, and drawing it keeps
+          // its diameter identical to the check's height instead of inheriting a glyph's ink size.
+          <View
+            style={{
+              width: theme.space[4],
+              height: theme.space[4],
+              borderRadius: theme.space[4] / 2,
+              borderWidth: theme.size.iconStroke,
+              borderColor: theme.color.accent,
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              style={{
+                width: theme.space[4] / 2,
+                height: theme.space[4],
+                backgroundColor: theme.color.accent,
+              }}
+            />
+          </View>
         ) : hasMark ? (
           <AppText
             variant="bodyStrong"
             style={{
               color: markColour,
-              opacity: markOpacity,
               fontSize: theme.type.body.size,
               lineHeight: theme.size.icon,
             }}

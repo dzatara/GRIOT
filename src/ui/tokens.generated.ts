@@ -120,7 +120,8 @@ export const tokens = {
     "touchTarget": 44,
     "hairline": 1,
     "recordButton": 72,
-    "icon": 20
+    "icon": 20,
+    "iconStroke": 2
   },
   "opacity": {
     "disabled": 0.4,

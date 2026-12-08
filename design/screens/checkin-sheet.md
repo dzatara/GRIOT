@@ -15,8 +15,8 @@ Height 50–70% of the viewport (`sheet.heightRatio`); it opens at 0.62 and expa
 │ │            ▬▬▬▬  drag handle         │ │  space.3 above, 36x4, hairline colour
 │ │  Morning check-in          caption   │ │  textSecondary
 │ │                                      │ │
-│ │  What matters most                title
-│ │  today?                              │ │  max 2 lines, title type
+│ │  What's planned                  title
+│ │  for today?                          │ │  max 2 lines, title type
 │ │                                      │ │
 │ │            ◉  Record                 │ │  recordButton 72, accent. recording: recording colour
 │ │        0:14 · wave ▁▃▅▇▅▃▁           │ │  waveform 96x28, caption timer

@@ -29,12 +29,12 @@ const baseItem: TimelineItemVM = {
 
 describe('PromptCard', () => {
   it('shows the question as a heading for the screen reader', async () => {
-    await wrap(<PromptCard type="morning" prompt="What matters most today?" />);
-    expect(screen.getByRole('header', { name: 'What matters most today?' })).toBeTruthy();
+    await wrap(<PromptCard type="morning" prompt="What's planned for today?" />);
+    expect(screen.getByRole('header', { name: "What's planned for today?" })).toBeTruthy();
   });
 
   it('marks which check-in this is', async () => {
-    await wrap(<PromptCard type="evening" prompt="How did today go?" />);
+    await wrap(<PromptCard type="evening" prompt="What happened today?" />);
     expect(screen.getByText('Evening check-in')).toBeTruthy();
   });
 });
@@ -124,7 +124,7 @@ describe('Waveform', () => {
   });
 });
 interface RenderedNode {
-  props?: { style?: { width?: number; height?: number } };
+  props?: { style?: { width?: number; height?: number; overflow?: string } };
   children?: (RenderedNode | string)[] | null;
 }
 
@@ -163,14 +163,18 @@ describe('TimelineRow marks', () => {
     await view.unmount();
   });
 
-  it('uses the identical check glyph for done and partial', async () => {
+  it('distinguishes partial from done, and does not reuse the check', async () => {
     const done = await wrap(<TimelineRow item={row('done')} onPress={() => {}} />);
     expect(done.getAllByText('✓')).toHaveLength(1);
     await done.unmount();
 
     const partial = await wrap(<TimelineRow item={row('partial')} onPress={() => {}} />);
-    expect(partial.getAllByText('✓')).toHaveLength(1);
-    expect(partial.queryByText('◐')).toBeNull();
+    expect(partial.queryByText('✓')).toBeNull();
+    // The half disc is drawn, not typed, so its diameter is the token, not a glyph's ink.
+    const discs = collect(partial.toJSON() as unknown as RenderedNode).filter(
+      (n) => n.props?.style?.overflow === 'hidden',
+    );
+    expect(discs).toHaveLength(1);
     await partial.unmount();
   });
 });

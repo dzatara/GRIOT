@@ -101,9 +101,10 @@ what this rebuild starts from. The lesson is in F-16: a document is not verified
 Padding, mark parity and disabled contrast were reported from the device. Padding: a row's time and
 mark sat against the card edge, which breaks first with a longer time string in a longer locale.
 Marks: "partial" used a different glyph (◐) from "done" (✓) — two glyphs have different ink sizes,
-so no font-size matching makes them equal; every state now shares one check, partial at reduced
-weight, and skipped is a drawn rule because a dash glyph is offset inside its advance width and
-never lined up with the check (→ F-15).
+so no font-size matching makes them equal. A shared check was tried and rejected in review: a check
+does not say "partly". Partial is a drawn half-disc at the same diameter as the check's ink height
+(36px vs 35px measured on device), and skipped is a drawn rule, because a dash glyph is offset
+inside its advance width and never lined up (→ F-15).
 
 
 ## Findings register
@@ -123,7 +124,7 @@ never lined up with the check (→ F-15).
 | F-05 | Low | `adb` platform-tools fetched without checksum verification | Dev machine only |
 | F-13 | Low | npm install-scripts for `fsevents`/`@parcel/watcher` are unapproved by the wrapper | Review before release |
 | F-14 | Medium | A disabled state communicated only by opacity can fall below readable contrast (dark Save was ~1.2:1) | Fixed at T10; contrast pairs enforced by test |
-| F-15 | Low | Marks communicated by different glyphs cannot be made optically equal by sizing | Fixed at T10; render assertions pin one glyph and one mark box |
+| F-15 | Low | Marks communicated by different glyphs cannot be made optically equal by sizing | Fixed at T10: marks are drawn shapes at matched geometry, not glyphs |
 | F-16 | Medium | The security log itself was overwritten with unrelated HTML at T08 and the loss went unnoticed until T10 | Rebuilt from git; written with a verifying tool from now on |
 
 ## Post-MVP improvement backlog
