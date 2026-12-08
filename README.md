@@ -1,7 +1,7 @@
 # GRIOT
 
-Two minutes, twice a day. Speak your morning plan and your evening; GRIOT turns both into a
-timeline you can search.
+Two minutes, twice a day. Journal progressively by speaking your morning plan and then narrating your activities in the evening; GRIOT turns your plan into actionable steps and records the events after, helping you develop a journalling habit progressively.
+Search your entries and use it as an idea dump, develop your own persona and have it all available on your device.
 
 ## Documents
 
