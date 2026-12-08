@@ -62,7 +62,7 @@ GRIOT turns journaling into a two-minute spoken conversation twice a day. A morn
 
 **Morning check-in**
 
-- Scheduled notification with a rotating prompt ('What matters most today?').
+- Scheduled notification with a rotating prompt ("What's today's plan?" / "How did the day go?").
 - Voice or text answer is parsed into tasks with optional start time, duration and priority.
 - Result shown as an editable timeline. The user confirms before it is saved.
 - Unscheduled tasks go into an 'Anytime today' list.
