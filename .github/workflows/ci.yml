@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generated tokens are in sync with design/tokens.json
+        run: |
+          npm run tokens
+          git diff --exit-code -- src/ui/tokens.generated.ts             || (echo "tokens.generated.ts is stale: run npm run tokens and commit" && exit 1)
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Layer boundaries and lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test -- --ci

@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "GRIOT",
+    "slug": "griot",
+    "scheme": "griot",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "me.selom.griot"
+    },
+    "android": {
+      "package": "me.selom.griot",
+      "adaptiveIcon": {
+        "backgroundColor": "#FAFAF9",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [],
+    "extra": {
+      "locale": {
+        "en": "./design/copy/en.json",
+        "fr": "./design/copy/fr.json"
+      }
+    }
+  }
+}
