@@ -12,8 +12,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "jest",
-    "verify": "npm run typecheck && npm run lint && npm test",
-    "test:coverage": "jest --coverage --collectCoverageFrom=src/data/repositories/**/*.ts"
+    "verify": "npm run typecheck && npm run lint && npm test && npm run security",
+    "test:coverage": "jest --coverage --collectCoverageFrom=src/data/repositories/**/*.ts",
+    "security": "bash scripts/security-check.sh"
   },
   "dependencies": {
     "expo": "~58.1.1",

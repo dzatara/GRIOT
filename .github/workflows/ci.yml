@@ -34,3 +34,6 @@ jobs:
 
       - name: Repository coverage gate (90%)
         run: npm run test:coverage -- --ci
+
+      - name: Security checks (advisories, secrets, SQL interpolation, claims, logs)
+        run: npm run security

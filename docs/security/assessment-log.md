@@ -1,0 +1,137 @@
+# Security assessment log
+
+A running record, appended after every task rather than written once at the end. The value is in
+the pattern: what each task opened, and what we chose not to fix yet.
+
+Run `npm run security` (or `bash scripts/security-check.sh`) — it is wired into CI.
+
+## Threat model, stated plainly
+
+GRIOT holds a person's most candid text and photographs, on a device that is sometimes shared,
+often lost, and never logged into. There are no accounts, so there is no server-side identity to
+compromise — which removes a whole class of breaches and leaves four that matter:
+
+1. **Device compromise** — someone holding the unlocked phone, or a backup of it.
+2. **At-rest exposure** — the database file copied off the device by malware or a forensic tool.
+3. **The proxy** — the one place plaintext leaves the device, by the user's explicit choice.
+4. **Supply chain** — a dependency or build artefact that does something undeclared.
+
+Everything below is judged against those four.
+
+## Automated checks (and their limits)
+
+| Check | Catches | Does not catch |
+|---|---|---|
+| `npm audit` (prod fails on high/critical) | known advisories in shipped packages | a malicious package with no advisory |
+| Secret scan over tracked files | a key pasted into source or docs | secrets already in git history pre-scrub |
+| SQL interpolation scan | query text built from values | a logic bug that queries the wrong table |
+| Privacy-claim scan | copy promising encryption the driver lacks | a false claim phrased differently |
+| `console.*` scan | transcript text reaching logcat | a third-party SDK logging for us |
+
+What is **not** covered at all yet: SAST beyond lint, dependency-integrity review, on-device
+inspection, fuzzing of the parser, and any review of the proxy (it does not exist yet).
+
+## Per-task assessments
+
+### T00 — UI model bake-off
+No production code. Models were driven through `hermes` with a throwaway sandbox.
+**Finding:** none for the product. Worth noting the bake-off leaves generated code from five
+models on disk under `_bakeoff/`; it is gitignored, and contains no user data.
+
+### T01 — scaffold, CI, boundaries
+`expo`, `react-native`, `typescript` pinned. No install scripts declared in `package.json`. The
+layer-boundary lint rule is a security control as much as an architecture one: it stops a screen
+from reaching `expo-sqlite` or `expo-secure-store` directly, which is how storage access drifts
+out of the reviewed path. `.env` untracked and ignored.
+**Finding:** 22 moderate advisories, all in the Jest/Babel toolchain (`glob` AbortSignal bypass and
+its dependents). Dev-only, never shipped → F-02.
+
+### T02 — token pipeline
+Generator reads a local JSON and writes TypeScript. No network, no eval, no dynamic imports.
+**Finding:** none.
+
+### T03 — i18n
+Copy is inlined into the bundle. No user data. Reviewed the privacy-adjacent strings against D6:
+the onboarding text says "audio stays on your phone" and does not claim the database is encrypted.
+**Finding:** the claim "Nothing you say leaves your phone" belongs to the Basic level only; if that
+copy is ever reused for the Assisted level it becomes false. Enforced by the privacy-claim scan →
+F-11.
+
+### T06 — database, migrations, driver
+- Migration SQL is source-only; the single `PRAGMA user_version = ${…}` interpolation is guarded by
+  an integer assertion and never touches user input.
+- Each migration runs inside `BEGIN … COMMIT` with the version bump in the same transaction, so a
+  crash cannot leave a database claiming to be newer than it is.
+- `PRAGMA foreign_keys` is set per connection in the open path and in every test, because the
+  default is OFF and the cascade tests would otherwise pass vacuously.
+- **The database is not encrypted.** `handle.encrypted` is `false` and says so → F-01, F-04.
+- Media paths are constrained to relative by CHECK, so a restored backup cannot point at another
+  device's container → prevents a class of path traversal at restore time.
+
+### T07 — repositories
+Every query is parameterised. The two interpolation sites are reviewed exceptions: a guarded
+`PRAGMA` and a `?` placeholder list whose length comes from an array, not from a value. No query
+takes an identifier from the caller — table and column names are literals in source.
+**Finding:** `listForEntries` builds `IN (?, ?, …)`. It is safe today because the count is derived
+from the array length, but a future caller passing 10,000 ids would hit SQLite's variable limit —
+a availability bug, not an injection one → noted in backlog.
+
+## Findings register
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| F-01 | **High** | Database stored unencrypted; device theft or file copy exposes everything | Accepted until T04; D6 |
+| F-04 | **High** | No key management exists, so "delete everything" cannot be made cryptographic yet | Blocked by F-01 |
+| F-06 | **High** | The AI proxy does not exist; auth, per-device caps, redaction and log hygiene are all unbuilt | Planned T16/T17 |
+| F-08 | **High** | Export/backup, if built before encryption lands, produces a plaintext archive of everything | Blocked by F-01 |
+| F-03 | Medium | `griot://` is an unverified custom scheme; any installed app can register it and receive deep links | Post-MVP (App Links / Universal Links) |
+| F-11 | Medium | No enforced rule that transcripts never enter `ai_log`, crash reports or analytics | Planned T16/T18 + test |
+| F-07 | Medium | Photo EXIF (GPS) must be stripped **before** the file is written, not after | Planned with media capture |
+| F-09 | Medium | No TLS policy for proxy calls; no pinning, no explicit cleartext refusal | Planned T16 |
+| F-12 | Medium | No app-level lock; anyone with the unlocked phone reads the archive | Accepted for MVP; post-MVP biometric |
+| F-02 | Low | 22 moderate advisories in the dev toolchain | Tracked; dev-only |
+| F-05 | Low | `adb` platform-tools fetched without checksum verification | Dev machine only |
+| F-13 | Low | npm install-scripts for `fsevents`/`@parcel/watcher` are unapproved by the wrapper | Review before release |
+
+## Post-MVP improvement backlog
+
+Ordered by what it buys, not by effort. Each names the check that will prove it.
+
+**Before any beta with real user words**
+
+1. **Encryption on** (F-01/F-04): SQLCipher-capable driver, key in the platform keystore, and
+   *delete everything destroys the key*. Proof: a test that reopens the file without the keystore
+   entry and fails loudly; a test that after delete, the raw bytes contain no readable text.
+2. **Proxy hygiene** (F-06/F-11): per-device token stored in secure storage, IP ceiling, request
+   logs containing method/status/latency only. Proof: a test asserting the log line for a request
+   contains no substring of the prompt.
+3. **No transcripts in error paths**: a scrubber between any crash/analytics SDK and its payload.
+   Proof: unit test with a fixture transcript; grep for the SDK call sites.
+
+**Before public launch**
+
+4. **Verified deep links** (F-03): App Links + Universal Links so the OS cannot hand `griot://` to
+   another app; keep the custom scheme only as a dev fallback.
+5. **App lock** (F-12): optional biometric gate on open, using the keystore; must not lock the user
+   out of their own export.
+6. **EXIF stripping with a GPS-tagged fixture** (F-07): a test that imports a photo with coordinates
+   and asserts they are absent from both the stored file and any derived thumbnail.
+7. **Export safety** (F-08): plaintext warning with a size estimate, optional encrypted zip, and PDF
+   metadata scrubbed of author/device strings.
+8. **Dependency integrity** (F-02/F-13): lockfile review, `npm ci --ignore-scripts` in CI, Dependabot
+   with a human on the merge, and a pinned Node image digest.
+9. **Threat-model refresh** with abuse cases: shared phone, handoff to a partner, a malicious backup
+   file dropped into the restore flow.
+
+**Cheap wins worth collecting along the way**
+
+10. `FLAG_SECURE` on the archive and review screens so screenshots and the app-switcher thumbnail
+    do not leak entries.
+11. Cap `listForEntries` batch size, or chunk it, before any screen asks for a year at once.
+12. Turn on `PRAGMA trusted_schema=OFF` and `secure_delete=ON` where the driver allows it.
+
+## Standing rule
+
+No user-facing string may claim a security property the code does not have. The driver's
+`encrypted` flag is the reference for what is true; the privacy-claim scan exists to catch the gap
+when someone writes copy faster than the code.
