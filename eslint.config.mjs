@@ -80,6 +80,11 @@ export default tseslint.config(
     },
   },
   {
+    // Metro and Babel configs are CommonJS by requirement, not by preference.
+    files: ['*.config.js', 'babel.config.js', 'metro.config.js'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
