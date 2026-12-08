@@ -123,3 +123,54 @@ describe('Waveform', () => {
     expect(screen.getByLabelText(/paused/i)).toBeTruthy();
   });
 });
+interface RenderedNode {
+  props?: { style?: { width?: number; height?: number } };
+  children?: (RenderedNode | string)[] | null;
+}
+
+/**
+ * Walks the rendered tree the way a layout engine would see it. Used instead of
+ * `UNSAFE_getAllByType`, which testing-library v14 removed.
+ */
+function collect(node: RenderedNode | (RenderedNode | string)[] | string | null, out: RenderedNode[] = []): RenderedNode[] {
+  if (!node || typeof node === 'string') return out;
+  if (Array.isArray(node)) {
+    node.forEach((child) => collect(child, out));
+    return out;
+  }
+  out.push(node);
+  (node.children ?? []).forEach((child) => collect(child, out));
+  return out;
+}
+
+describe('TimelineRow marks', () => {
+  const row = (status: 'done' | 'partial' | 'skipped') => ({ ...baseItem, status, statusLabel: status });
+
+  it('gives every state the same fixed mark box, so the ink centres line up', async () => {
+    for (const status of ['done', 'partial', 'skipped'] as const) {
+      const view = await wrap(<TimelineRow item={row(status)} onPress={() => {}} />);
+      const boxes = collect(view.toJSON() as unknown as RenderedNode).filter(
+        (n) => n.props?.style?.width === 20 && n.props?.style?.height === 20,
+      );
+      expect(boxes.length).toBeGreaterThan(0);
+      await view.unmount();
+    }
+  });
+
+  it('draws the skipped rule rather than typing a dash', async () => {
+    const view = await wrap(<TimelineRow item={row('skipped')} onPress={() => {}} />);
+    expect(view.queryByText('–')).toBeNull();
+    await view.unmount();
+  });
+
+  it('uses the identical check glyph for done and partial', async () => {
+    const done = await wrap(<TimelineRow item={row('done')} onPress={() => {}} />);
+    expect(done.getAllByText('✓')).toHaveLength(1);
+    await done.unmount();
+
+    const partial = await wrap(<TimelineRow item={row('partial')} onPress={() => {}} />);
+    expect(partial.getAllByText('✓')).toHaveLength(1);
+    expect(partial.queryByText('◐')).toBeNull();
+    await partial.unmount();
+  });
+});

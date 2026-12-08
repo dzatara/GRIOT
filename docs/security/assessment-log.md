@@ -1,226 +1,170 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>GRIOT — build status</title>
-<style>
-  :root{
-    --fg: var(--foreground, #1c1c1e);
-    --fg2: var(--muted-foreground, #6b6b70);
-    --line: var(--border, #e5e5e3);
-    --accent: var(--accent, #3e63dd);
-    --card: var(--card, #fff);
-    --done: #2f9e6b;
-    --partial: #c98a00;
-    --blocked: #d0454c;
-    --next: #3e63dd;
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0; padding:16px 18px 28px;
-    font:14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-    color:var(--fg); background:transparent;
-  }
-  header{display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:4px}
-  h1{font-size:19px; letter-spacing:-.3px; margin:0; font-weight:650}
-  .meta{font-size:11.5px; color:var(--fg2); font-variant-numeric:tabular-nums}
-  .bar{height:6px; border-radius:4px; background:var(--line); overflow:hidden; margin:12px 0 6px; display:flex}
-  .bar i{display:block; height:100%}
-  .b-done{background:var(--done)} .b-partial{background:var(--partial)} .b-blocked{background:var(--blocked)}
-  .legend{display:flex; gap:14px; font-size:11.5px; color:var(--fg2); margin-bottom:16px; flex-wrap:wrap}
-  .legend b{font-weight:600; color:var(--fg); font-variant-numeric:tabular-nums}
-  table{width:100%; border-collapse:collapse; margin-bottom:20px}
-  th{
-    text-align:left; font-size:10.5px; letter-spacing:.7px; text-transform:uppercase;
-    color:var(--fg2); font-weight:600; padding:0 8px 6px 0; border-bottom:1px solid var(--line);
-  }
-  td{padding:7px 8px 7px 0; border-bottom:1px solid var(--line); vertical-align:top}
-  tr:last-child td{border-bottom:none}
-  .id{font-variant-numeric:tabular-nums; font-weight:600; color:var(--fg2); width:38px; white-space:nowrap}
-  .t{font-weight:500}
-  .ev{display:block; font-size:11.5px; color:var(--fg2); margin-top:2px}
-  .lane{font-size:10.5px; color:var(--fg2); white-space:nowrap}
-  .chip{
-    display:inline-block; font-size:10.5px; font-weight:650; letter-spacing:.3px;
-    padding:2px 7px; border-radius:999px; white-space:nowrap; text-transform:uppercase;
-  }
-  .c-done{color:#fff; background:var(--done)}
-  .c-partial{color:#fff; background:var(--partial)}
-  .c-blocked{color:#fff; background:var(--blocked)}
-  .c-next{color:#fff; background:var(--next)}
-  .c-todo{color:var(--fg2); background:var(--line)}
-  h2{font-size:12px; letter-spacing:.7px; text-transform:uppercase; color:var(--fg2);
-     margin:0 0 8px; font-weight:650}
-  .panel{border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px; background:var(--card)}
-  .panel ol, .panel ul{margin:0; padding-left:18px}
-  .panel li{margin-bottom:6px}
-  .panel li:last-child{margin-bottom:0}
-  .k{font-weight:600}
-  .dim{color:var(--fg2)}
-  code{font:12px ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--line); padding:1px 5px; border-radius:4px}
-</style>
-</head>
-<body>
+# Security assessment log
 
-<header>
-  <h1>GRIOT — build status</h1>
-  <div class="meta">main · <code>4d8aa14</code></div>
-</header>
-<div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
+A running record, appended after every task rather than written once at the end. The value is in
+the pattern: what each task opened, and what we chose not to fix yet.
 
-<div class="bar">
-  <i class="b-done"    style="width:20%"></i>
-  <i class="b-partial" style="width:10%"></i>
-  <i class="b-blocked" style="width:6.7%"></i>
-</div>
-<div class="legend">
-  <span><b>6</b> done</span>
-  <span><b>3</b> partial</span>
-  <span><b>2</b> blocked</span>
-  <span><b>0</b> next</span>
-  <span><b>21</b> queued</span>
-</div>
+Run `npm run security` (or `bash scripts/security-check.sh`) — it is wired into CI.
 
-<table>
-  <thead>
-    <tr><th>ID</th><th>Task</th><th>Lane</th><th>Status</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td class="id">T00</td>
-      <td class="t">UI model bake-off
-        <span class="ev">16 runs across 8 Nous candidates. Sonnet 5.5 chosen, DeepSeek fallback. Render arm unrun; 3 candidates unmeasured (quota, timeout).</span></td>
-      <td class="lane">Interface</td>
-      <td><span class="chip c-done">done</span></td>
-    </tr>
-    <tr>
-      <td class="id">T01</td>
-      <td class="t">Scaffold, lint, CI, import boundaries
-        <span class="ev">Expo 58 · RN 0.88 · TS 6. Boundary rule proven by a deliberate failing import. CI runs drift, typecheck, lint, tests.</span></td>
-      <td class="lane">Both</td>
-      <td><span class="chip c-done">done</span></td>
-    </tr>
-    <tr>
-      <td class="id">T02</td>
-      <td class="t">Token pipeline
-        <span class="ev">tokens.json v0.2.0 → typed module, 6 assertions, CI drift check. Gallery comparison still owed.</span></td>
-      <td class="lane">Interface</td>
-      <td><span class="chip c-done">done</span></td>
-    </tr>
-    <tr>
-      <td class="id">T03</td>
-      <td class="t">i18n EN + FR
-        <span class="ev">108 keys per locale, loud-failing t(), copy tests catch store-flat-key bugs. Missing: language switch in a gallery.</span></td>
-      <td class="lane">Both</td>
-      <td><span class="chip c-partial">partial</span></td>
-    </tr>
-    <tr>
-      <td class="id">T04</td>
-      <td class="t">Spike: record latency, speech, DB encryption
-        <span class="ev">Needs a dev build (no Expo Go for SQLCipher) and an iPhone. Android hardware now available.</span></td>
-      <td class="lane">Logic</td>
-      <td><span class="chip c-blocked">blocked</span></td>
-    </tr>
-    <tr>
-      <td class="id">T05</td>
-      <td class="t">Spike: notification tap → translucent sheet
-        <span class="ev">Needs a dev build for notification content; blocked behind T04 toolchain.</span></td>
-      <td class="lane">Both</td>
-      <td><span class="chip c-blocked">blocked</span></td>
-    </tr>
-    <tr>
-      <td class="id">T06</td>
-      <td class="t">Database init, migrations
-        <span class="ev">Schema v2 (core + entry_media), guarded runner, driver adapter. 10 migration tests against real SQLite. Encryption deferred to T04 — see D6.</span></td>
-      <td class="lane">Logic</td>
-      <td><span class="chip c-done">done</span></td>
-    </tr>
-    <tr>
-      <td class="id">T07</td>
-      <td class="t">Repositories (days, entries, items, tags, settings)
-        <span class="ev">Five repos over the migration runner. 27 tests, 96.6% statements / 98.1% lines on the layer; CI gate at 90%.</span></td>
-      <td class="lane">Logic</td>
-      <td><span class="chip c-done">done</span></td>
-    </tr>
-    <tr>
-      <td class="id">T08</td>
-      <td class="t">Full-text search, EN + FR, accent-insensitive
-        <span class="ev">Migration v3: external-content FTS5, trigger-maintained, diacritics removed. 14 tests including both accent directions. Queries are parameterised, never parsed as syntax.</span></td>
-      <td class="lane">Logic</td>
-      <td><span class="chip c-done">done</span></td>
-    </tr>
-    <tr>
-      <td class="id">T09</td>
-      <td class="t">Theme provider and primitives
-        <span class="ev">useTheme + ThemeProvider done ahead of order; primitives not started.</span></td>
-      <td class="lane">Interface</td>
-      <td><span class="chip c-partial">partial</span></td>
-    </tr>
-    <tr><td class="id">T10</td><td class="t">Components with all states</td><td class="lane">Interface</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr>
-      <td class="id">T11</td>
-      <td class="t">Screens against fixtures
-        <span class="ev">Entries built and rendered live on the Pixel 7. Check-in sheet specified, not built.</span></td>
-      <td class="lane">Interface</td>
-      <td><span class="chip c-partial">partial</span></td>
-    </tr>
-    <tr><td class="id">T12</td><td class="t">Audio recorder service</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T13</td><td class="t">Speech-to-text service</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T14</td><td class="t">Entry state machine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T15</td><td class="t">AIEngine + basic engine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T16</td><td class="t">Cloud engine, proxy client, Zod</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T17</td><td class="t">Serverless proxy, rate limits</td><td class="lane">Proxy</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T18</td><td class="t">Job queue, retry, caps, ai_log</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T19</td><td class="t">Check-in feature hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T20</td><td class="t">Today and timeline hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T21</td><td class="t">Archive and search hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T22</td><td class="t">Export, backup, restore</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T23</td><td class="t">Settings, AI levels, activity log, delete all</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T24</td><td class="t">Onboarding flow</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T25</td><td class="t">Notification scheduling, deep links</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T26</td><td class="t">Persona scoring, Your focus</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T27</td><td class="t">Ambient sheet wiring + one widget</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T28</td><td class="t">Performance and accessibility pass</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T29</td><td class="t">Beta build, crash reporting, release</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-  </tbody>
-</table>
+## Threat model, stated plainly
 
-<h2>Blocking the next two tasks</h2>
-<div class="panel">
-  <ol>
-    <li><span class="k">iOS toolchain.</span> <span class="dim">Xcode 26.6 present but no simulator runtime; Android SDK absent. Blocks the device half of T04/T05 and all of T27/T28 budgets.</span></li>
-    <li><span class="k">A dev build.</span> <span class="dim">Expo Go cannot load SQLCipher or a notification content extension. T04 needs <code>eas build</code> (Expo account) or a local SDK install.</span></li>
-    <li><span class="k">Mid-range iPhone.</span> <span class="dim">T04's numbers are meaningless on one Android phone only.</span></li>
-  </ol>
-</div>
+GRIOT holds a person's most candid text and photographs, on a device that is sometimes shared,
+often lost, and never logged into. There are no accounts, so there is no server-side identity to
+compromise — which removes a whole class of breaches and leaves four that matter:
 
-<h2>Open decisions on you</h2>
-<div class="panel">
-  <ul>
-    <li><span class="k">AI spend ceiling.</span> <span class="dim">Recommend USD 10 for beta. Unfunded accounts block real verification of T16/T17.</span></li>
-    <li><span class="k">Apple Developer Program.</span> <span class="dim">USD 99/yr, only needed at T29, but lead time is real.</span></li>
-    <li><span class="k">T04/T05 sequencing.</span> <span class="dim">Spikes are blocked, T06 is not. Proceed down the logic lane and come back, or stop and fix tooling first?</span></li>
-  </ul>
-</div>
+1. **Device compromise** — someone holding the unlocked phone, or a backup of it.
+2. **At-rest exposure** — the database file copied off the device by malware or a forensic tool.
+3. **The proxy** — the one place plaintext leaves the device, by the user's explicit choice.
+4. **Supply chain** — a dependency or build artefact that does something undeclared.
 
-<h2>Security posture <span class="dim" style="text-transform:none;letter-spacing:0">— docs/security/assessment-log.md</span></h2>
-<div class="panel">
-  <ul>
-    <li><b style="color:var(--blocked)">4 high</b> · unencrypted database · no key management · proxy hygiene unbuilt · export would ship plaintext</li>
-    <li><b style="color:var(--partial)">5 medium</b> · custom-scheme deep links · no transcript-logging rule · EXIF stripping · no TLS policy · no app lock</li>
-    <li><b>3 low</b> · dev-toolchain advisories · unsigned dev tooling · unapproved install scripts</li>
-    <li class="dim">Gate: <code>npm run security</code> runs advisories, secrets, SQL interpolation, privacy claims and debug output on every verify and in CI. 5/5 passing.</li>
-  </ul>
-</div>
+Everything below is judged against those four.
 
-<h2>Verified today</h2>
-<div class="panel">
-  <ul>
-    <li>11 tests green · typecheck clean · lint clean (boundaries enforced)</li>
-    <li>Entries screen rendered on Pixel 7 (Android 17) via Expo Go over USB</li>
-    <li>Device loop caught 3 defects no gate could: missing translation key, status-bar collision, "1 items"</li>
-  </ul>
-</div>
+## Automated checks (and their limits)
 
-</body>
-</html>
+| Check | Catches | Does not catch |
+|---|---|---|
+| `npm audit` (prod fails on high/critical) | known advisories in shipped packages | a malicious package with no advisory |
+| Secret scan over tracked files | a key pasted into source or docs | secrets already in git history pre-scrub |
+| SQL interpolation scan | query text built from values | a logic bug that queries the wrong table |
+| Privacy-claim scan | copy promising encryption the driver lacks | a false claim phrased differently |
+| `console.*` scan | transcript text reaching logcat | a third-party SDK logging for us |
+
+What is **not** covered at all yet: SAST beyond lint, dependency-integrity review, on-device
+inspection, fuzzing of the parser, and any review of the proxy (it does not exist yet).
+
+## Per-task assessments
+
+### T00 — UI model bake-off
+No production code. Models were driven through `hermes` with a throwaway sandbox.
+**Finding:** none for the product. Worth noting the bake-off leaves generated code from five
+models on disk under `_bakeoff/`; it is gitignored, and contains no user data.
+
+### T01 — scaffold, CI, boundaries
+`expo`, `react-native`, `typescript` pinned. No install scripts declared in `package.json`. The
+layer-boundary lint rule is a security control as much as an architecture one: it stops a screen
+from reaching `expo-sqlite` or `expo-secure-store` directly, which is how storage access drifts
+out of the reviewed path. `.env` untracked and ignored.
+**Finding:** 22 moderate advisories, all in the Jest/Babel toolchain (`glob` AbortSignal bypass and
+its dependents). Dev-only, never shipped → F-02.
+
+### T02 — token pipeline
+Generator reads a local JSON and writes TypeScript. No network, no eval, no dynamic imports.
+**Finding:** none.
+
+### T03 — i18n
+Copy is inlined into the bundle. No user data. Reviewed the privacy-adjacent strings against D6:
+the onboarding text says "audio stays on your phone" and does not claim the database is encrypted.
+**Finding:** the claim "Nothing you say leaves your phone" belongs to the Basic level only; if that
+copy is ever reused for the Assisted level it becomes false. Enforced by the privacy-claim scan →
+F-11.
+
+### T06 — database, migrations, driver
+- Migration SQL is source-only; the single `PRAGMA user_version = ${…}` interpolation is guarded by
+  an integer assertion and never touches user input.
+- Each migration runs inside `BEGIN … COMMIT` with the version bump in the same transaction, so a
+  crash cannot leave a database claiming to be newer than it is.
+- `PRAGMA foreign_keys` is set per connection in the open path and in every test, because the
+  default is OFF and the cascade tests would otherwise pass vacuously.
+- **The database is not encrypted.** `handle.encrypted` is `false` and says so → F-01, F-04.
+- Media paths are constrained to relative by CHECK, so a restored backup cannot point at another
+  device's container → prevents a class of path traversal at restore time.
+
+### T07 — repositories
+Every query is parameterised. The two interpolation sites are reviewed exceptions: a guarded
+`PRAGMA` and a `?` placeholder list whose length comes from an array, not from a value. No query
+takes an identifier from the caller — table and column names are literals in source.
+**Finding:** `listForEntries` builds `IN (?, ?, …)`. It is safe today because the count is derived
+from the array length, but a future caller passing 10,000 ids would hit SQLite's variable limit —
+a availability bug, not an injection one → noted in backlog.
+
+### Note — entries lost between T08 and T10
+
+This file was overwritten with unrelated HTML at T08 and the overwrite went unnoticed for two
+tasks; the per-task assessments for T08 and T09 are gone. Git preserved the T07 version, which is
+what this rebuild starts from. The lesson is in F-16: a document is not verified by being written.
+
+### T10 — the on-screen components
+
+- Thirteen components on top of the six primitives, all token-driven: the purity gate refuses a
+  literal colour, size or radius in `src/ui`, so a component cannot quietly carry its own palette.
+- Accessibility is asserted in a render test for every pressable: an accessible name derived from
+  copy, a role, a disabled state, and ≥44pt targets. Four defects were found this way — a `role`
+  without `accessible`, a validation message rendered twice, a `Toggle` that still changed while
+  disabled, and an invented `accessibilityState.invalid` that React Native does not have.
+- **Disabled is a state, not an opacity.** The first version faded the whole button to 45%, which
+  put the dark-mode label at roughly 1.2:1 — the state a user sees while waiting for a save was the
+  least readable thing on screen. Now: neutral surface, hairline border, secondary label (5.3:1
+  light, 6.9:1 dark), both pairs already covered by the contrast test → F-14.
+- The gallery is `__DEV__`-gated, so no debug surface ships in a release build.
+
+### T10 follow-up — three visual defects, none of them cosmetic
+
+Padding, mark parity and disabled contrast were reported from the device. Padding: a row's time and
+mark sat against the card edge, which breaks first with a longer time string in a longer locale.
+Marks: "partial" used a different glyph (◐) from "done" (✓) — two glyphs have different ink sizes,
+so no font-size matching makes them equal; every state now shares one check, partial at reduced
+weight, and skipped is a drawn rule because a dash glyph is offset inside its advance width and
+never lined up with the check (→ F-15).
+
+
+## Findings register
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| F-01 | **High** | Database stored unencrypted; device theft or file copy exposes everything | Accepted until T04; D6 |
+| F-04 | **High** | No key management exists, so "delete everything" cannot be made cryptographic yet | Blocked by F-01 |
+| F-06 | **High** | The AI proxy does not exist; auth, per-device caps, redaction and log hygiene are all unbuilt | Planned T16/T17 |
+| F-08 | **High** | Export/backup, if built before encryption lands, produces a plaintext archive of everything | Blocked by F-01 |
+| F-03 | Medium | `griot://` is an unverified custom scheme; any installed app can register it and receive deep links | Post-MVP (App Links / Universal Links) |
+| F-11 | Medium | No enforced rule that transcripts never enter `ai_log`, crash reports or analytics | Planned T16/T18 + test |
+| F-07 | Medium | Photo EXIF (GPS) must be stripped **before** the file is written, not after | Planned with media capture |
+| F-09 | Medium | No TLS policy for proxy calls; no pinning, no explicit cleartext refusal | Planned T16 |
+| F-12 | Medium | No app-level lock; anyone with the unlocked phone reads the archive | Accepted for MVP; post-MVP biometric |
+| F-02 | Low | 22 moderate advisories in the dev toolchain | Tracked; dev-only |
+| F-05 | Low | `adb` platform-tools fetched without checksum verification | Dev machine only |
+| F-13 | Low | npm install-scripts for `fsevents`/`@parcel/watcher` are unapproved by the wrapper | Review before release |
+| F-14 | Medium | A disabled state communicated only by opacity can fall below readable contrast (dark Save was ~1.2:1) | Fixed at T10; contrast pairs enforced by test |
+| F-15 | Low | Marks communicated by different glyphs cannot be made optically equal by sizing | Fixed at T10; render assertions pin one glyph and one mark box |
+| F-16 | Medium | The security log itself was overwritten with unrelated HTML at T08 and the loss went unnoticed until T10 | Rebuilt from git; written with a verifying tool from now on |
+
+## Post-MVP improvement backlog
+
+Ordered by what it buys, not by effort. Each names the check that will prove it.
+
+**Before any beta with real user words**
+
+1. **Encryption on** (F-01/F-04): SQLCipher-capable driver, key in the platform keystore, and
+   *delete everything destroys the key*. Proof: a test that reopens the file without the keystore
+   entry and fails loudly; a test that after delete, the raw bytes contain no readable text.
+2. **Proxy hygiene** (F-06/F-11): per-device token stored in secure storage, IP ceiling, request
+   logs containing method/status/latency only. Proof: a test asserting the log line for a request
+   contains no substring of the prompt.
+3. **No transcripts in error paths**: a scrubber between any crash/analytics SDK and its payload.
+   Proof: unit test with a fixture transcript; grep for the SDK call sites.
+
+**Before public launch**
+
+4. **Verified deep links** (F-03): App Links + Universal Links so the OS cannot hand `griot://` to
+   another app; keep the custom scheme only as a dev fallback.
+5. **App lock** (F-12): optional biometric gate on open, using the keystore; must not lock the user
+   out of their own export.
+6. **EXIF stripping with a GPS-tagged fixture** (F-07): a test that imports a photo with coordinates
+   and asserts they are absent from both the stored file and any derived thumbnail.
+7. **Export safety** (F-08): plaintext warning with a size estimate, optional encrypted zip, and PDF
+   metadata scrubbed of author/device strings.
+8. **Dependency integrity** (F-02/F-13): lockfile review, `npm ci --ignore-scripts` in CI, Dependabot
+   with a human on the merge, and a pinned Node image digest.
+9. **Threat-model refresh** with abuse cases: shared phone, handoff to a partner, a malicious backup
+   file dropped into the restore flow.
+
+**Cheap wins worth collecting along the way**
+
+10. `FLAG_SECURE` on the archive and review screens so screenshots and the app-switcher thumbnail
+    do not leak entries.
+11. Cap `listForEntries` batch size, or chunk it, before any screen asks for a year at once.
+12. Turn on `PRAGMA trusted_schema=OFF` and `secure_delete=ON` where the driver allows it.
+
+## Standing rule
+
+No user-facing string may claim a security property the code does not have. The driver's
+`encrypted` flag is the reference for what is true; the privacy-claim scan exists to catch the gap
+when someone writes copy faster than the code.

@@ -28,9 +28,16 @@ export function Button({
   const theme = useTheme();
   const { color, space, radius, size, type } = theme;
 
-  const background =
-    variant === 'primary' ? color.accent : variant === 'secondary' ? color.accentSoft : 'transparent';
-  const textTone = variant === 'primary' ? 'primary' : 'accent';
+  // Disabled is communicated by a neutral surface, a hairline border and secondary text —
+  // not by fading the whole control. At 45% opacity the dark-mode label fell below any
+  // readable contrast (D6-adjacent: a state nobody can read is not a state).
+  const background = disabled
+    ? color.surface
+    : variant === 'primary'
+      ? color.accent
+      : variant === 'secondary'
+        ? color.accentSoft
+        : 'transparent';
 
   return (
     <Pressable
@@ -47,23 +54,21 @@ export function Button({
         alignItems: 'center',
         justifyContent: 'center',
         alignSelf: fullWidth ? 'stretch' : 'flex-start',
-        backgroundColor: variant === 'ghost' ? 'transparent' : background,
-        borderWidth: variant === 'ghost' ? size.hairline : 0,
+        backgroundColor: disabled ? color.surface : variant === 'ghost' ? 'transparent' : background,
+        borderWidth: variant === 'ghost' || disabled ? size.hairline : 0,
         borderColor: color.hairline,
-        opacity: pressed || disabled ? theme.opacity.disabled : 1,
+        opacity: pressed && !disabled ? theme.opacity.secondary : 1,
       })}
     >
       <View>
         <AppText
           variant="bodyStrong"
-          tone={variant === 'primary' ? 'primary' : textTone}
           style={{
-            color:
-              variant === 'primary'
+            color: disabled
+              ? color.textSecondary
+              : variant === 'primary'
                 ? color.onAccent
-                : variant === 'secondary'
-                  ? color.accent
-                  : color.accent,
+                : color.accent,
             lineHeight: type.bodyStrong.lineHeight,
           }}
         >
