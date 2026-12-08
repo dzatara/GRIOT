@@ -97,7 +97,9 @@ function applyOne(db: SqliteLike, migration: Migration): void {
     for (const statement of migration.statements) {
       db.exec(statement);
     }
-    // A PRAGMA cannot take a bound parameter; the value is a literal from our own source.
+    // A PRAGMA cannot take a bound parameter. The value is an integer literal from our own
+    // migrations array, re-checked by assertVersion() on the way in.
+    // sql-interpolation-allow: guarded integer from source, never user input
     db.exec(`PRAGMA user_version = ${assertVersion(migration.version)}`);
     db.exec('COMMIT');
   } catch (error) {

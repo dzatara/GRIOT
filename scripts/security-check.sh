@@ -29,7 +29,7 @@ say ""
 say "── 2. Committed secrets ──────────────────────────────────────────────────"
 # Catches a key pasted into a source file or a decision doc. History is scanned by CI too.
 if git grep -nIE "(sk-or-v1|nvapi-|AIzaSy|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|api[_-]?key\s*[:=]\s*['\"][A-Za-z0-9_\-]{16,})" \
-     -- . ':!package-lock.json' ':!docs/security/*' >/tmp/secrets.txt 2>/dev/null; then
+     -- . ':!package-lock.json' ':!docs/security/*' ':!scripts/security-check.sh' >/tmp/secrets.txt 2>/dev/null; then
   say "FAIL: secret-shaped string in tracked files"
   cat /tmp/secrets.txt
   fail=1
@@ -47,7 +47,34 @@ say ""
 say "── 3. SQL string interpolation ───────────────────────────────────────────"
 # Query text must come from source only. Bind parameters, never interpolate values.
 # Two exceptions are allowed and greppable: a guarded PRAGMA and ? placeholder lists.
-hits=$(grep -rnE "(prepare|exec)\(\`[^\`]*\\\$\{" src/ 2>/dev/null | grep -vE "placeholders|assertVersion" || true)
+hits=$(python3 - <<'PY'
+import re, pathlib
+
+# Only templates passed to a database call matter. Matching SQL keywords anywhere in a
+# file produces false positives on ordinary prose and on identifiers like ${from}.
+CALL = re.compile(r'\.(prepare|exec|run|get|all|getFirstSync|getAllSync|runSync)\s*\(\s*$')
+SQL = re.compile(r'\b(SELECT|INSERT|UPDATE|DELETE|WHERE|PRAGMA)\b')
+
+bad = []
+for path in pathlib.Path('src').rglob('*.ts'):
+    text = path.read_text(encoding='utf-8')
+    lines = text.splitlines()
+    for match in re.finditer(r'`(?:[^`\\]|\\.)*`', text, re.S):
+        literal = match.group(0)
+        if '${' not in literal or not SQL.search(literal):
+            continue
+        before = text[max(0, match.start() - 120):match.start()]
+        if not CALL.search(before):
+            continue
+        line_no = text[:match.start()].count('\n') + 1
+        # the marker may sit above the call, so look back far enough to find it
+        window = ' '.join(lines[max(0, line_no - 8):line_no + 1])
+        if 'sql-interpolation-allow' in window:
+            continue
+        bad.append(f"{path}:{line_no}: SQL template with interpolation (add a reason if it is safe)")
+print('\n'.join(bad))
+PY
+)
 if [ -n "$hits" ]; then
   say "FAIL: SQL built with interpolation"
   say "$hits"

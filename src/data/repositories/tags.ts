@@ -60,6 +60,9 @@ export function createTagsRepo(db: SqliteLike, deps: RepoDeps = defaultDeps): Ta
     listForEntries(entryIds) {
       const grouped = new Map<string, TagRecord[]>();
       if (entryIds.length === 0) return grouped;
+      // Only the *number* of binds is interpolated, never a value. Keep batches well under
+      // SQLite's variable limit (see docs/security/assessment-log.md, F-14).
+      // sql-interpolation-allow: '?' repeat count derived from an array length
       const placeholders = entryIds.map(() => '?').join(', ');
       const rows = db
         .prepare(

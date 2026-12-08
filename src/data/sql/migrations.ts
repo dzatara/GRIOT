@@ -101,4 +101,104 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX idx_entry_media_entry ON entry_media(entry_id, sort_index)`,
     ],
   },
+  {
+    version: 3,
+    name: 'search_index',
+    /*
+     * FTS5 with EXTERNAL CONTENT, not a contentless table.
+     *
+     * The obvious `content=''` form cannot return column values, cannot highlight, and
+     * cannot delete a row without a special command — which breaks the moment a user
+     * deletes an entry. Pointing `content` at `search_docs` keeps one copy of the text,
+     * lets `snippet()` read it, and makes deletes ordinary.
+     *
+     * `remove_diacritics 2` is what makes "reunion" find "réunion" and vice versa; the
+     * product ships in English and French, so this is a requirement, not a nicety.
+     */
+    statements: [
+      `CREATE TABLE search_docs (
+         doc_id     TEXT PRIMARY KEY,
+         kind       TEXT NOT NULL CHECK (kind IN ('entry','item')),
+         entry_id   TEXT NOT NULL,
+         day_id     TEXT NOT NULL,
+         title      TEXT NOT NULL DEFAULT '',
+         body       TEXT NOT NULL DEFAULT '',
+         updated_at INTEGER NOT NULL
+       )`,
+
+      `CREATE INDEX idx_search_docs_entry ON search_docs(entry_id)`,
+
+      `CREATE VIRTUAL TABLE search_fts USING fts5(
+         title,
+         body,
+         content='search_docs',
+         content_rowid='rowid',
+         tokenize="unicode61 remove_diacritics 2"
+       )`,
+
+      // Backfill rows that already exist, before any trigger can double-insert them.
+      `INSERT INTO search_docs (doc_id, kind, entry_id, day_id, title, body, updated_at)
+       SELECT 'e:' || id, 'entry', id, day_id, '',
+              COALESCE(transcript, raw_text, ''), updated_at
+         FROM entries`,
+
+      `INSERT INTO search_docs (doc_id, kind, entry_id, day_id, title, body, updated_at)
+       SELECT 'i:' || id, 'item', entry_id, day_id, title, '', created_at
+         FROM items`,
+
+      `INSERT INTO search_fts(search_fts) VALUES('rebuild')`,
+
+      // Source tables keep the documents current, so search cannot drift from storage.
+      `CREATE TRIGGER search_entries_ai AFTER INSERT ON entries BEGIN
+         INSERT INTO search_docs (doc_id, kind, entry_id, day_id, title, body, updated_at)
+         VALUES ('e:' || new.id, 'entry', new.id, new.day_id, '',
+                 COALESCE(new.transcript, new.raw_text, ''), new.updated_at);
+       END`,
+
+      `CREATE TRIGGER search_entries_au
+         AFTER UPDATE OF raw_text, transcript, day_id, updated_at ON entries BEGIN
+         INSERT INTO search_docs (doc_id, kind, entry_id, day_id, title, body, updated_at)
+         VALUES ('e:' || new.id, 'entry', new.id, new.day_id, '',
+                 COALESCE(new.transcript, new.raw_text, ''), new.updated_at)
+         ON CONFLICT(doc_id) DO UPDATE SET
+           day_id = excluded.day_id, body = excluded.body, updated_at = excluded.updated_at;
+       END`,
+
+      `CREATE TRIGGER search_entries_ad AFTER DELETE ON entries BEGIN
+         DELETE FROM search_docs WHERE doc_id = 'e:' || old.id;
+       END`,
+
+      `CREATE TRIGGER search_items_ai AFTER INSERT ON items BEGIN
+         INSERT INTO search_docs (doc_id, kind, entry_id, day_id, title, body, updated_at)
+         VALUES ('i:' || new.id, 'item', new.entry_id, new.day_id, new.title, '', new.created_at);
+       END`,
+
+      `CREATE TRIGGER search_items_au AFTER UPDATE OF title ON items BEGIN
+         INSERT INTO search_docs (doc_id, kind, entry_id, day_id, title, body, updated_at)
+         VALUES ('i:' || new.id, 'item', new.entry_id, new.day_id, new.title, '', new.created_at)
+         ON CONFLICT(doc_id) DO UPDATE SET
+           title = excluded.title, day_id = excluded.day_id;
+       END`,
+
+      `CREATE TRIGGER search_items_ad AFTER DELETE ON items BEGIN
+         DELETE FROM search_docs WHERE doc_id = 'i:' || old.id;
+       END`,
+
+      // The standard external-content sync: FTS holds the tokens, search_docs holds the text.
+      `CREATE TRIGGER search_docs_ai AFTER INSERT ON search_docs BEGIN
+         INSERT INTO search_fts(rowid, title, body) VALUES (new.rowid, new.title, new.body);
+       END`,
+
+      `CREATE TRIGGER search_docs_ad AFTER DELETE ON search_docs BEGIN
+         INSERT INTO search_fts(search_fts, rowid, title, body)
+         VALUES ('delete', old.rowid, old.title, old.body);
+       END`,
+
+      `CREATE TRIGGER search_docs_au AFTER UPDATE ON search_docs BEGIN
+         INSERT INTO search_fts(search_fts, rowid, title, body)
+         VALUES ('delete', old.rowid, old.title, old.body);
+         INSERT INTO search_fts(rowid, title, body) VALUES (new.rowid, new.title, new.body);
+       END`,
+    ],
+  },
 ];
