@@ -21,6 +21,33 @@ export interface SqliteLike {
   prepare(sql: string): Statement;
 }
 
+/**
+ * The migration list is validated at module load, not only in the test suite: a merge that
+ * duplicates or reorders a version should fail loudly the moment the app boots, because by
+ * then it is already too late to notice it in review.
+ */
+function validateMigrations(list: readonly Migration[]): void {
+  const seen = new Set<number>();
+  let previous = 0;
+  for (const migration of list) {
+    if (!Number.isInteger(migration.version) || migration.version < 1) {
+      throw new Error(`Migration version must be a positive integer: ${String(migration.version)}`);
+    }
+    if (seen.has(migration.version)) {
+      throw new Error(`Duplicate migration version ${migration.version} (${migration.name})`);
+    }
+    if (migration.version <= previous) {
+      throw new Error(
+        `Migrations must ascend by version: ${migration.name} (v${migration.version}) follows v${previous}`,
+      );
+    }
+    seen.add(migration.version);
+    previous = migration.version;
+  }
+}
+
+validateMigrations(MIGRATIONS);
+
 export const LATEST_VERSION = MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0);
 
 export function currentVersion(db: SqliteLike): number {

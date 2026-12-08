@@ -69,12 +69,12 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done"    style="width:13.3%"></i>
+  <i class="b-done"    style="width:16.6%"></i>
   <i class="b-partial" style="width:10%"></i>
   <i class="b-blocked" style="width:6.7%"></i>
 </div>
 <div class="legend">
-  <span><b>4</b> done</span>
+  <span><b>5</b> done</span>
   <span><b>3</b> partial</span>
   <span><b>2</b> blocked</span>
   <span><b>0</b> next</span>
@@ -135,8 +135,20 @@
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
-    <tr><td class="id">T07</td><td class="t">Repositories (days, entries, items, tags, settings)</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T08</td><td class="t">Full-text search, EN + FR, accent-insensitive</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
+    <tr>
+      <td class="id">T07</td>
+      <td class="t">Repositories (days, entries, items, tags, settings)
+        <span class="ev">Five repos over the migration runner. 27 tests, 96.6% statements / 98.1% lines on the layer; CI gate at 90%.</span></td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-done">done</span></td>
+    </tr>
+    <tr>
+      <td class="id">T08</td>
+      <td class="t">Full-text search, EN + FR, accent-insensitive
+        <span class="ev">Startable now: migration v3 adds the FTS index and triggers.</span></td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-next">next</span></td>
+    </tr>
     <tr>
       <td class="id">T09</td>
       <td class="t">Theme provider and primitives

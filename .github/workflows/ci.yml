@@ -31,3 +31,6 @@ jobs:
 
       - name: Tests
         run: npm test -- --ci
+
+      - name: Repository coverage gate (90%)
+        run: npm run test:coverage -- --ci

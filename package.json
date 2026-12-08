@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "jest",
-    "verify": "npm run typecheck && npm run lint && npm test"
+    "verify": "npm run typecheck && npm run lint && npm test",
+    "test:coverage": "jest --coverage --collectCoverageFrom=src/data/repositories/**/*.ts"
   },
   "dependencies": {
     "expo": "~58.1.1",
@@ -41,11 +42,19 @@
       "**/__tests__/**/*.test.ts?(x)"
     ],
     "collectCoverageFrom": [
-      "src/**/*.{ts,tsx}",
+      "src/data/repositories/**/*.ts",
       "!src/**/*.generated.ts"
     ],
     "modulePathIgnorePatterns": [
       "<rootDir>/_bakeoff/"
-    ]
+    ],
+    "coverageThreshold": {
+      "./src/data/repositories/": {
+        "statements": 90,
+        "functions": 90,
+        "lines": 90,
+        "branches": 80
+      }
+    }
   }
 }
