@@ -11,26 +11,34 @@ This screen supersedes the dense row list in `archive.md`; the calendar tab stay
 
 ```
 ┌──────────────────────────────────────────┐
-│ Entries                          title   │
+│ Entries                     Dec 2026     │  title + month context
 │ ╭──────────────────────────────────────╮ │  SearchBar 44pt, surface, hairline
 │ │ ⌕  Search your days                  │ │
 │ ╰──────────────────────────────────────╯ │
-│ ╭───────────────╮ ╭───────────────────╮ │  column-count 2, gap space.3
-│ │ TODAY      7  │ │ SATURDAY       5  │ │  card: surface, radius.md, pad space.3
-│ │ Call Kofi…    │ │ Studio session…   │ │  preview: body, 3 lines max
-│ │ [▭▭▭▭▭▭▭▭]    │ │ [▭▭] [▭▭]         │ │  media: 16:9 for 1, 1:1 pair for 2+
-│ │ Task Idea ●   │ │ Idea ●  6 · 2 📷  │ │  chips + audio dot + counts
-│ ╰───────────────╯ ╰───────────────────╯ │
-│ ╭───────────────╮ ╭───────────────────╮ │  heights vary; columns pack tight
-│ │ YESTERDAY  6  │ │ FRIDAY         4  │ │
-│ ╰───────────────╯ ╰───────────────────╯ │
-│                          ╭────╮          │  record button, bottom 24
+│ ╭──────────────────────────────────────╮ │  FEATURE CARD — first card, full width
+│ │ 8:02am                          TODAY│ │  creation time left, day label right
+│ │ 7                                    │ │  hero numeral, type.display + heading
+│ │ DEC                                  │ │  month, chip
+│ │ Call Kofi about the studio quote…    │ │  preview, 2 lines, body
+│ │ [▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭▭]   │ │  media, 21:9 when alone
+│ │ [Task] [Idea] ▶        4 items · 1 📷 │ │  chips, audio, counts
+│ ╰──────────────────────────────────────╯ │
+│ ╭────────────────╮ ╭───────────────────╮ │  remaining cards alternate between
+│ │ 9:40pm  YESTERDAY│ │ 11:15pm SATURDAY │ │  the two columns
+│ │ 6              │ │ 5                 │ │
+│ │ DEC            │ │ DEC               │ │
+│ │ Long day…      │ │ Studio session…   │ │
+│ │ [Thought] ▶    │ │ [▭▭] [▭▭]         │ │
+│ ╰────────────────╯ ╰───────────────────╯ │
 └──────────────────────────────────────────┘
 ```
 
-Card anatomy, top to bottom: day label (`entries.today` / `entries.yesterday` / formatted date)
-and the date number on the right; the entry preview at 3 lines; the media block when the day has
-photos; a footer of up to 2 kind chips, an audio dot when the day has a recording, and counts.
+Card anatomy, in order: creation time and day label on one line; the day-of-month numeral as
+the largest element in the card; the month underneath it in small caps; a two-line preview of
+the entry's own words; the media block when the day has photos; then kind chips, an audio
+marker and the counts.
+
+The first card is a feature: full width, larger numeral, 21:9 media when it has one photo.
 
 ## States
 
@@ -45,8 +53,12 @@ photos; a footer of up to 2 kind chips, an audio dot when the day has a recordin
 
 ## Rules
 
-- Masonry is `column-count: 2` semantics: no fixed row heights, no `flexWrap` grid. Cards keep
-  their own height; text never truncates mid-word.
+- **Order beats packing.** Cards alternate between the two columns; they are not dealt into
+  whichever column is currently shorter. Packing produces flush columns but scrambles reading
+  order — a two-day-old card can sit above yesterday's — and in an archive the chronology wins.
+  The uneven column bottoms are accepted, and match the reference card system.
+- Cards keep their own height; text truncates at two lines with an ellipsis, never mid-word.
+- Single column below 360pt width, in the same order.
 - Previews are one entry's own words, never a generated summary — if a day has several entries the
   preview is the longest one, trimmed to 3 lines with an ellipsis.
 - Long French copy must not change card order; every card is self-sizing.

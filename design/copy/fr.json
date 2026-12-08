@@ -124,6 +124,7 @@
     "card.photos": "{{count}} photos",
     "a11y.card": "{{day}}, {{summary}}, {{count}}",
     "today": "Aujourd'hui",
-    "yesterday": "Hier"
+    "yesterday": "Hier",
+    "a11y.audio": "Enregistrement audio"
   }
 }

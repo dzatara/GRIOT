@@ -124,42 +124,47 @@ html.darkmode .sheet{background:#1A1A1C}
 .sticky .btn{flex:1;height:50px}
 
 
-/* ── ENTRIES (masonry date cards) ── */
-.enav{display:flex;align-items:center;justify-content:space-between;padding:4px 20px 14px}
-.enav h1{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-.4px}
-.enav .icon{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--text2)}
-.searchbar{margin:0 20px 14px;height:44px;border-radius:14px;background:var(--surface);border:1px solid var(--line);
+/* ── ENTRIES (date-led day cards) ── */
+.enav{display:flex;align-items:baseline;justify-content:space-between;padding:4px 20px 14px}
+.enav h1{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-.4px;color:var(--text)}
+.enav .sub{font-size:12px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--text3)}
+.searchbar{margin:0 20px 16px;height:44px;border-radius:14px;background:var(--surface);border:1px solid var(--line);
   display:flex;align-items:center;gap:8px;padding:0 14px;font-size:16px;color:var(--text3)}
-.masonry{padding:0 20px 90px;column-count:2;column-gap:12px}
-.dcard{break-inside:avoid;margin:0 0 12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;
-  padding:14px;display:block}
-.dcard.tall{padding-bottom:18px}
-.dcard .dh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
-.dcard .dow{font-size:11px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--text3)}
-.dcard .dnum{font-size:13px;font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
-.dcard .dpv{font-size:14px;line-height:20px;color:var(--text)}
-.dcard .dpv.dim{color:var(--text2)}
-.dcard .dmeta{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
-.tagx{font-size:11px;font-weight:600;line-height:16px;padding:2px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}
-.tagx.neutral{background:transparent;color:var(--text3);padding-left:0}
-.audiodot{width:22px;height:22px;border-radius:11px;background:var(--recording-soft,var(--accent-soft));display:flex;align-items:center;justify-content:center}
-.audiodot i{width:7px;height:7px;border-radius:2px;background:var(--rec);display:block}
+
+.dcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;display:block;position:relative}
 .dcard.today{border-color:var(--accent)}
-.mcount{font-size:11px;color:var(--text3);margin-left:auto}
-.media{margin-top:10px;border-radius:10px;overflow:hidden;display:grid;gap:2px}
+.dtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dtime{font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+.dday{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3)}
+.dhero{font-size:44px;line-height:46px;font-weight:600;letter-spacing:-1.6px;color:var(--text);
+  font-variant-numeric:tabular-nums}
+.dmonth{font-size:11px;font-weight:600;letter-spacing:.9px;text-transform:uppercase;color:var(--text3);margin-top:2px}
+.dpreview{margin-top:12px;font-size:14px;line-height:20px;color:var(--text2);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dfoot{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
+.tagx{font-size:11px;font-weight:600;line-height:16px;padding:2px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}
+.iconbtn{width:22px;height:22px;border-radius:11px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:10px}
+.dcount{font-size:11px;color:var(--text3);margin-left:auto}
+
+.dfeature{background:var(--surface);border:1.5px solid var(--accent);border-radius:24px;padding:20px;margin:0 20px 12px}
+.dfeature .dhero{font-size:60px;line-height:62px;letter-spacing:-2.2px}
+.dfeature .dpreview{font-size:16px;line-height:23px;-webkit-line-clamp:2}
+
+.masonry{margin:0 20px 100px;display:flex;gap:12px;align-items:flex-start}
+.mcol{flex:1;display:flex;flex-direction:column;gap:12px}
+.masonry .dcard{margin:0}
+.media{margin-top:12px;border-radius:12px;overflow:hidden;display:grid;gap:2px}
 .media.one{grid-template-columns:1fr}
 .media.two{grid-template-columns:1fr 1fr}
 .media .ph{background:var(--line);position:relative;overflow:hidden}
-.media.one .ph{aspect-ratio:16/9}
+.media.one .ph{aspect-ratio:21/9}
 .media.two .ph{aspect-ratio:1/1}
 .media .ph::after{content:"";position:absolute;inset:0;background:
   radial-gradient(circle at 30% 25%, rgba(255,255,255,.55), transparent 55%),
-  linear-gradient(135deg, rgba(62,99,221,.30), rgba(229,72,77,.16) 55%, rgba(28,28,30,.22))}
+  linear-gradient(135deg, rgba(62,99,221,.28), rgba(229,72,77,.14) 55%, rgba(28,28,30,.20))}
 .dark .media .ph::after{background:
-  radial-gradient(circle at 30% 25%, rgba(255,255,255,.18), transparent 55%),
-  linear-gradient(135deg, rgba(124,151,245,.30), rgba(242,104,109,.16) 55%, rgba(0,0,0,.35))}
-.mediacount{font-size:11px;color:var(--text3);margin-left:auto;display:flex;align-items:center;gap:4px}
-
+  radial-gradient(circle at 30% 25%, rgba(255,255,255,.16), transparent 55%),
+  linear-gradient(135deg, rgba(124,151,245,.28), rgba(242,104,109,.14) 55%, rgba(0,0,0,.35))}
 
 /* ── ONBOARDING AI ── */
 .dots{display:flex;gap:6px;padding:8px 20px 22px}
@@ -184,34 +189,4 @@ html.darkmode .sheet{background:#1A1A1C}
 .ob-actions{position:absolute;left:0;right:0;bottom:0;padding:16px 20px 34px}
 .ob-actions .btn{width:100%;height:50px}
 .frtag{position:absolute;top:8px;right:12px;font-size:10px;letter-spacing:.6px;color:var(--text3);text-transform:uppercase}
-</style><style>.frame{display:block!important}</style></head><body><section class="frame dark default" id="f-entries-dark">
-  <div class="statusbar"><span>21:12</span><div class="icons"><span>▮▮▮</span></div></div>
-  <div class="enav"><h1>Entrées</h1></div>
-  <div class="searchbar"><span>⌕</span><span>Rechercher dans vos journées</span></div>
-  <div class="masonry">
-    <div class="dcard today tall">
-      <div class="dh"><span class="dow">Aujourd'hui</span><span class="dnum">7</span></div>
-      <div class="dpv">Appelé Kofi au sujet du devis studio avant le déjeuner, puis la présentation GRIOT.</div>
-      <div class="media one"><div class="ph"></div></div>
-      <div class="dmeta"><span class="tagx">Tâche</span><span class="tagx">Idée</span><span class="audiodot"><i></i></span><span class="mcount">4 éléments · 1 photo</span></div>
-    </div>
-    <div class="dcard">
-      <div class="dh"><span class="dow">Hier</span><span class="dnum">6</span></div>
-      <div class="dpv dim">Longue journée. Présentation terminée, couché tôt enfin.</div>
-      <div class="dmeta"><span class="tagx">Pensée</span><span class="mcount">2 éléments</span></div>
-    </div>
-    <div class="dcard tall">
-      <div class="dh"><span class="dow">Samedi</span><span class="dnum">5</span></div>
-      <div class="dpv">Session studio, deux hooks à garder. Le second veut un tempo plus lent — essayer 84.</div>
-      <div class="media two"><div class="ph"></div><div class="ph"></div></div>
-      <div class="dmeta"><span class="tagx">Idée</span><span class="audiodot"><i></i></span><span class="mcount">6 éléments · 2 photos</span></div>
-    </div>
-    <div class="dcard">
-      <div class="dh"><span class="dow">Vendredi</span><span class="dnum">4</span></div>
-      <div class="dpv dim">120 dépensés pour le pied de micro. Ça valait le coup.</div>
-      <div class="dmeta"><span class="tagx">Dépense</span><span class="mcount">1 élément</span></div>
-    </div>
-  </div>
-  <div class="recbtn"><div class="dot"></div></div>
-  <div class="reclbl">Parler</div>
-</section></body></html>
+</style><style>.frame{display:block!important}</style></head><body><section class="frame dark default" id="f-entries-dark"><div class="statusbar"><span>21:12</span><div class="icons"><span>▮▮▮</span></div></div><div class="enav"><h1>Entrées</h1><span class="sub">Déc 2026</span></div><div class="searchbar"><span>⌕</span><span>Rechercher dans vos jours</span></div><div class="dfeature"><div class="dtop"><span class="dtime">8:02</span><span class="dday">Aujourd'hui</span></div><div class="dhero">7</div><div class="dmonth">Déc</div><div class="dpreview">Appelé Kofi au sujet du devis, puis la présentation GRIOT.</div><div class="media one"><div class="ph"></div></div><div class="dfoot"><span class="tagx">Tâche</span><span class="tagx">Idée</span><span class="iconbtn">▶</span><span class="dcount">4 éléments · 1 photo</span></div></div><div class="masonry"><div class="mcol"><div class="dcard"><div class="dtop"><span class="dtime">21:40</span><span class="dday">Hier</span></div><div class="dhero">6</div><div class="dmonth">Déc</div><div class="dpreview">Longue journée. Présentation terminée, couchée tôt.</div><div class="dfoot"><span class="tagx">Pensée</span><span class="iconbtn">▶</span><span class="dcount">2 éléments</span></div></div><div class="dcard"><div class="dtop"><span class="dtime">19:05</span><span class="dday">Vendredi</span></div><div class="dhero">4</div><div class="dmonth">Déc</div><div class="dpreview">120 dépensés pour le pied de micro.</div><div class="dfoot"><span class="tagx">Dépense</span><span class="dcount">1 élément</span></div></div></div><div class="mcol"><div class="dcard"><div class="dtop"><span class="dtime">23:15</span><span class="dday">Samedi</span></div><div class="dhero">5</div><div class="dmonth">Déc</div><div class="dpreview">Session studio, deux hooks à garder.</div><div class="media two"><div class="ph"></div><div class="ph"></div></div><div class="dfoot"><span class="tagx">Idée</span><span class="iconbtn">▶</span><span class="dcount">6 éléments</span></div></div></div></div></section></body></html>

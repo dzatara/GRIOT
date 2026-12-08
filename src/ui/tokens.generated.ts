@@ -2,7 +2,7 @@
 // Do not edit by hand: change design/tokens.json and run `npm run tokens`.
 
 export const tokens = {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "color": {
     "light": {
       "bg": "#FAFAF9",
@@ -89,6 +89,12 @@ export const tokens = {
       "weight": "600",
       "lineHeight": 16,
       "letterSpacing": 0.2
+    },
+    "display": {
+      "size": 36,
+      "weight": "600",
+      "lineHeight": 40,
+      "letterSpacing": -1
     }
   },
   "motion": {

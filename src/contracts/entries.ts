@@ -11,11 +11,15 @@ export interface MediaRefVM {
 
 export interface EntryCardVM {
   id: string;
-  /** Day label: 'Today', 'Yesterday', or a formatted date. */
+  /** Day label: 'Today', 'Yesterday', or a weekday. */
   dayLabel: string;
-  /** Date number or short date shown top-right. */
-  dateLabel: string;
-  /** One entry's own words, trimmed to three lines. Never a generated summary. */
+  /** Hero numeral: the day of the month, e.g. '24'. */
+  dateNumber: string;
+  /** Short month label under the numeral, e.g. 'DEC'. */
+  monthLabel: string;
+  /** Creation time of the day's entry, e.g. '4:10am'. */
+  createdTimeLabel: string;
+  /** One entry's own words, single line. Never a generated summary. */
   preview: string;
   /** Up to two kind labels for the footer chips. */
   kindLabels: string[];
@@ -25,6 +29,8 @@ export interface EntryCardVM {
   /** Number of further photos not shown in the card. */
   moreMedia: number;
   isToday: boolean;
+  /** First card of the list renders full width, per the adopted card system. */
+  isFeature: boolean;
 }
 
 export interface EntriesVM {
