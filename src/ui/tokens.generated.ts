@@ -2,14 +2,14 @@
 // Do not edit by hand: change design/tokens.json and run `npm run tokens`.
 
 export const tokens = {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "color": {
     "light": {
       "bg": "#FAFAF9",
       "surface": "#FFFFFF",
       "text": "#1C1C1E",
       "textSecondary": "#6B6B70",
-      "textTertiary": "#9A9AA0",
+      "textTertiary": "#727278",
       "hairline": "#E5E5E3",
       "accent": "#3E63DD",
       "accentSoft": "#EEF1FC",
@@ -24,7 +24,7 @@ export const tokens = {
       "surface": "#1A1A1C",
       "text": "#F2F2F3",
       "textSecondary": "#A0A0A6",
-      "textTertiary": "#6E6E76",
+      "textTertiary": "#8A8A92",
       "hairline": "#2A2A2D",
       "accent": "#7C97F5",
       "accentSoft": "#1B2140",
