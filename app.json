@@ -25,7 +25,9 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": [],
+    "plugins": [
+      "expo-sqlite"
+    ],
     "extra": {
       "locale": {
         "en": "./design/copy/en.json",

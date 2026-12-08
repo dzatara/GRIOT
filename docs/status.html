@@ -69,15 +69,15 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done"    style="width:10%"></i>
+  <i class="b-done"    style="width:13.3%"></i>
   <i class="b-partial" style="width:10%"></i>
   <i class="b-blocked" style="width:6.7%"></i>
 </div>
 <div class="legend">
-  <span><b>3</b> done</span>
+  <span><b>4</b> done</span>
   <span><b>3</b> partial</span>
   <span><b>2</b> blocked</span>
-  <span><b>1</b> next</span>
+  <span><b>0</b> next</span>
   <span><b>21</b> queued</span>
 </div>
 
@@ -130,10 +130,10 @@
     </tr>
     <tr>
       <td class="id">T06</td>
-      <td class="t">Database init, encryption, migrations
-        <span class="ev">Startable now: pure TS + SQL, fully testable here. Carries the entry_media table from D4.</span></td>
+      <td class="t">Database init, migrations
+        <span class="ev">Schema v2 (core + entry_media), guarded runner, driver adapter. 10 migration tests against real SQLite. Encryption deferred to T04 — see D6.</span></td>
       <td class="lane">Logic</td>
-      <td><span class="chip c-next">next</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr><td class="id">T07</td><td class="t">Repositories (days, entries, items, tags, settings)</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T08</td><td class="t">Full-text search, EN + FR, accent-insensitive</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
