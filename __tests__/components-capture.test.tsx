@@ -29,12 +29,12 @@ const baseItem: TimelineItemVM = {
 
 describe('PromptCard', () => {
   it('shows the question as a heading for the screen reader', async () => {
-    await wrap(<PromptCard type="morning" prompt="What's planned for today?" />);
-    expect(screen.getByRole('header', { name: "What's planned for today?" })).toBeTruthy();
+    await wrap(<PromptCard type="morning" prompt="What's today's plan?" />);
+    expect(screen.getByRole('header', { name: "What's today's plan?" })).toBeTruthy();
   });
 
   it('marks which check-in this is', async () => {
-    await wrap(<PromptCard type="evening" prompt="What happened today?" />);
+    await wrap(<PromptCard type="evening" prompt="How did the day go?" />);
     expect(screen.getByText('Evening check-in')).toBeTruthy();
   });
 });

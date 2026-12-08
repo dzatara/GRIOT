@@ -3,7 +3,7 @@ import type { CheckInVM } from '../checkin';
 export const checkinReady: CheckInVM = {
   type: 'morning',
   phase: 'ready',
-  prompt: "What's planned for today?",
+  prompt: "What's today's plan?",
   recordLabel: 'Record',
   stopLabel: 'Stop',
   typeInsteadLabel: 'Type instead',

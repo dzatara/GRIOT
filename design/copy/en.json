@@ -60,10 +60,10 @@
   },
   "checkin": {
     "morning": {
-      "prompt": "What's planned for today?"
+      "prompt": "What's today's plan?"
     },
     "evening": {
-      "prompt": "What happened today?"
+      "prompt": "How did the day go?"
     },
     "quick": {
       "prompt": "What is on your mind?"

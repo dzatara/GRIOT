@@ -67,7 +67,7 @@ function SheetDemo() {
     <>
       <Button label="Open sheet" onPress={() => setOpen(true)} variant="secondary" />
       <AppSheet visible={open} onDismiss={() => setOpen(false)} title="Morning check-in">
-        <PromptCard type="morning" prompt="What's planned for today?" />
+        <PromptCard type="morning" prompt="What's today's plan?" />
       </AppSheet>
     </>
   );
@@ -121,9 +121,9 @@ function PanelBody({ label }: { label: string }) {
 
       <Section title="PromptCard — quiet, body">
         <Card>
-          <PromptCard prompt="What's planned for today?" type="morning" />
+          <PromptCard prompt="What's today's plan?" type="morning" />
           <View style={{ height: space[3] }} />
-          <PromptCard prompt="What happened today?" type="evening" />
+          <PromptCard prompt="How did the day go?" type="evening" />
         </Card>
       </Section>
 

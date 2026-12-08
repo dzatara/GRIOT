@@ -40,10 +40,10 @@ describe('AppSheet', () => {
   it('keeps its children reachable', async () => {
     await wrap(
       <AppSheet visible onDismiss={() => {}} title="Morning check-in">
-        <Text>What's planned for today?</Text>
+        <Text>What's today's plan?</Text>
       </AppSheet>,
     );
-    expect(screen.getByText("What's planned for today?")).toBeTruthy();
+    expect(screen.getByText("What's today's plan?")).toBeTruthy();
   });
 });
 

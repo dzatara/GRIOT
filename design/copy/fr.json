@@ -60,10 +60,10 @@
   },
   "checkin": {
     "morning": {
-      "prompt": "Qu'est-ce qui est prévu aujourd'hui ?"
+      "prompt": "Quel est le programme du jour ?"
     },
     "evening": {
-      "prompt": "Que s'est-il passé aujourd'hui ?"
+      "prompt": "Comment s'est passée la journée ?"
     },
     "quick": {
       "prompt": "Qu'avez-vous en tête ?"
