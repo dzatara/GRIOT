@@ -1,0 +1,125 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { ThemeProvider } from '../src/ui/theme/useTheme';
+import { PromptCard } from '../src/ui/components/PromptCard';
+import { TimelineRow } from '../src/ui/components/TimelineRow';
+import { RecordButton } from '../src/ui/components/RecordButton';
+import { Waveform } from '../src/ui/components/Waveform';
+import type { TimelineItemVM } from '../src/contracts/today';
+
+function wrap(ui: React.ReactElement) {
+  return render(<ThemeProvider scheme="light">{ui}</ThemeProvider>);
+}
+
+afterEach(async () => {
+  await cleanup();
+});
+
+const baseItem: TimelineItemVM = {
+  id: 'i1',
+  title: 'Call Kofi',
+  kind: 'task',
+  kindLabel: 'Task',
+  status: 'planned',
+  statusLabel: 'Planned',
+  startLabel: '09:00',
+  lowConfidence: false,
+  complete: false,
+};
+
+describe('PromptCard', () => {
+  it('shows the question as a heading for the screen reader', async () => {
+    await wrap(<PromptCard type="morning" prompt="What matters most today?" />);
+    expect(screen.getByRole('header', { name: 'What matters most today?' })).toBeTruthy();
+  });
+
+  it('marks which check-in this is', async () => {
+    await wrap(<PromptCard type="evening" prompt="How did today go?" />);
+    expect(screen.getByText('Evening check-in')).toBeTruthy();
+  });
+});
+
+describe('TimelineRow', () => {
+  it('reads as one element with time, title and status', async () => {
+    const onPress = jest.fn();
+    await wrap(<TimelineRow item={baseItem} onPress={onPress} />);
+    const row = screen.getByRole('button', { name: /Call Kofi/ });
+    expect(row).toBeTruthy();
+    expect(screen.getByText('09:00')).toBeTruthy();
+  });
+
+  it('distinguishes done, partial and skipped in the accessible name', async () => {
+    const statuses = [
+      { status: 'done', statusLabel: 'Done' },
+      { status: 'partial', statusLabel: 'Partly' },
+      { status: 'skipped', statusLabel: 'Skipped' },
+    ] as const;
+
+    for (const entry of statuses) {
+      const view = await wrap(
+        <TimelineRow item={{ ...baseItem, ...entry }} onPress={() => {}} />,
+      );
+      expect(screen.getByRole('button', { name: new RegExp(entry.statusLabel, 'i') })).toBeTruthy();
+      await view.unmount();
+    }
+  });
+
+  it('surfaces a low-confidence item in the row name, without duplicating it', async () => {
+    await wrap(<TimelineRow item={{ ...baseItem, lowConfidence: true }} onPress={() => {}} />);
+    const matches = screen.getAllByLabelText(/check this/i);
+    // Exactly one: the row. The badge inside it is hidden from the tree, so a screen
+    // reader hears the confidence once, as part of the row.
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.props.accessibilityRole).toBe('button');
+  });
+
+  it('calls onPress when tapped', async () => {
+    const onPress = jest.fn();
+    await wrap(<TimelineRow item={baseItem} onPress={onPress} />);
+    await fireEvent.press(screen.getByRole('button', { name: /Call Kofi/ }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('RecordButton', () => {
+  it('names the action in each state', async () => {
+    const cases = [
+      { state: 'idle', label: /record/i },
+      { state: 'recording', label: /stop/i },
+      { state: 'processing', label: /organis/i },
+    ] as const;
+
+    for (const entry of cases) {
+      const view = await wrap(<RecordButton state={entry.state} onPress={() => {}} />);
+      expect(screen.getByRole('button', { name: entry.label })).toBeTruthy();
+      await view.unmount();
+    }
+  });
+
+  it('does not fire while disabled', async () => {
+    const onPress = jest.fn();
+    await wrap(<RecordButton state="disabled" onPress={onPress} />);
+    const button = screen.getByRole('button', { name: /record/i });
+    await fireEvent.press(button);
+    expect(onPress).not.toHaveBeenCalled();
+    expect(button.props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('announces the recording state', async () => {
+    await wrap(<RecordButton state="recording" onPress={() => {}} />);
+    const button = screen.getByRole('button', { name: /stop/i });
+    expect(button.props.accessibilityState.selected).toBe(true);
+  });
+});
+
+describe('Waveform', () => {
+  it('is a labelled indicator while recording', async () => {
+    await wrap(<Waveform level={0.6} />);
+    expect(screen.getByLabelText(/recording level/i)).toBeTruthy();
+  });
+
+  it('says it is paused rather than showing a frozen meter', async () => {
+    await wrap(<Waveform level={0.2} paused />);
+    expect(screen.getByLabelText(/paused/i)).toBeTruthy();
+  });
+});

@@ -1,0 +1,122 @@
+import { useEffect, useMemo, useRef } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  PanResponder,
+  Pressable,
+  View,
+  type ViewStyle,
+} from 'react-native';
+
+import { useTheme } from '../theme/useTheme';
+import { AppText } from './AppText';
+
+export interface AppSheetProps {
+  visible: boolean;
+  onDismiss: () => void;
+  title: string;
+  children: React.ReactNode;
+  /** Fraction of the screen height the sheet occupies when open. */
+  heightRatio?: number;
+}
+
+const DISMISS_DISTANCE = 90;
+
+/**
+ * The translucent bottom sheet. Two behaviours worth knowing:
+ *
+ * - Dragging down past a short distance dismisses; a shorter drag springs back.
+ * - With Reduce Motion on, the sheet appears and disappears without travel, because a
+ *   sliding sheet is exactly the kind of movement that setting exists to stop.
+ *
+ * It is modal to assistive tech, so a screen reader cannot wander into the screen behind.
+ */
+export function AppSheet({ visible, onDismiss, title, children, heightRatio = 0.62 }: AppSheetProps) {
+  const theme = useTheme();
+  const translateY = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useRef(false);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      reduceMotion.current = enabled;
+    });
+  }, []);
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 4,
+        onPanResponderMove: (_event, gesture) => {
+          if (gesture.dy > 0) translateY.setValue(gesture.dy);
+        },
+        onPanResponderRelease: (_event, gesture) => {
+          if (gesture.dy > DISMISS_DISTANCE) {
+            onDismiss();
+            translateY.setValue(0);
+            return;
+          }
+          if (reduceMotion.current) {
+            translateY.setValue(0);
+            return;
+          }
+          Animated.spring(translateY, {
+            toValue: 0,
+            damping: theme.motion.spring.damping,
+            stiffness: theme.motion.spring.stiffness,
+            useNativeDriver: true,
+          }).start();
+        },
+      }),
+    [onDismiss, theme.motion.spring.damping, theme.motion.spring.stiffness, translateY],
+  );
+
+  if (!visible) return null;
+
+  const sheetStyle: ViewStyle = {
+    height: `${Math.round(heightRatio * 100)}%` as unknown as number,
+    backgroundColor: theme.color.sheet,
+    borderTopLeftRadius: theme.radius.sheet,
+    borderTopRightRadius: theme.radius.sheet,
+    padding: theme.space[5],
+  };
+
+  return (
+    <View
+      accessibilityViewIsModal
+      style={{ position: 'absolute', inset: 0, justifyContent: 'flex-end' } as ViewStyle}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Dismiss ${title}`}
+        onPress={onDismiss}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundColor: theme.color.scrim,
+          opacity: theme.sheet.scrimOpacity,
+        } as ViewStyle}
+      />
+      <Animated.View
+        accessibilityLabel={title}
+        style={[sheetStyle, { transform: [{ translateY }] }]}
+        {...panResponder.panHandlers}
+      >
+        <View
+          style={{
+            alignSelf: 'center',
+            width: theme.space[6] + theme.space[1],
+            height: theme.space[0] + 4,
+            borderRadius: theme.radius.pill,
+            backgroundColor: theme.color.hairline,
+            marginBottom: theme.space[4],
+          }}
+        />
+        <AppText variant="caption" tone="tertiary" uppercase>
+          {title}
+        </AppText>
+        <View style={{ height: theme.space[3] }} />
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
