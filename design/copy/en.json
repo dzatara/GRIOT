@@ -10,7 +10,8 @@
     "skip": "Skip",
     "back": "Back",
     "close": "Close",
-    "search": "Search"
+    "search": "Search",
+    "loading": "Loading"
   },
   "kind": {
     "task": "Task",
@@ -105,7 +106,8 @@
     "a11y": {
       "confidence": "Needs checking",
       "row": "{{title}}, {{kind}}, {{confidence}}"
-    }
+    },
+    "autoSave": "Saves in {{seconds}}s"
   },
   "onboarding": {
     "welcome": {
@@ -140,8 +142,9 @@
       "footnote": "Nothing is sent until you confirm."
     },
     "permissions": {
-      "mic": "GRIOT needs the microphone to record your check-ins. Audio is saved on your phone first.",
-      "notify": "Notifications are how check-ins reach you. You can turn them off in settings."
+      "title": "One more thing",
+      "body": "GRIOT needs the microphone to hear you and notifications to remind you. Both are asked for by the system, and you can say no to either.",
+      "cta": "Allow and record 20 seconds"
     }
   },
   "archive": {

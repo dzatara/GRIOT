@@ -11,6 +11,8 @@ export interface TextFieldProps {
   error?: string;
   disabled?: boolean;
   keyboardType?: 'default' | 'number-pad';
+  /** Multi-line fields grow to the transcript height instead of one touch target. */
+  multiline?: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ export function TextField({
   error,
   disabled = false,
   keyboardType = 'default',
+  multiline = false,
 }: TextFieldProps) {
   const theme = useTheme();
 
@@ -40,17 +43,20 @@ export function TextField({
         placeholderTextColor={theme.color.textTertiary}
         editable={!disabled}
         keyboardType={keyboardType}
+        multiline={multiline}
+        textAlignVertical={multiline ? 'top' : 'center'}
         // React Native has no `invalid` accessibility state. The error is folded into the
         // field's name so a screen reader says it on focus instead of only turning a border red.
         accessibilityLabel={error ? `${label}. ${error}` : label}
         accessibilityState={{ disabled }}
         style={{
-          minHeight: theme.size.touchTarget,
+          minHeight: multiline ? theme.size.textArea : theme.size.touchTarget,
           borderRadius: theme.radius.md,
           borderWidth: theme.size.hairline,
           borderColor: error ? theme.color.recording : theme.color.hairline,
           backgroundColor: theme.color.surface,
           paddingHorizontal: theme.space[3],
+          paddingVertical: multiline ? theme.space[2] : 0,
           color: theme.color.text,
           fontSize: theme.type.body.size,
           opacity: disabled ? theme.opacity.disabled : 1,

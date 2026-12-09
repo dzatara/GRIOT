@@ -1,74 +1,139 @@
 /**
  * App shell (development).
  *
- * No navigation yet, so this is a two-tab dev shell: the screen gallery (T09/T10 evidence)
- * and the Entries screen against fixtures (T11). Replaced when the router tree lands.
+ * There is no router yet: this is a screen switcher so every screen in section 7 can be looked at
+ * on a device, in each of its four states, without a build per state. It is `__DEV__`-only and is
+ * replaced by the navigation tree when that lands.
  *
- * SafeAreaProvider lives here so screens never guess at the status bar height — on the
- * Pixel 7 the header otherwise renders underneath the system clock.
+ * SafeAreaProvider lives here so screens never guess at the status bar height — on the Pixel 7 the
+ * header otherwise renders underneath the system clock.
  */
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ThemeProvider, useTheme } from './src/ui/theme/useTheme';
-import { AppText } from './src/ui/components/AppText';
-import { Entries } from './src/ui/screens/Entries';
-import { Gallery } from './src/ui/screens/Gallery';
+import { archiveEmpty, archiveFull } from './src/contracts/fixtures/archive';
+import { checkinReady } from './src/contracts/fixtures/checkin';
 import { entriesFull } from './src/contracts/fixtures/entries';
+import { entryDetailFull } from './src/contracts/fixtures/entryDetail';
+import { onboardingAI } from './src/contracts/fixtures/onboarding';
+import { reviewFull } from './src/contracts/fixtures/review';
+import { settingsFull } from './src/contracts/fixtures/settings';
+import { todayEmpty, todayFull } from './src/contracts/fixtures/today';
+import type { ScreenState } from './src/contracts/common';
+import { AppText } from './src/ui/components/AppText';
+import { ArchiveScreen } from './src/ui/screens/Archive';
+import { CheckInSheet } from './src/ui/screens/CheckInSheet';
+import { Entries } from './src/ui/screens/Entries';
+import { EntryDetailScreen } from './src/ui/screens/EntryDetail';
+import { Gallery } from './src/ui/screens/Gallery';
+import { OnboardingScreen } from './src/ui/screens/Onboarding';
+import { ReviewScreen } from './src/ui/screens/Review';
+import { SettingsScreen } from './src/ui/screens/Settings';
+import { TodayScreen } from './src/ui/screens/Today';
+import { ThemeProvider } from './src/ui/theme/useTheme';
+import { useTheme } from './src/ui/theme/useTheme';
 
 const noop = () => {};
 const commands = new Proxy({}, { get: () => noop }) as never;
 
-type Tab = 'gallery' | 'entries';
+const SCREENS = ['today', 'checkin', 'review', 'archive', 'detail', 'settings', 'onboarding', 'entries', 'gallery'] as const;
+type ScreenName = (typeof SCREENS)[number];
 
-function TabBar({ tab, onChange }: { tab: Tab; onChange: (next: Tab) => void }) {
+/** The four conditions every screen in section 7 must survive. */
+type Phase = 'ready' | 'loading' | 'error' | 'empty';
+
+const NEXT: Record<Phase, Phase> = { ready: 'loading', loading: 'error', error: 'empty', empty: 'ready' };
+
+function Bar({
+  screen,
+  phase,
+  onScreen,
+  onPhase,
+}: {
+  screen: ScreenName;
+  phase: Phase;
+  onScreen: (next: ScreenName) => void;
+  onPhase: () => void;
+}) {
   const theme = useTheme();
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        gap: theme.space[2],
-        paddingHorizontal: theme.space[4],
-        paddingBottom: theme.space[2],
-      }}
-    >
-      {(['gallery', 'entries'] as Tab[]).map((name) => (
-        <Pressable
-          key={name}
-          onPress={() => onChange(name)}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: tab === name }}
-          accessibilityLabel={name + ' tab'}
-          style={{
-            minHeight: theme.size.touchTarget,
-            justifyContent: 'center',
-            paddingHorizontal: theme.space[3],
-            borderRadius: theme.radius.md,
-            backgroundColor: tab === name ? theme.color.accentSoft : 'transparent',
-          }}
-        >
-          <AppText variant="chip" tone={tab === name ? 'accent' : 'tertiary'} uppercase>
-            {name}
-          </AppText>
-        </Pressable>
-      ))}
+    <View style={{ paddingHorizontal: theme.space[3], paddingBottom: theme.space[2], gap: theme.space[2] }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.space[1] }}>
+        {SCREENS.map((name) => (
+          <Pressable
+            key={name}
+            onPress={() => onScreen(name)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: screen === name }}
+            accessibilityLabel={`${name} screen`}
+            style={{
+              minHeight: theme.size.touchTarget,
+              justifyContent: 'center',
+              paddingHorizontal: theme.space[2],
+              borderRadius: theme.radius.md,
+              backgroundColor: screen === name ? theme.color.accentSoft : 'transparent',
+            }}
+          >
+            <AppText variant="chip" tone={screen === name ? 'accent' : 'tertiary'} uppercase>
+              {name}
+            </AppText>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <Pressable
+        onPress={onPhase}
+        accessibilityRole="button"
+        accessibilityLabel={`State: ${phase}. Tap to change.`}
+        style={{ minHeight: theme.size.touchTarget, justifyContent: 'center' }}
+      >
+        <AppText variant="caption" tone="tertiary" uppercase>
+          state · {phase}
+        </AppText>
+      </Pressable>
     </View>
   );
+}
+
+function Body({ screen, phase }: { screen: ScreenName; phase: Phase }) {
+  const state: ScreenState =
+    phase === 'error' ? { status: 'error', errorMessage: 'Could not load this. Nothing was lost.' } : { status: phase === 'loading' ? 'loading' : 'ready' };
+
+  switch (screen) {
+    case 'today':
+      return <TodayScreen vm={phase === 'empty' ? todayEmpty : todayFull} state={state} commands={commands} />;
+    case 'checkin':
+      return <CheckInSheet vm={checkinReady} state={state} commands={commands} visible />;
+    case 'review':
+      return <ReviewScreen vm={reviewFull} state={state} commands={commands} />;
+    case 'archive':
+      return <ArchiveScreen vm={phase === 'empty' ? archiveEmpty : archiveFull} state={state} commands={commands} />;
+    case 'detail':
+      return <EntryDetailScreen vm={entryDetailFull} state={state} commands={commands} />;
+    case 'settings':
+      return <SettingsScreen vm={settingsFull} state={state} commands={commands} />;
+    case 'onboarding':
+      return <OnboardingScreen ai={onboardingAI} state={state} commands={commands} />;
+    case 'entries':
+      return <Entries vm={entriesFull} cmd={commands} />;
+    case 'gallery':
+    default:
+      return <Gallery />;
+  }
 }
 
 function Shell() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
-  // The gallery renders fixtures, so it must not exist in a release build.
-  const [tab, setTab] = useState<Tab>(__DEV__ ? 'gallery' : 'entries');
+  const [screen, setScreen] = useState<ScreenName>('today');
+  const [phase, setPhase] = useState<Phase>('ready');
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg, paddingTop: insets.top }}>
-      {__DEV__ ? <TabBar tab={tab} onChange={setTab} /> : null}
+      {__DEV__ ? <Bar screen={screen} phase={phase} onScreen={setScreen} onPhase={() => setPhase(NEXT[phase])} /> : null}
       <View style={{ flex: 1, paddingBottom: insets.bottom }}>
-        {__DEV__ && tab === 'gallery' ? <Gallery /> : <Entries vm={entriesFull} cmd={commands} />}
+        <Body screen={__DEV__ ? screen : 'today'} phase={phase} />
       </View>
     </View>
   );

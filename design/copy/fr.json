@@ -10,7 +10,8 @@
     "skip": "Passer",
     "back": "Retour",
     "close": "Fermer",
-    "search": "Rechercher"
+    "search": "Rechercher",
+    "loading": "Chargement"
   },
   "kind": {
     "task": "Tâche",
@@ -105,7 +106,8 @@
     "a11y": {
       "confidence": "À vérifier",
       "row": "{{title}}, {{kind}}, {{confidence}}"
-    }
+    },
+    "autoSave": "Enregistré dans {{seconds}} s"
   },
   "onboarding": {
     "welcome": {
@@ -140,8 +142,9 @@
       "footnote": "Rien n'est envoyé avant votre confirmation."
     },
     "permissions": {
-      "mic": "GRIOT a besoin du micro pour enregistrer vos points. L'audio est d'abord enregistré sur votre téléphone.",
-      "notify": "Les notifications font arriver les points jusqu'à vous. Vous pouvez les couper dans les réglages."
+      "title": "Une dernière chose",
+      "body": "GRIOT a besoin du microphone pour vous entendre et des notifications pour vous rappeler. Le système demande les deux, et vous pouvez refuser.",
+      "cta": "Autoriser et enregistrer 20 secondes"
     }
   },
   "archive": {

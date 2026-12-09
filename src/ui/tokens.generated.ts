@@ -121,12 +121,14 @@ export const tokens = {
     "hairline": 1,
     "recordButton": 72,
     "icon": 20,
-    "iconStroke": 2
+    "iconStroke": 2,
+    "textArea": 120
   },
   "opacity": {
     "disabled": 0.4,
     "secondary": 0.7,
-    "scrim": 0.25
+    "scrim": 0.25,
+    "skeleton": 0.5
   }
 } as const;
 

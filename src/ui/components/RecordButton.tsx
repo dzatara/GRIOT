@@ -10,7 +10,16 @@ export type RecordState = 'idle' | 'recording' | 'processing' | 'disabled';
  * changes is the recording state, which is the one thing on this screen that must be
  * unmistakable.
  */
-export function RecordButton({ state, onPress }: { state: RecordState; onPress: () => void }) {
+export function RecordButton({
+  state,
+  onPress,
+  accessibilityLabel,
+}: {
+  state: RecordState;
+  onPress: () => void;
+  /** Overrides the derived name when the caller knows the intent better, e.g. "Start morning check-in". */
+  accessibilityLabel?: string;
+}) {
   const theme = useTheme();
   const t = useT();
   const disabled = state === 'disabled' || state === 'processing';
@@ -34,7 +43,7 @@ export function RecordButton({ state, onPress }: { state: RecordState; onPress: 
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled, selected: recording, busy: state === 'processing' }}
       style={({ pressed }) => ({
         width: theme.size.recordButton,
@@ -50,10 +59,11 @@ export function RecordButton({ state, onPress }: { state: RecordState; onPress: 
     >
       <View
         style={{
-          width: recording ? theme.space[5] : theme.space[5],
-          height: recording ? theme.space[5] : theme.space[5],
+          width: theme.space[5],
+          height: theme.space[5],
+          // A square says "stop", a circle says "record" — the shape carries the change.
           borderRadius: recording ? theme.radius.sm : theme.space[5] / 2,
-          backgroundColor: recording ? theme.color.onAccent : theme.color.onAccent,
+          backgroundColor: theme.color.onAccent,
         }}
       />
     </Pressable>

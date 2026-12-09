@@ -21,9 +21,13 @@ export function TypeChip({ kind }: { kind: ItemKind }) {
         paddingHorizontal: theme.space[1],
         paddingVertical: theme.space[0],
         alignSelf: 'flex-start',
+        // A chip is one unbreakable word: it must not be squeezed by a long title beside it.
+        flexShrink: 0,
       }}
     >
-      <AppText variant="chip" style={{ color: theme.color.accent }}>
+      <AppText
+        numberOfLines={1}
+        variant="chip" style={{ color: theme.color.accent }}>
         {t(`kind.${kind}`)}
       </AppText>
     </View>

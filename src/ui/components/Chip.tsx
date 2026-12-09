@@ -24,9 +24,13 @@ export function Chip({ label, tone = 'kind' }: ChipProps) {
         paddingHorizontal: space[1],
         paddingVertical: space[0],
         alignSelf: 'flex-start',
+        // A chip is one unbreakable word: it must not be squeezed by a long title beside it.
+        flexShrink: 0,
       }}
     >
-      <AppText variant="chip" style={{ color: textColour, lineHeight: type.chip.lineHeight }}>
+      <AppText
+        numberOfLines={1}
+        variant="chip" style={{ color: textColour, lineHeight: type.chip.lineHeight }}>
         {label}
       </AppText>
     </View>

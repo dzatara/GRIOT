@@ -107,6 +107,25 @@ does not say "partly". Partial is a drawn half-disc at the same diameter as the 
 inside its advance width and never lined up (→ F-15).
 
 
+### T11 — the seven screens
+
+- Every screen renders four conditions from a `ScreenState` plus its view model: loading, error,
+  empty, full. A screen that cannot say "nothing yet" differently from "broken" is a screen that
+  will lie to someone at 06:00.
+- Fetching has not landed, so the screens hold no network, no credentials and no file paths: they
+  read display-ready view models and call commands. The fixture boundary is the security boundary
+  for now, which is why the two new contracts carry no ids beyond row identifiers.
+- The dev shell that switches screens and states is `__DEV__`-gated, so the fixture data and the
+  state switcher cannot ship in a release build.
+- Loading is not a spinner: `Skeleton` animates opacity only, is marked `progressing` with a label
+  so it is announced, and stops entirely under Reduce Motion.
+- Two real defects were caught by rendering, not by tests: timeline/review chips were being
+  squeezed to "Tas" on narrow rows (a screen reader would have read the same clipped string), and
+  the check-in prompt was rendered twice — once in the sheet meta line, once in the prompt card.
+
+**Finding:** the screens are proven against fixtures, not against the repositories that will fill
+them. A contract can be satisfied and still be wrong about reality → F-17.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |
@@ -126,6 +145,7 @@ inside its advance width and never lined up (→ F-15).
 | F-14 | Medium | A disabled state communicated only by opacity can fall below readable contrast (dark Save was ~1.2:1) | Fixed at T10; contrast pairs enforced by test |
 | F-15 | Low | Marks communicated by different glyphs cannot be made optically equal by sizing | Fixed at T10: marks are drawn shapes at matched geometry, not glyphs |
 | F-16 | Medium | The security log itself was overwritten with unrelated HTML at T08 and the loss went unnoticed until T10 | Rebuilt from git; written with a verifying tool from now on |
+| F-17 | Low | Screens are verified against fixtures only; the repositories that fill them arrive in T19–T21 | Re-check each screen against real data at T21 |
 
 ## Post-MVP improvement backlog
 
