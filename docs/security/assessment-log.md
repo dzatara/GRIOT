@@ -447,6 +447,33 @@ left for the contract and its design doc to decide.
 — nothing user-facing changed in T19. Wiring `CheckInSheet` to this hook is the next step, and it needs
 the device recorder and transcriber behind the ports.
 
+### T20 — plan vs log, and why the linking rule refuses most of the time
+
+Acceptance: *plan vs log links by `planned_item_id`.* Implemented as a pure function, then persisted by
+the hook — tested separately, because the rule is where an error becomes permanent.
+
+**What a link needs:** same kind, a shared significant word (accent-folded, filler removed), and either a
+start time within 20 minutes on both sides, or one side untimed with exactly one candidate.
+
+**What it refuses, and why that matters more than what it accepts:**
+
+| Refusal | Why |
+|---|---|
+| times disagree (18:00 planned, 09:00 logged) | the plan said something else; linking would rewrite the plan |
+| kind differs (task vs expense) | a renewal fee is not the call |
+| plan item already claimed | two log rows on one plan double-counts the day |
+| log row already linked | re-running the rule must not move it |
+
+A missing link costs two visible rows a person can merge. A wrong link costs the truth of the record,
+silently, which is the one failure mode this feature cannot afford.
+
+**Also fixed:** two copy keys were missing (`today.dateLabel`, `item.duration`) and the date is formatted
+with `Intl` rather than a hand-built string — "Wednesday 9 December" has to also be "mercredi 9
+décembre". Both languages got the key, so parity holds.
+
+**Honest scope:** the hook and the rule are proven against a real database, but the Today screen still
+renders fixtures. T20 changed logic, not what anyone sees yet.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |

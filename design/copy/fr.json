@@ -57,7 +57,8 @@
       "planRow": "{{title}}, prévu à {{time}}, {{status}}",
       "logRow": "{{title}}, {{time}}, {{kind}}",
       "record": "Commencer l'enregistrement"
-    }
+    },
+    "dateLabel": "{{date}}"
   },
   "checkin": {
     "morning": {
@@ -200,5 +201,8 @@
     },
     "today": "Aujourd'hui",
     "yesterday": "Hier"
+  },
+  "item": {
+    "duration": "{{count}} min"
   }
 }

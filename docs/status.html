@@ -69,16 +69,16 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:43.3%"></i>
+  <i class="b-done" style="width:50.0%"></i>
   <i class="b-partial" style="width:6.7%"></i>
   <i class="b-blocked" style="width:10.0%"></i>
 </div>
 <div class="legend">
-  <span><b>13</b> done</span>
+  <span><b>15</b> done</span>
   <span><b>2</b> partial</span>
-  <span><b>3</b> blocked/parked</span>
+  <span><b>3</b> blocked or parked</span>
   <span><b>1</b> next</span>
-  <span><b>11</b> queued</span>
+  <span><b>9</b> queued</span>
 </div>
 
 <table>
@@ -158,8 +158,8 @@
     </tr>
     <tr>
       <td class="id">T10</td>
-      <td class="t">Components with all states
-        <span class="aid"></span><span class="ev">19 components incl. sheet, waveform, timeline, calendar. 132 tests; contrast and token-purity gates. Four a11y defects found and fixed by the new render tests.</span></td>
+      <td class="t">Components with all states <span class="aid"></span>
+        <span class="ev">19 components incl. sheet, waveform, timeline, calendar. 132 tests; contrast and token-purity gates. Four a11y defects found and fixed by the new render tests.</span></td>
       <td class="lane">Interface</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
@@ -169,91 +169,125 @@
         <span class="ev">Seven screens — Today, Check-in sheet, Review, Archive, Entry detail, Settings, Onboarding — all seven now eyeballed on the Pixel 7 in ready, loading and empty. 20 screen tests. Device pass fixed three real defects: chips squeezed to "Tas", the prompt printed twice, and the sheet title printed twice.</span></td>
       <td class="lane">Interface</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>    <tr><td class="id">T12</td>
+    </tr>
+    <tr>
+      <td class="id">T12</td>
       <td class="t">Audio recorder service
         <span class="ev">Closed with measured evidence. Start <b>121–393 ms</b> (gate 500 ms) across five runs. Rotation: two <b>30.4 s</b> chunks while foregrounded. Codec now <b>16 kHz mono AAC 64 kbps</b> — was silently AMR-NB 8 kHz. Audio content proven by decoding a segment off-device: peak <b>0.106 FS</b>, RMS <b>−33 dBFS</b>, 34% active windows. Manifest now stores a resolvable relative path and segments are adopted out of cache. Known limit: rotation is driven by a JS ticker, so a sleeping screen lets one chunk grow (122 s observed).</span></td>
       <td class="lane">Media</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>  <tr><td class="id">T13</td>
+    </tr>
+    <tr>
+      <td class="id">T13</td>
       <td class="t">Speech-to-text service
         <span class="ev">Chain: your API → the phone's own recogniser → Gemini (optional). <b>Corrected:</b> Android <i>can</i> transcribe a recorded file — ML Kit GenAI, on-device, free, .m4a, en+fr, 31+. So no API key is needed and no model is bundled. Settings lists all four options. 200 tests.</span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-partial">partial</span></td>
-    </tr> <tr><td class="id">T14</td>
+    </tr>
+    <tr>
+      <td class="id">T14</td>
       <td class="t">Entry state machine
         <span class="ev">Pure reducer over recorded → transcribed → organised → reviewed, plus failed and purged. Property tests walk 200 random histories per invariant: audio and transcript are never lost except by an explicit purge, an engine never overwrites typed text, and a purge is terminal. 12 tests.</span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>    <tr><td class="id">T15</td>
+    </tr>
+    <tr>
+      <td class="id">T15</td>
       <td class="t">AIEngine interface and basic engine
         <span class="ev">Zod-validated organiser boundary, rule-based engine (times, durations, amounts, kinds, EN+FR, spoken numbers), transcript-as-note fallback. Measured: <b>100%</b> development, <b>100%</b> held out, <b>83.3%</b> on messy speech. Self-corrections ("3, no 4") unsupported.</span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>    <tr><td class="id">T16</td>
+    </tr>
+    <tr>
+      <td class="id">T16</td>
       <td class="t">Cloud engine, proxy client, Zod validation
         <span class="ev">One remote organiser for both transports (our proxy, the user's own OpenAI-compatible endpoint) with a hard rule: <b>invalid JSON falls back to a note and queues a retry</b>. 17 tests cover prose, wrong shape, an HTML 502, a timeout, a network failure and a throwing queue. The chain prefers a non-degraded answer and always ends at the rules. <b>Never called a real provider</b> — no working key on hand; every remote test uses a fake fetch.</span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>    <tr><td class="id">T17</td>
+    </tr>
+    <tr>
+      <td class="id">T17</td>
       <td class="t">Serverless proxy with rate limits
         <span class="ev"><b>PARKED</b> — returns when the MVP ships and a free tier gets funded. Nothing waits on it: own-key and rules paths both work without a proxy. Host decided (Cloudflare Workers + Durable Object; Supabase rejected — idle pause, Docker-only local dev, monthly quota). See <code>docs/backlog.md</code> for the trigger conditions and the two steps only the owner can do.</span></td>
       <td class="lane">Proxy</td>
       <td><span class="chip c-blocked">parked</span></td>
-    </tr>    <tr><td class="id">T18</td>
+    </tr>
+    <tr>
+      <td class="id">T18</td>
       <td class="t">Job queue, retry, caps, ai_log
         <span class="ev">Acceptance was <b>offline entry organises after reconnect</b>, proven against real SQLite. While offline the queue is not touched at all — no attempt consumed, no backoff started — so recording on a plane does not leave a permanently failed entry. Failure rule as specified: 3 attempts, backoff 1/5/30 min, then the transcript survives as one note. One open job per entry enforced by a partial unique index. <code>ai_log</code> has no column that could hold a transcript (asserted). Daily cloud cap checked before the request goes out. 8 tests.</span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>    <tr><td class="id">T19</td><td class="t">Check-in feature hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T20</td><td class="t">Today and timeline hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T21</td><td class="t">Archive and search hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T22</td><td class="t">Export, backup, restore</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T23</td><td class="t">Settings, AI levels, activity log, delete all</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T24</td><td class="t">Onboarding flow</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T25</td><td class="t">Notification scheduling, deep links</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T26</td><td class="t">Persona scoring, Your focus</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T27</td><td class="t">Ambient sheet wiring + one widget</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T28</td><td class="t">Performance and accessibility pass</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T29</td><td class="t">Beta build, crash reporting, release</td><td class="lane">Both</td><td><span class="chip c-todo">queued</span></td></tr>
+    </tr>
+    <tr>
+      <td class="id">T19</td>
+      <td class="t">Check-in feature hooks (morning, evening)
+        <span class="ev">Acceptance was <b>hooks return contract view-models only</b> — asserted as an exact key list, with <code>entryId</code>/<code>status</code>/<code>audioPath</code> explicitly absent. Flow: record → stop → entry written <b>with its audio before transcription</b> → transcript → organise → review. A failed transcript keeps the entry and queues a <code>transcribe</code> job. Offline leaves the organise job queued and <code>canSave</code> false. 6 tests. <b>Not yet wired</b>: CheckInSheet still renders fixtures.</span></td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-done">done</span></td>
+    </tr>
+    <tr>
+      <td class="id">T20</td>
+      <td class="t">Today and timeline hooks
+        <span class="ev">Acceptance was <b>plan vs log links by <code>planned_item_id</code></b> — written to the row and asserted. The rule refuses more than it accepts: same kind + shared significant word + time within 20 minutes (or one side untimed with exactly one candidate); disagreeing times, a kind mismatch, or a second claim on the same plan never link, because a wrong link silently rewrites history. 10 tests. <b>Today screen still renders fixtures.</b></span></td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-done">done</span></td>
+    </tr>
+    <tr>
+      <td class="id">T21</td>
+      <td class="t">Archive and search hooks</td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T22</td>
+      <td class="t">Export, backup, restore</td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T23</td>
+      <td class="t">Settings, AI levels, activity log, delete all</td>
+      <td class="lane">Both</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T24</td>
+      <td class="t">Onboarding flow</td>
+      <td class="lane">Both</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T25</td>
+      <td class="t">Notification scheduling, deep links</td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T26</td>
+      <td class="t">Persona scoring, Your focus</td>
+      <td class="lane">Both</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T27</td>
+      <td class="t">Ambient sheet wiring + one widget</td>
+      <td class="lane">Both</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T28</td>
+      <td class="t">Performance and accessibility pass</td>
+      <td class="lane">Both</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T29</td>
+      <td class="t">Beta build, crash reporting, release</td>
+      <td class="lane">Both</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
   </tbody>
 </table>
-
-<h2>Blocking the next two tasks</h2>
-<div class="panel">
-  <ol>
-    <li><span class="k">iOS toolchain.</span> <span class="dim">Xcode 26.6 present but no simulator runtime; Android SDK absent. Blocks the device half of T04/T05 and all of T27/T28 budgets.</span></li>
-    <li><span class="k">A dev build.</span> <span class="dim">Expo Go cannot load SQLCipher or a notification content extension. T04 needs <code>eas build</code> (Expo account) or a local SDK install.</span></li>
-    <li><span class="k">Mid-range iPhone.</span> <span class="dim">T04's numbers are meaningless on one Android phone only.</span></li>
-  </ol>
-</div>
-
-<h2>Open decisions on you</h2>
-<div class="panel">
-  <ul>
-    <li><span class="k">AI spend ceiling.</span> <span class="dim">Recommend USD 10 for beta. Unfunded accounts block real verification of T16/T17.</span></li>
-    <li><span class="k">Apple Developer Program.</span> <span class="dim">USD 99/yr, only needed at T29, but lead time is real.</span></li>
-    <li><span class="k">T04/T05 sequencing.</span> <span class="dim">Spikes are blocked, T06 is not. Proceed down the logic lane and come back, or stop and fix tooling first?</span></li>
-  </ul>
-</div>
-
-<h2>Security posture <span class="dim" style="text-transform:none;letter-spacing:0">— docs/security/assessment-log.md</span></h2>
-<div class="panel">
-  <ul>
-    <li><b style="color:var(--blocked)">4 high</b> · unencrypted database · no key management · proxy hygiene unbuilt · export would ship plaintext</li>
-    <li><b style="color:var(--partial)">5 medium</b> · custom-scheme deep links · no transcript-logging rule · EXIF stripping · no TLS policy · no app lock</li>
-    <li><b>3 low</b> · dev-toolchain advisories · unsigned dev tooling · unapproved install scripts</li>
-    <li class="dim">Gate: <code>npm run security</code> runs advisories, secrets, SQL interpolation, privacy claims and debug output on every verify and in CI. 5/5 passing.</li>
-  </ul>
-</div>
-
-<h2>Verified today</h2>
-<div class="panel">
-  <ul>
-    <li>11 tests green · typecheck clean · lint clean (boundaries enforced)</li>
-    <li>Entries screen rendered on Pixel 7 (Android 17) via Expo Go over USB</li>
-    <li>Device loop caught 3 defects no gate could: missing translation key, status-bar collision, "1 items"</li>
-  </ul>
-</div>
-
 </body>
 </html>
