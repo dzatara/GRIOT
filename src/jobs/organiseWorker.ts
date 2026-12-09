@@ -1,3 +1,4 @@
+import type { ItemKind } from '../contracts/common';
 import { createBasicEngine } from '../ai/organise/basicEngine';
 import type { OrganiseSetup } from '../ai/organise/registry';
 import type { AIEngine, OrganiseResult } from '../ai/organise/types';
@@ -37,6 +38,12 @@ export interface OrganiseWorkerOptions {
   timezone?: string;
   /** Cloud calls allowed per UTC day. The proxy enforces its own cap; this one avoids the request. */
   cloudCapPerDay?: number;
+  /**
+   * T23's rule, enforced where it can actually hold: given what the entry *looks like* to the local
+   * engine, may a remote engine see it? Returning false means the cloud is never called — not called
+   * and then discarded, never called at all.
+   */
+  mayUseRemote?: (localKinds: ItemKind[]) => boolean;
   limit?: number;
 }
 
@@ -100,7 +107,14 @@ export async function runOrganiseJobs(options: OrganiseWorkerOptions): Promise<R
       todayISO: new Date(now).toISOString().slice(0, 10),
     };
 
-    const useCloud = !allowanceSpent;
+    // What the rules engine sees decides whether a remote engine may see the text at all. Excluded
+    // kinds are checked here, before the request, because a transcript that has been sent cannot be
+    // unsent.
+    const preview = await basic.organise(input);
+    const localKinds = [...new Set(preview.items.map((item) => item.kind))];
+    const permitted = options.mayUseRemote ? options.mayUseRemote(localKinds) : true;
+
+    const useCloud = !allowanceSpent && permitted;
     let result: OrganiseResult;
 
     if (useCloud) {
@@ -111,7 +125,7 @@ export async function runOrganiseJobs(options: OrganiseWorkerOptions): Promise<R
         options.aiLog.record({ entryId: entry.id, provider: result.engine, charsSent: input.text.length, at: now });
       }
     } else {
-      result = await basic.organise(input);
+      result = preview;
     }
 
     if (!result.degraded && result.items.length > 0) {

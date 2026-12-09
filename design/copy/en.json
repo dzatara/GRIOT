@@ -158,6 +158,9 @@
     "appearance": "Appearance",
     "engine": {
       "title": "Transcription engine"
+    },
+    "activity": {
+      "chars": "{{count}} characters"
     }
   },
   "entries": {

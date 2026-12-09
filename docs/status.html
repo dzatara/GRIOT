@@ -69,16 +69,16 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:56.7%"></i>
+  <i class="b-done" style="width:60.0%"></i>
   <i class="b-partial" style="width:6.7%"></i>
   <i class="b-blocked" style="width:10.0%"></i>
 </div>
 <div class="legend">
-  <span><b>17</b> done</span>
+  <span><b>18</b> done</span>
   <span><b>2</b> partial</span>
   <span><b>3</b> blocked or parked</span>
   <span><b>1</b> next</span>
-  <span><b>7</b> queued</span>
+  <span><b>6</b> queued</span>
 </div>
 
 <table>
@@ -249,9 +249,10 @@
     </tr>
     <tr>
       <td class="id">T23</td>
-      <td class="t">Settings, AI levels, activity log, delete all</td>
+      <td class="t">Settings · AI levels · activity log · delete everything
+        <span class="ev">Acceptance: <b>excluded kind never reaches the proxy</b> — enforced before the request, in the worker, using the local engine's own classification: the test asserts the cloud engine is <b>never called</b> and <code>ai_log</code> stays empty, not that the answer was discarded afterwards. Private entries and the Basic level deny the same way, with the most specific reason reported. Delete everything empties every table in one transaction (the restore path) and asks for the files, because a wipe that leaves recordings in cache is not a wipe. Activity rows carry provider, time and size — the log still has no column for a transcript. 5 tests. Dev screen switcher now sits behind <code>__DEV__</code>.</span></td>
       <td class="lane">Both</td>
-      <td><span class="chip c-todo">todo</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T24</td>

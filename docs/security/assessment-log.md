@@ -524,6 +524,33 @@ tables in a future file cannot be smuggled into the database.
 run on a device. Cloud destinations (Drive, Box, Dropbox) are noted in `docs/backlog.md` with the
 decisions they need, encryption-before-upload first among them.
 
+### T23 — "an excluded kind never reaches the proxy" is enforced before the call
+
+The criterion cannot be satisfied after the fact: a transcript that has been sent cannot be unsent. So the
+worker classifies the entry **locally first** (the rules engine, no network), and the decision is made on
+what it finds:
+
+| Rule | Result |
+|---|---|
+| entry marked private | no remote call, `private` |
+| AI level is Basic | no remote call, `level-basic` |
+| the local engine saw an excluded kind | no remote call, `excluded-kind` (names the kind) |
+| otherwise | remote allowed |
+
+The test asserts the cloud engine's **call count is 0** and `ai_log` is **empty** — not that a remote
+answer was discarded afterwards, which is the version of this feature that looks right and is not.
+
+**Delete everything** empties every table in one transaction by reusing the restore path (one way to
+empty a database, not two), and takes a `wipeFiles` port for the recordings — a wipe that removes rows
+and leaves audio in cache is exactly the failure this exists to prevent.
+
+**The activity log still cannot hold a transcript**: the columns are provider, time and size, and the
+row mapper in `features/settings/policy.ts` is where that stays true as the screen grows.
+
+**Navigation:** the dev screen switcher is now behind `__DEV__` and documented as what it is. The real
+bottom bar (Today · Entries · Review, Settings behind a gear) stays in `docs/backlog.md` — it needs the
+screens wired to their hooks first, otherwise it is furniture over fixtures.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |

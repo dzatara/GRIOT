@@ -37,6 +37,13 @@ import { useTheme } from './src/ui/theme/useTheme';
 const noop = () => {};
 const commands = new Proxy({}, { get: () => noop }) as never;
 
+/**
+ * Development screen switcher — not product navigation.
+ *
+ * The product's navigation is Today · Entries · Review with Settings behind a gear (see
+ * docs/backlog.md, "Navigation pass"). Until the screens are wired to the hooks, this is the only way
+ * to reach them, so it stays behind `__DEV__` where it cannot ship to a user.
+ */
 const SCREENS = ['today', 'audio', 'checkin', 'review', 'detail', 'settings', 'onboarding', 'entries', 'gallery'] as const;
 type ScreenName = (typeof SCREENS)[number];
 
@@ -61,6 +68,7 @@ function Bar({
   const theme = useTheme();
   return (
     <View style={{ paddingHorizontal: theme.space[3], paddingBottom: theme.space[2], gap: theme.space[2] }}>
+      {__DEV__ ? (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.space[1] }}>
         {SCREENS.map((name) => (
           <Pressable
@@ -83,6 +91,7 @@ function Bar({
           </Pressable>
         ))}
       </ScrollView>
+      ) : null}
       {/* Two cyclers instead of only chips: the last chips sit under Expo Go's floating dev
           button, which makes them untappable by hand on a device. */}
       <View style={{ flexDirection: 'row', gap: theme.space[4] }}>

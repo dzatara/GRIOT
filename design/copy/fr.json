@@ -158,6 +158,9 @@
     "appearance": "Apparence",
     "engine": {
       "title": "Moteur de transcription"
+    },
+    "activity": {
+      "chars": "{{count}} caractères"
     }
   },
   "entries": {
