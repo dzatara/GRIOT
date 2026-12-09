@@ -498,6 +498,32 @@ avoids, and the test that would catch a regression to it is the plan assertion, 
 **Honest scope:** the data layer, the hooks and the screen's contract are proven, but `Entries.tsx`
 still renders fixtures — the screen is not yet wired to `useEntries`.
 
+### T22 — export, backup, restore
+
+**One dump feeds every format.** Markdown, JSON and the print document all come from `dumpAll`, so an
+export cannot drift from what the app stores — the failure mode where the Markdown says one thing and
+the journal another.
+
+**The backup file describes itself**: `app`, `format`, `exportedAt`, row counts and a checksum. The
+checksum is FNV-1a and the code says plainly that it detects truncation and corruption and **not**
+tampering: a checksum stored in the same file cannot defend against someone editing both.
+
+**Restore replaces, never merges.** Merging two histories produces a third that neither person wrote and
+the user cannot tell which rows are theirs. The whole restore is one transaction, so a failure halfway
+leaves the existing journal untouched instead of half-overwritten.
+
+**The round-trip test compares every row** and separately asserts `planned_item_id` survived — that link
+is what plan-vs-log means, and its loss would be invisible in a row count.
+
+**The security gate refused my first implementation, correctly.** It built each INSERT from the backup
+file's own column names, which hands a crafted file the choice of columns. Now: one literal statement
+per table, a fixed column list, and anything extra in the file is ignored — which also means unknown
+tables in a future file cannot be smuggled into the database.
+
+**Honest gaps:** the PDF is rendered by `expo-print`; it builds and type-checks, but it has not been
+run on a device. Cloud destinations (Drive, Box, Dropbox) are noted in `docs/backlog.md` with the
+decisions they need, encryption-before-upload first among them.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |

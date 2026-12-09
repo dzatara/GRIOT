@@ -69,16 +69,16 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:53.3%"></i>
+  <i class="b-done" style="width:56.7%"></i>
   <i class="b-partial" style="width:6.7%"></i>
   <i class="b-blocked" style="width:10.0%"></i>
 </div>
 <div class="legend">
-  <span><b>16</b> done</span>
+  <span><b>17</b> done</span>
   <span><b>2</b> partial</span>
   <span><b>3</b> blocked or parked</span>
   <span><b>1</b> next</span>
-  <span><b>8</b> queued</span>
+  <span><b>7</b> queued</span>
 </div>
 
 <table>
@@ -242,9 +242,10 @@
     </tr>
     <tr>
       <td class="id">T22</td>
-      <td class="t">Export, backup, restore</td>
+      <td class="t">Export, backup, restore
+        <span class="ev">Markdown, JSON and print-ready HTML (PDF through <code>expo-print</code>) all built from the same dump, so exports cannot drift from what is stored. Backup is a self-describing file: <code>app</code>, <code>format</code>, <code>exportedAt</code>, counts and a checksum that is <b>honestly an integrity check, not a signature</b>. Restore replaces (never merges) inside one transaction, and a round-trip test compares every row — including <code>planned_item_id</code>, whose loss would be invisible in a count. 11 tests. <b>PDF not exercised on a device.</b></span></td>
       <td class="lane">Logic</td>
-      <td><span class="chip c-todo">todo</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T23</td>

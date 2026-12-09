@@ -56,3 +56,28 @@ When T23 touches Settings:
 - **Detail:** pushed from a card or row, never a destination.
 - **Onboarding:** a one-time flow, never in navigation.
 - The dev switcher moves behind `__DEV__` and gets a name that says so.
+
+## Backup to Google Drive · Box · Dropbox  ·  NOTED 2026-12-09
+
+**Asked by:** Selom, while T22 was closing.
+
+Today a backup is a file on the device (`exports/griot-YYYY-MM-DD-backup.json`), which survives a
+reinstall only if the user also moves it off the phone. Cloud destinations are the next step.
+
+Decisions to make when it is picked up:
+
+- **Transport.** Android's Storage Access Framework (a folder the user picks, then `expo-file-system`
+  writes into it) needs no vendor SDK and no OAuth; Google Drive/Dropbox/Box each need an app
+  registration, a client id and a review process. SAF first is the cheap, provider-neutral path.
+- **What goes up.** The JSON backup is small; audio is not. Ask before uploading audio, and say the
+  size. A journal that silently uploads gigabytes on mobile data is a support ticket waiting.
+- **Encryption before upload.** If a backup leaves the device it should already be encrypted, or the
+  "local-first, nothing leaves unless you ask" promise becomes untrue at the exact moment it matters
+  most. Passphrase-based (age/libsodium) beats a key tied to the device.
+- **Restore path** must be the same `decodeBackup` + `restoreAll` proven in T22 — a second, cloud-only
+  restore path would be a second thing to get wrong.
+- **Schedule.** Manual export is honest for v1. Scheduled uploads need background execution, which
+  Expo Go does not give us; that waits for the dev build.
+
+The file format already carries `app`, `format`, `exportedAt`, `counts` and a checksum, so a cloud
+upload can be verified after transfer without new metadata.
