@@ -14,7 +14,11 @@ export type TranscribeFailureCode =
   | 'provider'
   | 'rate-limited'
   | 'unsupported-language'
-  | 'empty';
+  | 'empty'
+  /** The bundled model is not present in this build (Expo Go, or a stripped install). */
+  | 'model-unavailable'
+  /** The user's own endpoint is unreachable or refused us. Falls back to the device model. */
+  | 'endpoint-unreachable';
 
 export interface TranscribeRequest {
   /** Bare file name of a closed chunk. Never an absolute path (see D8). */

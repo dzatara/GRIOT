@@ -200,6 +200,28 @@ can be in the tree, announced, and still show the user the wrong thing twice.
   level cannot both promise "nothing leaves your phone" and transcribe, unless a model ships in the
   app. That is a copy-vs-capability conflict, so it is F-20.
 
+### T13 — the user's own endpoint (BYO key)
+
+The decided architecture puts a user-supplied URL and key in the request path, which is a new class
+of risk for this app. Rules, and where each is enforced:
+
+1. **HTTPS only**, except loopback. A key posted over plain HTTP is a leaked key, and the body is
+   somebody's diary. Enforced in `endpoint.ts`, tested.
+2. **No credentials in the URL.** `https://user:pass@host` ends up in proxy logs and pasted issues.
+   Rejected, tested.
+3. **The key never appears in an error, a log line or a stack trace.** The remote engine keeps only
+   the status code from a provider response, because providers quote the key back at you in error
+   bodies. `redact()` exists for anywhere a URL must be logged.
+4. **The key is not in the transcript, the manifest or the database.** It belongs in secure storage
+   at T23; nothing in this layer persists it.
+5. **The audio goes only where the user pointed it, and only when they pointed somewhere.** With no
+   endpoint configured the chunk never leaves the device — the device model is the floor, so silence
+   about the network is the default rather than a fallback.
+
+**Finding:** a configured-but-broken endpoint fails silently into the device model by design, which
+is right for the recording and wrong for the user's wallet. Settings must show the last failure
+(F-21).
+
 ## Findings register
 
 | ID | Severity | Finding | Status |
@@ -222,7 +244,8 @@ can be in the tree, announced, and still show the user the wrong thing twice.
 | F-17 | Low | Screens are verified against fixtures only; the repositories that fill them arrive in T19–T21 | Re-check each screen against real data at T21 |
 | F-18 | Low | Capture latency gate was unmeasured (no device) | **Closed at T12:** 165 ms measured on the Pixel 7 |
 | F-19 | Low | Audio is stored as a chunk sequence, so the detail screen must play a sequence rather than a file | Design obligation for EntryDetail playback |
-| F-20 | **High** | The Basic privacy level promises nothing leaves the phone, but transcription has no on-device route for recorded files | Decide before T15/T16: local-only without transcription, or bundle a model |
+| F-20 | **High** | The Basic privacy level promises nothing leaves the phone, but transcription has no on-device route for recorded files | **Decided 9 Dec:** bundle the model; user endpoint takes precedence when configured |
+| F-21 | Low | A broken user endpoint falls back to the device model silently, so the user may pay for an API we never reach | Surface the last endpoint failure in settings (T23) |
 
 ## Post-MVP improvement backlog
 

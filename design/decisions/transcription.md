@@ -1,50 +1,55 @@
-# D9 — Where speech-to-text can run, and what that does to "Basic"
+# D9 — Speech-to-text: bundle a model, and let the user point at their own API
 
-**Status:** open. Blocks the *verification* of T13 and forces a product choice before T16.
+**Status:** decided (owner, 9 Dec 2026). The "open" version of this file is superseded and its
+recommendation reversed: the owner chose to bundle the model rather than defer it.
 
-## What is built (T13)
+## The decision
 
-`src/ai/transcribe.ts` — language routing (en/fr), bounded retries for transient failures only,
-silence reported as `empty` rather than an error, and one hard rule: **no failure path touches the
-audio.** Every failure returns `retainAudio: true` and the file name. A test injects a delete
-function and asserts it is never called.
+1. **A small model ships inside the app.** Basic keeps its promise: nothing leaves the phone, and it
+   still transcribes.
+2. **The user can configure their own AI endpoint** — for transcription and for the organiser —
+   with their own URL, key and model ids.
+3. **The app prefers the user's endpoint when one is configured, and falls back to the bundled
+   model** when it is missing, unreachable, rate-limited or broken.
 
-## What is not built, and why
+## Why this order
 
-The acceptance for T13 is "EN and FR sample set transcribed". That needs an engine, and every
-option is blocked for a different reason:
+Someone who pastes in their own endpoint has made a deliberate choice: they expect better quality
+or lower cost than we can bundle, and they are paying for it. Honouring that first is the point of
+letting them configure it.
 
-| Route | Works on a recorded file? | Blocker |
-|---|---|---|
-| Android `SpeechRecognizer` (on-device) | **No** — live microphone only | Its API accepts a mic session, not a file. The file-based parameter is not public API. |
-| Cloud STT (Deepgram / OpenAI / Google) | Yes | No credit on any account here. Same USD-10 blocker as the organiser proxy (see `ai-provider.md`). |
-| Bundled on-device model (whisper.cpp / ML Kit) | Yes | 40–90 MB per language in the binary, and a native build step. Needs a decision, not a sprint. |
+The bundled model is the *floor*, not a last resort. It is what makes the privacy promise true when
+no endpoint exists, and what keeps the app working on a train. A transcription that fails because a
+server is down — when a model is sitting on the device — would be a self-inflicted outage.
 
-## The consequence nobody wrote down
+## What is implemented now (T13)
 
-The **Basic** privacy level promises "Nothing you say leaves your phone". With transcript-on-a-file
-unavailable on-device, Basic cannot transcribe at all unless a model ships inside the app.
+| Piece | State |
+|---|---|
+| `src/ai/transcribe.ts` | language routing, bounded retries for transient codes, silence as its own outcome, no failure path touches audio |
+| `src/ai/router.ts` | endpoint-first policy, device-model fallback, every attempt reported |
+| `src/ai/engines/remoteSpeech.ts` | OpenAI-compatible `POST /audio/transcriptions`, timeout, 429 and 5xx handling, provider message never echoed |
+| `src/ai/engines/onDeviceSpeech.ts` | the seam a native model plugs into; reports `model-unavailable` honestly when the build has none |
+| `src/ai/endpoint.ts` | config validation: HTTPS only (loopback excepted), no credentials in URLs, key never logged |
 
-So Basic has exactly two honest shapes:
+20 tests across the routing and service suites, including: endpoint unreachable → device model
+answers; silence is not retried against a second engine; both engines failing still returns the
+audio with `retainAudio: true`.
 
-1. **Record + organise nothing.** The audio and a typed transcript stay local; the person types or
-   the app does nothing until an AI level is chosen. Cheap, honest, and the default can stay
-   Assisted.
-2. **Ship a small on-device model.** Real transcription at Basic, at the cost of ~60 MB install and
-   a slower first run. This is the only route that keeps the promise *and* transcribes.
+## What is left
 
-Anything else quietly moves Basic's audio to a server and makes the privacy copy false — which the
-privacy-claim scan (F-11) is there to catch.
+- **The native model itself.** A quantised whisper-class model compiled in. This needs a development
+  build rather than Expo Go, and a size decision: roughly 40–90 MB depending on quantisation.
+- **The settings screen for the endpoint.** Config type and validation exist; the UI to enter a URL
+  and key is T23, with the key in secure storage.
+- **A round trip against a real provider**, which needs the user's key or the USD-10 tier.
 
-## Recommendation
+## Consequences to keep honest
 
-Take option 1 for the MVP and say so in the copy: Basic organises nothing, it just keeps what you
-said. Add the on-device model post-MVP if people ask for Basic + transcription. Fund the USD-10
-cloud tier for the Assisted level's STT, because that is the level whose copy already says text
-leaves the phone.
-
-## What this means for the board
-
-T13 stays **partial**: the service and its guarantees are proven; the transcription itself is
-unverifiable until either a provider is funded or a model is bundled. T15 (AIEngine + basic engine)
-inherits the same fork and should not be started until this is answered.
+- App size grows by the model. That is the price of the privacy claim, and it belongs in the store
+  listing rather than being discovered at install.
+- Two engines mean two failure vocabularies; the router keeps them in one `attempted` list so "why
+  did it not transcribe?" has an answer.
+- If the user's endpoint is configured but wrong, the app quietly uses the device model. Quiet is
+  right for the recording, but settings must surface the last failure — otherwise they are paying
+  for an API we never reached.

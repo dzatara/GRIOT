@@ -176,10 +176,10 @@
       <td><span class="chip c-done">done</span></td>
     </tr>   <tr><td class="id">T13</td>
       <td class="t">Speech-to-text service
-        <span class="ev">Language routing, bounded retries, silence as its own outcome, and a test that proves no failure path deletes audio. <b>Blocked:</b> transcribing a recording needs a cloud engine (no credit) or a bundled model (a product decision) — see design/decisions/transcription.md.</span></td>
+        <span class="ev">Decided: bundle an on-device model, and use the user's own endpoint first when configured. Built: router (endpoint → device fallback), OpenAI-compatible remote engine, endpoint validation (HTTPS only, no key in logs), no failure path touches audio. 20 tests. <b>Left:</b> the native model itself — needs a dev build.</span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-partial">partial</span></td>
-    </tr>    <tr><td class="id">T14</td><td class="t">Entry state machine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
+    </tr>   <tr><td class="id">T14</td><td class="t">Entry state machine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T15</td><td class="t">AIEngine + basic engine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T16</td><td class="t">Cloud engine, proxy client, Zod</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T17</td><td class="t">Serverless proxy, rate limits</td><td class="lane">Proxy</td><td><span class="chip c-todo">queued</span></td></tr>
