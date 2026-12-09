@@ -263,6 +263,27 @@ platform, grown every install, and complicated every release — for a capabilit
 **Residual risk to watch:** ML Kit is beta with no SLA, and its model needs one online moment before
 it works offline. That must be a visible "preparing the on-device model" state, not a silent failure.
 
+### T14 — the entry state machine
+
+A pure reducer, and the invariants are properties rather than examples: 200 seeded random histories
+per invariant, replayed deterministically.
+
+- **Audio is never lost except by `purge`.** A second recording replaces it legitimately, which is the
+  distinction the first version of this test got wrong — "never lost" is the guarantee, "never
+  changed" is not.
+- **An engine never overwrites typed text.** Once `transcript.source === 'user'`, a later
+  `transcribe.succeeded` is ignored. That is the difference between a tool that helps and one that
+  eats corrections.
+- **A failed transcription does not touch the audio**, and the entry stays `recorded` rather than
+  `failed` when audio is present: the failure is a missing transcript, not a missing recording.
+- **`purge` is terminal.** No event after it changes state, which is what makes "delete everything"
+  mean something.
+- **A drift guard** asserts the machine covers every status the schema can store, so a new column
+  value cannot create an unhandled state.
+
+**Still open, and honest:** the machine is not yet wired to the database or the queue. That is T19's
+job, and until then this is a contract with tests rather than a running system.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |
