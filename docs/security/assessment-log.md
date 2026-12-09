@@ -393,6 +393,31 @@ Security notes that shaped the code:
 keys are all out of credit. What is verified is the client's behaviour against each failure; what is
 not verified is any specific provider's reply format. The T17 proxy is where a real call first happens.
 
+### T18 — the queue, and why "offline" is not a failed attempt
+
+Acceptance: *offline entry organises after reconnect.* Implemented as a specific behaviour rather than
+as an emergent one:
+
+- **While offline the queue is not touched.** No job is claimed, no attempt increment, no backoff
+  clock started. A user who records on a plane and lands an hour later gets an organised entry, not a
+  "failed after 3 attempts" tombstone produced by retrying against a radio that was off.
+- **The failure rule is the spec's**: 3 attempts, backoff 1 / 5 / 30 minutes, then the transcript
+  survives as a single note so the entry is never empty. The note is written **only** when retries are
+  exhausted — writing it on the first failure and then succeeding on retry would leave a duplicate
+  note sitting beside the real items.
+- **One open job per (entry, kind)** is a partial unique index in SQL, not a check in TypeScript, so a
+  double tap or a re-entrant retry cannot queue the same work twice. A fresh job after completion is
+  still allowed.
+- **The attempt that gives up is recorded.** Found by a failing test: `fail()` was not writing
+  `attempts`, so a job that took three tries reported two, and nothing could be reconstructed from it.
+- **A failed call still counts against the daily cap**, because it was sent. This surfaced during
+  testing: with two logged failures the third attempt was handed to the rules engine instead of the
+  cloud — which is the intended product behaviour at the cap, and is now what the tests assert.
+- **`ai_log` cannot hold a transcript.** The columns are `id, entry_id, provider, sent_at, chars_sent`,
+  and a test pins that list exactly, including a check that no column name matches
+  text/content/transcript/body. A future feature cannot quietly start storing what someone said in the
+  table the user can export.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |

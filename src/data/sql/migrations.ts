@@ -201,4 +201,51 @@ export const MIGRATIONS: Migration[] = [
        END`,
     ],
   },
+  {
+    version: 4,
+    name: 'jobs_and_ai_log',
+    /*
+     * The job queue and the AI call log.
+     *
+     * `jobs` exists so an organise can survive being offline, a process death, or a 402 — the entry is
+     * written first and the work is a row, not a promise held in memory.
+     *
+     * The partial unique index is the important part: it allows at most one *open* job per entry and
+     * kind, so a double tap or a re-entrant retry cannot queue the same work twice, while a fresh job
+     * after completion is still allowed.
+     *
+     * `ai_log` records that a request was sent and how big it was. It deliberately has no column for
+     * the transcript: this is the table a user can see, export or clear, and the promise is that it
+     * cannot be used to read back what they said.
+     */
+    statements: [
+      `CREATE TABLE jobs (
+         id              TEXT PRIMARY KEY,
+         entry_id        TEXT NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+         kind            TEXT NOT NULL CHECK (kind IN ('transcribe','organise')),
+         status          TEXT NOT NULL CHECK (status IN ('queued','running','done','failed')),
+         attempts        INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+         next_attempt_at INTEGER NOT NULL,
+         last_error      TEXT,
+         created_at      INTEGER NOT NULL,
+         updated_at      INTEGER NOT NULL
+       )`,
+
+      `CREATE INDEX idx_jobs_due ON jobs(status, next_attempt_at)`,
+      `CREATE INDEX idx_jobs_entry ON jobs(entry_id)`,
+
+      `CREATE UNIQUE INDEX jobs_one_open_per_kind ON jobs(entry_id, kind)
+         WHERE status IN ('queued', 'running')`,
+
+      `CREATE TABLE ai_log (
+        id TEXT PRIMARY KEY,
+        entry_id TEXT,
+        provider TEXT NOT NULL,
+        sent_at INTEGER NOT NULL,
+        chars_sent INTEGER NOT NULL CHECK (chars_sent >= 0)
+      )`,
+
+      `CREATE INDEX idx_ai_log_sent ON ai_log(sent_at)`,
+    ],
+  },
 ];

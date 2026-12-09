@@ -69,16 +69,16 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:40.0%"></i>
+  <i class="b-done" style="width:43.3%"></i>
   <i class="b-partial" style="width:6.7%"></i>
-  <i class="b-blocked" style="width:6.7%"></i>
+  <i class="b-blocked" style="width:10.0%"></i>
 </div>
 <div class="legend">
-  <span><b>12</b> done</span>
+  <span><b>13</b> done</span>
   <span><b>2</b> partial</span>
-  <span><b>2</b> blocked</span>
+  <span><b>3</b> blocked/parked</span>
   <span><b>1</b> next</span>
-  <span><b>13</b> queued</span>
+  <span><b>11</b> queued</span>
 </div>
 
 <table>
@@ -194,9 +194,17 @@
         <span class="ev">One remote organiser for both transports (our proxy, the user's own OpenAI-compatible endpoint) with a hard rule: <b>invalid JSON falls back to a note and queues a retry</b>. 17 tests cover prose, wrong shape, an HTML 502, a timeout, a network failure and a throwing queue. The chain prefers a non-degraded answer and always ends at the rules. <b>Never called a real provider</b> — no working key on hand; every remote test uses a fake fetch.</span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>    <tr><td class="id">T17</td><td class="t">Serverless proxy, rate limits</td><td class="lane">Proxy</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T18</td><td class="t">Job queue, retry, caps, ai_log</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T19</td><td class="t">Check-in feature hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
+    </tr>    <tr><td class="id">T17</td>
+      <td class="t">Serverless proxy with rate limits
+        <span class="ev"><b>PARKED</b> — returns when the MVP ships and a free tier gets funded. Nothing waits on it: own-key and rules paths both work without a proxy. Host decided (Cloudflare Workers + Durable Object; Supabase rejected — idle pause, Docker-only local dev, monthly quota). See <code>docs/backlog.md</code> for the trigger conditions and the two steps only the owner can do.</span></td>
+      <td class="lane">Proxy</td>
+      <td><span class="chip c-blocked">parked</span></td>
+    </tr>    <tr><td class="id">T18</td>
+      <td class="t">Job queue, retry, caps, ai_log
+        <span class="ev">Acceptance was <b>offline entry organises after reconnect</b>, proven against real SQLite. While offline the queue is not touched at all — no attempt consumed, no backoff started — so recording on a plane does not leave a permanently failed entry. Failure rule as specified: 3 attempts, backoff 1/5/30 min, then the transcript survives as one note. One open job per entry enforced by a partial unique index. <code>ai_log</code> has no column that could hold a transcript (asserted). Daily cloud cap checked before the request goes out. 8 tests.</span></td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-done">done</span></td>
+    </tr>    <tr><td class="id">T19</td><td class="t">Check-in feature hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T20</td><td class="t">Today and timeline hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T21</td><td class="t">Archive and search hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T22</td><td class="t">Export, backup, restore</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
