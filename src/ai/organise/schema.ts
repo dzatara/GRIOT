@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { KINDS } from './types';
+import type { ItemKind } from '../../contracts/common';
+import { KINDS as ITEM_KINDS } from './types';
 
 /**
  * Validation at the engine boundary.
@@ -10,7 +11,9 @@ import { KINDS } from './types';
  * back to saving the transcript as a single note, so a bad response must be *detected*, not coerced.
  */
 
-const kindSchema = z.enum(KINDS as unknown as [string, ...string[]]);
+// Typed as the contract's ItemKind, not `string`: otherwise every consumer downstream has to
+// re-narrow what the schema already guaranteed.
+const kindSchema = z.enum(ITEM_KINDS as unknown as [ItemKind, ...ItemKind[]]);
 
 export const organiseItemSchema = z.object({
   kind: kindSchema,

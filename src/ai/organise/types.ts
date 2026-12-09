@@ -34,6 +34,11 @@ export type OrganiseResult = {
   mood_words: string[];
   summary: string;
   engine: 'basic' | 'cloud' | 'own';
+  /**
+   * True when this is a placeholder: the engine failed and the transcript was kept as one note.
+   * The chain uses it to try the next engine instead of accepting a degraded answer.
+   */
+  degraded?: boolean;
 };
 
 export interface AIEngine {

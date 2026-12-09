@@ -363,6 +363,36 @@ dependency as T13. Recorded here rather than papered over.
 Measured after the fixes: start **121 / 372 / 374 / 382 / 393 ms**, rotation into two 30.4 s chunks,
 manifest 707 bytes for three segments, recovery intact.
 
+### T16 — the remote organiser, and what "invalid JSON" means
+
+The acceptance criterion is one sentence: *invalid JSON falls back to a note and queues retry.* It is
+tested for every way a remote model actually fails:
+
+| Failure | Result |
+|---|---|
+| prose instead of JSON | note + retry (`invalid-json`) |
+| JSON of the wrong shape (empty title) | note + retry (`invalid-shape`) |
+| an HTML 502 page | note + retry (`http-error`) |
+| no answer within the timeout | note + retry (`timeout`) |
+| the network dies | note + retry (`network`) |
+| the retry queue itself throws | **still** a note — an enqueue failure must not cost the transcript |
+
+Security notes that shaped the code:
+
+- **A degraded result is flagged, not disguised as success.** `degraded: true` lets the chain try the
+  next engine instead of quietly replacing a user's plan with one blob of text. Without that flag, a
+  cloud outage would look exactly like a working system.
+- **No credential and no transcript is written to a log.** Failures carry a reason and, at most, a
+  truncated snippet of the response — never the request body.
+- **The timeout is enforced with an abort**, not with a race against an unhandled promise: a hung
+  request must not keep a recording "processing" forever.
+- **Fences are stripped, nothing else.** Wrapped JSON is a formatting habit; repairing broken JSON
+  would mean guessing at somebody's words.
+
+**Honest limit:** no provider was called. Every remote test uses a fake fetch, because the available
+keys are all out of credit. What is verified is the client's behaviour against each failure; what is
+not verified is any specific provider's reply format. The T17 proxy is where a real call first happens.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |
