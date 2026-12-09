@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react-native';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { archiveFull } from '../src/contracts/fixtures/archive';
@@ -183,5 +183,35 @@ describe('Onboarding', () => {
       <OnboardingScreen ai={{ ...onboardingAI, levels: [] }} state={ready} commands={commands} />,
     );
     expect(screen.getByText(/two minutes, twice a day/i)).toBeTruthy();
+  });
+});
+
+describe('Settings — picking where transcription runs', () => {
+  it('shows the provider options, with the chosen one marked', async () => {
+    await wrap(<SettingsScreen vm={settingsFull} state={ready} commands={commands} />);
+
+    for (const option of settingsFull.providers) {
+      expect(screen.getByText(option.label)).toBeTruthy();
+    }
+
+    const selected = settingsFull.providers.find((option) => option.selected)!;
+    const radios = screen.getAllByRole('radio');
+    expect(radios.length).toBe(settingsFull.providers.length);
+    expect(
+      screen.getByLabelText(new RegExp(`^${selected.label}`)).props.accessibilityState.selected,
+    ).toBe(true);
+  });
+
+  it('asks for configuration when an option cannot run yet', async () => {
+    const selectProvider = jest.fn();
+    const configureProvider = jest.fn();
+    const cmds = { ...(commands as object), selectProvider, configureProvider } as never;
+
+    await wrap(<SettingsScreen vm={settingsFull} state={ready} commands={cmds} />);
+
+    const unavailable = settingsFull.providers.find((option) => !option.available)!;
+    await fireEvent.press(screen.getByLabelText(new RegExp(`^${unavailable.label}`)));
+    expect(configureProvider).toHaveBeenCalledWith(unavailable.id);
+    expect(selectProvider).not.toHaveBeenCalled();
   });
 });

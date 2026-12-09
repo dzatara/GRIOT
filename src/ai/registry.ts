@@ -46,8 +46,8 @@ export interface AvailableEngine {
 }
 
 const FREE_PLATFORM: Record<PlatformName, string> = {
-  ios: 'Siri’s on-device recogniser',
-  android: 'Gemini free tier',
+  ios: 'Siri’s recogniser (SFSpeech, offline)',
+  android: 'ML Kit speech recognition (on-device, API 31+)',
   web: 'Gemini free tier',
   other: 'Gemini free tier',
 };

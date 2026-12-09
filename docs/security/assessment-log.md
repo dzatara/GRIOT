@@ -242,6 +242,27 @@ Adding Gemini means a second place a secret lives, and a second vendor in the re
 API (Google publishes SDK examples only). Confirming it needs one real key, and that is the only
 thing standing between this engine and a transcribed sample.
 
+### T13 — corrected: the platform route costs nothing and leaves nothing
+
+Checked the vendor docs instead of trusting the earlier note, and the earlier note was wrong. Both
+platforms read recorded files on-device:
+
+- **iOS** `SFSpeechRecognizer` + `SFSpeechURLRecognitionRequest`, offline with
+  `requiresOnDeviceRecognition`.
+- **Android** ML Kit **GenAI Speech Recognition**, `AudioSource.fromFile()`, API 31+, decodes M4A
+  on the device, en-US and fr-FR both supported, model downloaded at first use.
+
+**Security consequence, and it is the good kind:** the default path now sends the audio nowhere. No
+key exists to leak, no vendor receives the diary, and the "nothing leaves the phone" level is true by
+construction rather than by copy discipline. A user key is opt-in for people who want a different
+engine; Gemini is opt-in for devices where the platform recogniser is unavailable.
+
+**Also corrected:** the plan to bundle a 60 MB whisper model is dropped. It would have duplicated the
+platform, grown every install, and complicated every release — for a capability the OS already has.
+
+**Residual risk to watch:** ML Kit is beta with no SLA, and its model needs one online moment before
+it works offline. That must be a visible "preparing the on-device model" state, not a silent failure.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |

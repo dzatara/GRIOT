@@ -3,14 +3,19 @@ import { TranscribeError, type TranscribeEngine, type TranscribeLanguage } from 
 export type PlatformName = 'ios' | 'android' | 'web' | 'other';
 
 /**
- * The platform's own recogniser, where the platform has one that accepts a file.
+ * The platform's own recogniser. Both platforms have one that reads a recorded file, on-device and
+ * at no cost — this is the route that makes an API key optional rather than required.
  *
- * iOS does: `SFSpeechRecognizer` + `SFSpeechURLRecognitionRequest`, free, and with
- * `requiresOnDeviceRecognition` it runs without a network at all — this is the "Siri" route.
+ * **iOS:** `SFSpeechRecognizer` + `SFSpeechURLRecognitionRequest`; with `requiresOnDeviceRecognition`
+ * it runs fully offline. ("Siri" is the same stack.)
  *
- * Android does not: `SpeechRecognizer` takes a microphone session and its file-based parameter is
- * not public API. Rather than pretend, this engine reports `model-unavailable` with that reason, and
- * the free Gemini tier fills the same slot in the engine chain.
+ * **Android:** ML Kit **GenAI Speech Recognition** (`com.google.mlkit:genai-speech-recognition`,
+ * beta). `AudioSource.fromFile()` decodes MP3/WAV/FLAC/M4A/OGG on the device — our `.m4a` chunks are
+ * supported. Basic mode needs API 31+; Advanced mode uses Gemini Nano through AICore on newer
+ * chipsets. en-US and fr-FR are both supported.
+ *
+ * The model is *downloaded on first use* (`FeatureStatus.DOWNLOADABLE`), not compiled into the app,
+ * so this costs no APK size — which is why bundling a whisper model is no longer the plan.
  */
 export interface PlatformSpeech {
   readonly name: string;
@@ -33,8 +38,8 @@ export function createPlatformSpeechEngine(
       if (!native) {
         const reason =
           platform === 'android'
-            ? 'Android has no file-based platform recogniser; use Gemini or the bundled model'
-            : 'No platform recogniser in this build';
+            ? 'ML Kit speech recognition is not in this build (needs API 31+ and a dev build)'
+            : 'The platform recogniser is not in this build';
         throw new TranscribeError('model-unavailable', reason, false);
       }
 

@@ -1,80 +1,82 @@
-# D9 — Speech-to-text: bundle a model, and let the user point at their own API
+# D9 — Speech-to-text: the phone's own recogniser, plus the user's own API
 
-**Status:** decided (owner, 9 Dec 2026). The "open" version of this file is superseded and its
-recommendation reversed: the owner chose to bundle the model rather than defer it.
+**Status:** decided (owner, 9 Dec 2026), and corrected the same day after checking the vendor docs.
+
+## The correction
+
+The first version of this file argued that Android could not transcribe a recorded file, and that we
+therefore had to bundle a 60 MB model. **That was wrong**, and it was the expensive kind of wrong: it
+would have added tens of megabytes to every install to duplicate something the phone already does.
+
+The Android platform does read files: **ML Kit GenAI Speech Recognition** takes
+`AudioSource.fromFile()`, decodes MPEG/WAV/FLAC/**M4A**/OGG on the device, and runs on-device. That
+is the same class of thing as iOS's recogniser, and it kills the original recommendation.
 
 ## The decision
 
-1. **A small model ships inside the app.** Basic keeps its promise: nothing leaves the phone, and it
-   still transcribes.
-2. **The user can configure their own AI endpoint** — for transcription and for the organiser —
-   with their own URL, key and model ids.
-3. **The app prefers the user's endpoint when one is configured, and falls back to the bundled
-   model** when it is missing, unreachable, rate-limited or broken.
+1. **The phone's own recogniser is the free, on-device default**, on both platforms. No API key, no
+   model in our binary, no network.
+2. **A user can point the app at their own endpoint** (OpenAI-compatible) if they want a different
+   engine — their key, their choice, their bill.
+3. A **Gemini API key is optional**, for devices where the native recogniser is unavailable or when
+   someone prefers a Gemini-produced transcript.
+3. Order: **the user's endpoint if configured → the phone's recogniser → Gemini (if a key exists)**.
+   Choosing "on-device only" removes every network engine from the chain, because that choice is a
+   privacy instruction, not a preference.
 
-## Why this order
+## The three routes, verified against vendor docs (9 Dec 2026)
 
-Someone who pastes in their own endpoint has made a deliberate choice: they expect better quality
-or lower cost than we can bundle, and they are paying for it. Honouring that first is the point of
-letting them configure it.
+| Route | Cost | Reads a recorded file? | Notes |
+|---|---|---|---|
+| **iOS `SFSpeechRecognizer`** | Free, on-device | Yes — `SFSpeechURLRecognitionRequest` | `requiresOnDeviceRecognition` keeps it fully offline. The same stack Siri uses. |
+| **Android ML Kit GenAI Speech Recognition** | Free, on-device | Yes — `AudioSource.fromFile()` | Basic mode: API 31+. en-US and **fr-FR** supported. Model **downloads on first use**, so no APK cost. Beta, no SLA, needs Kotlin 2.0. |
+| **Gemini 3.5 Transcribe** | Free tier, no card | Yes — inline base64 under 20 MB | `POST /v1beta/interactions`, `x-goog-api-key`, `Api-Revision: 2026-05-20`; text at `steps[0].content[0].text` or `output_text`. |
 
-The bundled model is the *floor*, not a last resort. It is what makes the privacy promise true when
-no endpoint exists, and what keeps the app working on a train. A transcription that fails because a
-server is down — when a model is sitting on the device — would be a self-inflicted outage.
+## How Gboard and Assistant do it — the answer to "why do they need no key?"
 
-## What is implemented now (T13)
+They do not ship a model either. Gboard streams microphone audio to **Speech Services by Google**,
+the platform `RecognitionService`, and prints what comes back.
+
+- On Pixel 6 and later, "faster voice typing" runs that recogniser **on-device** and says so.
+- On other phones with an offline language pack downloaded (50–100 MB, stored by *Google's* app, not
+  the keyboard) it also runs locally.
+- Otherwise it is a cloud round trip, which is why classic Gboard voice typing wants a connection.
+
+Assistant uses the same service. So both are borrowing the phone's recogniser rather than paying for
+one — exactly what we now do, except we call the documented file-based API instead of streaming
+microphone audio.
+
+**Consequence for our product:** the five-minute check-in is recorded, then handed to the platform
+recogniser as a file. We do not need to stream to the platform while recording (which would fight our
+own audio capture for the microphone), and we do not need the network for the default path.
+
+## What is implemented now
 
 | Piece | State |
 |---|---|
 | `src/ai/transcribe.ts` | language routing, bounded retries for transient codes, silence as its own outcome, no failure path touches audio |
-| `src/ai/router.ts` | endpoint-first policy, device-model fallback, every attempt reported |
-| `src/ai/engines/remoteSpeech.ts` | OpenAI-compatible `POST /audio/transcriptions`, timeout, 429 and 5xx handling, provider message never echoed |
-| `src/ai/engines/onDeviceSpeech.ts` | the seam a native model plugs into; reports `model-unavailable` honestly when the build has none |
+| `src/ai/router.ts` | two-engine policy plus `transcribeWithChain`, every attempt reported |
+| `src/ai/registry.ts` | the provider catalogue: which engines this install can run, and why the others cannot |
+| `src/ai/engines/platformSpeech.ts` | the native seam — Siri on iOS, ML Kit on Android; reports absence honestly |
+| `src/ai/engines/geminiSpeech.ts` | optional free-tier cloud engine |
+| `src/ai/engines/remoteSpeech.ts` | the user's own OpenAI-compatible endpoint |
 | `src/ai/endpoint.ts` | config validation: HTTPS only (loopback excepted), no credentials in URLs, key never logged |
-
-20 tests across the routing and service suites, including: endpoint unreachable → device model
-answers; silence is not retried against a second engine; both engines failing still returns the
-audio with `retainAudio: true`.
-
-## The free routes (verified against vendor docs, Dec 2026)
-
-| Route | Cost | Works on a recorded file? | Notes |
-|---|---|---|---|
-| **Gemini 3.5 Transcribe** (`gemini-3.5-transcribe`) | **Free tier**, no card | Yes — inline base64 under 20 MB | `POST /v1beta/interactions`, `x-goog-api-key`, `Api-Revision: 2026-05-20`; result at `steps[0].content[0].text` or `output_text` |
-| **Siri / iOS `SFSpeechRecognizer`** | Free, on-device | Yes — `SFSpeechURLRecognitionRequest` | Needs a native module and a dev build; `requiresOnDeviceRecognition` keeps it offline |
-| **Android `SpeechRecognizer`** | Free | **No** — microphone only | The file-based parameter is not public API, so Android has no equivalent of the Siri route |
-
-That asymmetry is why the chain differs by platform: on iOS the free slot is the phone's own
-recogniser; on Android the free slot is Gemini, because the platform will not read a file.
-
-**One honest gap:** Google documents the request through SDK examples only. The endpoint, auth
-header, model id, revision header and response paths above are confirmed; the exact inline-audio
-block is not published, so `buildGeminiBody` is marked in code as the single thing to verify with a
-real key. Everything else in that engine (timeout, 429 vs 401 mapping, response parsing for both
-documented shapes) is ours and is tested.
-
-## What the user sees (Settings)
-
-Five options, each stating what it does and why it cannot run if it cannot: Automatic, Your own API,
-Gemini (free tier), Siri (iPhone), On-device model only. `Automatic` prefers the user's endpoint,
-then the platform's free route, then the bundled model. Choosing **On-device model only** is treated
-as a privacy instruction, not a preference: the chain contains exactly one engine, with no network
-fallback behind it.
+| Settings | four options with a reason on each unavailable one; verified on the Pixel 7 |
 
 ## What is left
 
-- **The native model itself.** A quantised whisper-class model compiled in. This needs a development
-  build rather than Expo Go, and a size decision: roughly 40–90 MB depending on quantisation.
-- **The settings screen for the endpoint.** Config type and validation exist; the UI to enter a URL
-  and key is T23, with the key in secure storage.
-- **A round trip against a real provider**, which needs the user's key or the USD-10 tier.
+- **Two native bridges**: ML Kit GenAI (Kotlin 2.0, API 31+, model downloaded at runtime) and
+  `SFSpeechRecognizer`. Both need a development build rather than Expo Go. Neither needs a key.
+- **No bundled model is planned any more.** It would duplicate the platform for the sake of a
+  guarantee the platform already gives.
+- The settings form for the URL and key (T23), with the key in secure storage.
 
 ## Consequences to keep honest
 
-- App size grows by the model. That is the price of the privacy claim, and it belongs in the store
-  listing rather than being discovered at install.
+- ML Kit is **beta** with no SLA, and its model needs one online moment before going offline. The
+  app must say "preparing the on-device model" once rather than failing at 07:00.
+- API 31+ excludes Android 11 and below; those devices would have to use Gemini or an endpoint.
 - Two engines mean two failure vocabularies; the router keeps them in one `attempted` list so "why
   did it not transcribe?" has an answer.
-- If the user's endpoint is configured but wrong, the app quietly uses the device model. Quiet is
-  right for the recording, but settings must surface the last failure — otherwise they are paying
-  for an API we never reached.
+- A configured-but-wrong endpoint falls back silently. Right for the recording, wrong for the wallet:
+  settings must show the last failure (F-21).
