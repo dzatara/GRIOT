@@ -148,24 +148,6 @@
       "cta": "Autoriser et enregistrer 20 secondes"
     }
   },
-  "archive": {
-    "title": "Archives",
-    "tab": {
-      "list": "Liste",
-      "calendar": "Calendrier"
-    },
-    "search": {
-      "placeholder": "Rechercher dans vos journées"
-    },
-    "empty": {
-      "title": "Aucune entrée",
-      "body": "Vos journées apparaîtront ici dès le premier enregistrement."
-    },
-    "filter": {
-      "type": "Type",
-      "date": "Date"
-    }
-  },
   "settings": {
     "focus": {
       "title": "Votre profil",
@@ -200,7 +182,13 @@
       "audio": "Enregistrement audio"
     },
     "today": "Aujourd'hui",
-    "yesterday": "Hier"
+    "yesterday": "Hier",
+    "tab": {
+      "days": "Jours",
+      "calendar": "Calendrier"
+    },
+    "filter": "Filtrer",
+    "export": "Exporter"
   },
   "item": {
     "duration": "{{count}} min"

@@ -474,6 +474,30 @@ décembre". Both languages got the key, so parity holds.
 **Honest scope:** the hook and the rule are proven against a real database, but the Today screen still
 renders fixtures. T20 changed logic, not what anyone sees yet.
 
+### T21 — Archive merged into Entries, and pagination measured
+
+**Merge (decided with Selom).** Archive and Entries both opened with "Search your days" and both listed
+days; Entries was the only one ever designed as a picture. Keeping both asked the user to choose between
+two identical doors, so Archive is gone: `src/contracts/archive.ts`, `Archive.tsx` and its fixture were
+deleted, the calendar moved into Entries as a tab, filters and export became actions on the same screen,
+and the `archive.*` copy keys were removed rather than left to rot. `EntriesVM` gained `activeTab`,
+`month`, `filterKind`, `filterLabel`, `exportLabel`; `EntriesCommands` gained `setTab`, `selectDate`,
+`filterByKind`, `exportEntries`.
+
+**Pagination, measured rather than asserted.** Keyset paging on `(created_at, id)` with a partial index
+`(created_at DESC, id DESC) WHERE deleted_at IS NULL` (migration v5). Over 10,000 real rows:
+
+- first page **0.1 ms**, last page **0.4 ms** — 101 pages, 10,000 rows, no duplicates
+- full-text search over 10,000 documents: **0.5 ms**
+- the query plan is asserted to use `idx_entries_page` and to have **no `SCAN entries` and no
+  `TEMP B-TREE`** — a timing test alone can pass on a fast machine, a scan cannot hide
+
+An `OFFSET` page would read and discard every preceding row; that is the specific failure this design
+avoids, and the test that would catch a regression to it is the plan assertion, not the clock.
+
+**Honest scope:** the data layer, the hooks and the screen's contract are proven, but `Entries.tsx`
+still renders fixtures — the screen is not yet wired to `useEntries`.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |

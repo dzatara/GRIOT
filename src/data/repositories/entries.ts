@@ -32,6 +32,11 @@ function toEntry(row: EntryRow): EntryRecord {
   };
 }
 
+export interface EntryPage {
+  rows: EntryRecord[];
+  hasMore: boolean;
+}
+
 export interface NewEntry {
   dayId: string;
   type: EntryType;
@@ -45,6 +50,13 @@ export interface EntriesRepo {
   listByDay(dayId: string, options?: { includeDeleted?: boolean }): EntryRecord[];
   setStatus(id: string, status: EntryStatus): EntryRecord;
   setTranscript(id: string, input: { text: string; source: TranscriptSource }): EntryRecord;
+  /**
+   * Keyset page of entries, newest first.
+   *
+   * OFFSET would make page 500 read 10,000 rows to throw 9,800 away, and the archive is expected to
+   * hold tens of thousands. The cursor is (created_at, id) so the index can be walked, never scanned.
+   */
+  pageNewest(options?: { limit?: number; before?: { createdAt: number; id: string } }): EntryPage;
   softDelete(id: string): void;
   restore(id: string): void;
   hardDelete(id: string): void;
@@ -91,6 +103,34 @@ export function createEntriesRepo(db: SqliteLike, deps: RepoDeps = defaultDeps):
         record.updatedAt,
       );
       return record;
+    },
+
+    pageNewest(options) {
+      const limit = Math.max(1, Math.min(options?.limit ?? 20, 100));
+      const before = options?.before;
+
+      // One extra row, so `hasMore` is a fact rather than a guess about the total count.
+      const rows = before
+        ? (db
+            .prepare(
+              `SELECT * FROM entries
+               WHERE deleted_at IS NULL
+                 AND (created_at < ? OR (created_at = ? AND id < ?))
+               ORDER BY created_at DESC, id DESC
+               LIMIT ?`,
+            )
+            .all(before.createdAt, before.createdAt, before.id, limit + 1) as EntryRow[])
+        : (db
+            .prepare(
+              `SELECT * FROM entries
+               WHERE deleted_at IS NULL
+               ORDER BY created_at DESC, id DESC
+               LIMIT ?`,
+            )
+            .all(limit + 1) as EntryRow[]);
+
+      const hasMore = rows.length > limit;
+      return { rows: rows.slice(0, limit).map(toEntry), hasMore };
     },
 
     byId(id) {

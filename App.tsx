@@ -13,7 +13,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { archiveEmpty, archiveFull } from './src/contracts/fixtures/archive';
 import { checkinReady } from './src/contracts/fixtures/checkin';
 import { entriesFull } from './src/contracts/fixtures/entries';
 import { entryDetailFull } from './src/contracts/fixtures/entryDetail';
@@ -23,7 +22,6 @@ import { settingsFull } from './src/contracts/fixtures/settings';
 import { todayEmpty, todayFull } from './src/contracts/fixtures/today';
 import type { ScreenState } from './src/contracts/common';
 import { AppText } from './src/ui/components/AppText';
-import { ArchiveScreen } from './src/ui/screens/Archive';
 import { AudioProbe } from './src/ui/screens/AudioProbe';
 import { CheckInSheet } from './src/ui/screens/CheckInSheet';
 import { Entries } from './src/ui/screens/Entries';
@@ -39,7 +37,7 @@ import { useTheme } from './src/ui/theme/useTheme';
 const noop = () => {};
 const commands = new Proxy({}, { get: () => noop }) as never;
 
-const SCREENS = ['today', 'audio', 'checkin', 'review', 'archive', 'detail', 'settings', 'onboarding', 'entries', 'gallery'] as const;
+const SCREENS = ['today', 'audio', 'checkin', 'review', 'detail', 'settings', 'onboarding', 'entries', 'gallery'] as const;
 type ScreenName = (typeof SCREENS)[number];
 
 /** The four conditions every screen in section 7 must survive. */
@@ -126,8 +124,6 @@ function Body({ screen, phase }: { screen: ScreenName; phase: Phase }) {
       return <CheckInSheet vm={checkinReady} state={state} commands={commands} visible />;
     case 'review':
       return <ReviewScreen vm={reviewFull} state={state} commands={commands} />;
-    case 'archive':
-      return <ArchiveScreen vm={phase === 'empty' ? archiveEmpty : archiveFull} state={state} commands={commands} />;
     case 'detail':
       return <EntryDetailScreen vm={entryDetailFull} state={state} commands={commands} />;
     case 'settings':

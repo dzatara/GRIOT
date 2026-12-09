@@ -1,3 +1,5 @@
+import type { ItemKind } from './common';
+
 /** One photo or video attachment on a day. Present only when the day has media. */
 export interface MediaRefVM {
   id: string;
@@ -33,6 +35,13 @@ export interface EntryCardVM {
   isFeature: boolean;
 }
 
+/** The month grid. A dot, not a heatmap: "there is something here". */
+export interface CalendarMonthVM {
+  label: string;
+  days: Array<{ date: string; day: number; hasEntries: boolean }>;
+  selectedDate: string | null;
+}
+
 export interface EntriesVM {
   title: string;
   searchPlaceholder: string;
@@ -43,11 +52,28 @@ export interface EntriesVM {
   photosLabel: string;
   status: 'loading' | 'ready' | 'error';
   errorMessage?: string;
+  /**
+   * Days is the masonry; Calendar is the same data as a month grid. One screen, two layouts — Archive
+   * was a second screen that began with the same search bar, which asked the user to choose between
+   * two identical doors.
+   */
+  activeTab: 'days' | 'calendar';
+  daysTabLabel: string;
+  calendarTabLabel: string;
+  month: CalendarMonthVM;
+  /** null means every kind. */
+  filterKind: ItemKind | null;
+  filterLabel: string;
+  exportLabel: string;
   hasMore: boolean;
 }
 
 export interface EntriesCommands {
   search(query: string): void;
+  setTab(tab: 'days' | 'calendar'): void;
+  selectDate(date: string): void;
+  filterByKind(kind: ItemKind | null): void;
+  exportEntries(): void;
   openDay(dayId: string): void;
   openMedia(mediaId: string): void;
   loadMore(): void;

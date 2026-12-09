@@ -27,6 +27,8 @@ import type {
   EntryCardVM,
   MediaRefVM,
 } from '../../contracts/entries';
+import { MonthCalendar } from '../components/MonthCalendar';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { useTheme, type Theme } from '../theme/useTheme';
 import { useT } from '../i18n/useT';
 
@@ -402,6 +404,17 @@ export function Entries({ vm, cmd }: { vm: EntriesVM; cmd: EntriesCommands }) {
           style={styles.search}
         />
 
+        <View style={{ marginTop: theme.space[3] }}>
+          <SegmentedControl
+            options={[
+              { value: 'days', label: vm.daysTabLabel },
+              { value: 'calendar', label: vm.calendarTabLabel },
+            ]}
+            value={vm.activeTab}
+            onChange={cmd.setTab}
+          />
+        </View>
+
         {vm.status === 'error' && vm.errorMessage ? (
           <Pressable
             onPress={cmd.retry}
@@ -415,7 +428,14 @@ export function Entries({ vm, cmd }: { vm: EntriesVM; cmd: EntriesCommands }) {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroller} keyboardDismissMode="on-drag">
-        {vm.status === 'loading' ? (
+        {vm.activeTab === 'calendar' ? (
+          <MonthCalendar
+            monthLabel={vm.month.label}
+            days={vm.month.days}
+            selectedDate={vm.month.selectedDate}
+            onSelect={cmd.selectDate}
+          />
+        ) : vm.status === 'loading' ? (
           <View style={styles.columnsRow}>
             <View style={styles.column}>
               <Skeleton height={SKELETON_TALL} styles={styles} />

@@ -248,4 +248,16 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX idx_ai_log_sent ON ai_log(sent_at)`,
     ],
   },
+  {
+    version: 5,
+    name: 'entries_paging_index',
+    /*
+     * The archive pages by keyset on (created_at, id) and always excludes deleted rows. A partial index
+     * matching both the order and the filter is what keeps page 500 as cheap as page 1 — without it
+     * SQLite scans and sorts the whole table for every page.
+     */
+    statements: [
+      `CREATE INDEX idx_entries_page ON entries(created_at DESC, id DESC) WHERE deleted_at IS NULL`,
+    ],
+  },
 ];

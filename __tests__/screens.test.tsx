@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { archiveFull } from '../src/contracts/fixtures/archive';
 import { checkinReady, checkinRecording } from '../src/contracts/fixtures/checkin';
 import { entryDetailFull } from '../src/contracts/fixtures/entryDetail';
 import { onboardingAI } from '../src/contracts/fixtures/onboarding';
@@ -10,7 +9,6 @@ import { settingsFull } from '../src/contracts/fixtures/settings';
 import { todayEmpty, todayFull } from '../src/contracts/fixtures/today';
 import type { ScreenState } from '../src/contracts/common';
 import { ThemeProvider } from '../src/ui/theme/useTheme';
-import { ArchiveScreen } from '../src/ui/screens/Archive';
 import { CheckInSheet } from '../src/ui/screens/CheckInSheet';
 import { EntryDetailScreen } from '../src/ui/screens/EntryDetail';
 import { OnboardingScreen } from '../src/ui/screens/Onboarding';
@@ -111,26 +109,6 @@ describe('Review', () => {
   it('says why it failed and offers the retry', async () => {
     await wrap(<ReviewScreen vm={reviewFull} state={error} commands={commands} />);
     expect(screen.getByText('Could not load this.')).toBeTruthy();
-  });
-});
-
-describe('Archive', () => {
-  it('lists the days', async () => {
-    await wrap(<ArchiveScreen vm={archiveFull} state={ready} commands={commands} />);
-    expect(screen.getByText(archiveFull.rows[0]!.firstLine)).toBeTruthy();
-  });
-
-  it('shows the empty state instead of an empty list', async () => {
-    await wrap(
-      <ArchiveScreen vm={{ ...archiveFull, rows: [] }} state={ready} commands={commands} />,
-    );
-    expect(screen.getByText(archiveFull.emptyTitle)).toBeTruthy();
-  });
-
-  it('does not render rows while loading', async () => {
-    await wrap(<ArchiveScreen vm={archiveFull} state={loading} commands={commands} />);
-    expect(screen.queryByText(archiveFull.rows[0]!.firstLine)).toBeNull();
-    expect(screen.queryAllByRole('progressbar').length).toBeGreaterThan(0);
   });
 });
 

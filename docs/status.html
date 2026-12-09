@@ -69,16 +69,16 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:50.0%"></i>
+  <i class="b-done" style="width:53.3%"></i>
   <i class="b-partial" style="width:6.7%"></i>
   <i class="b-blocked" style="width:10.0%"></i>
 </div>
 <div class="legend">
-  <span><b>15</b> done</span>
+  <span><b>16</b> done</span>
   <span><b>2</b> partial</span>
   <span><b>3</b> blocked or parked</span>
   <span><b>1</b> next</span>
-  <span><b>9</b> queued</span>
+  <span><b>8</b> queued</span>
 </div>
 
 <table>
@@ -222,22 +222,23 @@
     <tr>
       <td class="id">T19</td>
       <td class="t">Check-in feature hooks (morning, evening)
-        <span class="ev">Acceptance was <b>hooks return contract view-models only</b> — asserted as an exact key list, with <code>entryId</code>/<code>status</code>/<code>audioPath</code> explicitly absent. Flow: record → stop → entry written <b>with its audio before transcription</b> → transcript → organise → review. A failed transcript keeps the entry and queues a <code>transcribe</code> job. Offline leaves the organise job queued and <code>canSave</code> false. 6 tests. <b>Not yet wired</b>: CheckInSheet still renders fixtures.</span></td>
+        <span class="ev">Acceptance was <b>hooks return contract view-models only</b> — asserted as an exact key list, with <code>entryId</code>/<code>status</code>/<code>audioPath</code> absent. Flow: record → stop → entry written <b>with its audio before transcription</b> → transcript → organise → review. A failed transcript keeps the entry and queues a <code>transcribe</code> job. 6 tests. <b>CheckInSheet still renders fixtures.</b></span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T20</td>
       <td class="t">Today and timeline hooks
-        <span class="ev">Acceptance was <b>plan vs log links by <code>planned_item_id</code></b> — written to the row and asserted. The rule refuses more than it accepts: same kind + shared significant word + time within 20 minutes (or one side untimed with exactly one candidate); disagreeing times, a kind mismatch, or a second claim on the same plan never link, because a wrong link silently rewrites history. 10 tests. <b>Today screen still renders fixtures.</b></span></td>
+        <span class="ev">Acceptance was <b>plan vs log links by <code>planned_item_id</code></b> — written to the row, and asserted. The rule is conservative on purpose: same kind + shared significant word + a time within 20 minutes (or one side untimed with exactly one candidate). Times that disagree, a kind mismatch, or a second claim on the same plan all refuse to link, because a wrong link silently rewrites history. 10 tests, including the refusals. <b>Today screen still renders fixtures.</b></span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T21</td>
-      <td class="t">Archive and search hooks</td>
+      <td class="t">Archive merged into Entries · search and paging hooks
+        <span class="ev">Archive is gone: one screen, two layouts (masonry, month grid), one search bar, plus filter and export. Keyset paging on <code>(created_at, id)</code> behind a partial index — measured <b>0.1 ms</b> first page, <b>0.4 ms</b> last, <b>101 pages over 10,000 rows</b>, no duplicates; full-text search <b>0.5 ms</b> over 10k docs. The plan is asserted to use the index and not sort. 8 tests. <b>Entries still renders fixtures.</b></span></td>
       <td class="lane">Logic</td>
-      <td><span class="chip c-todo">todo</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T22</td>

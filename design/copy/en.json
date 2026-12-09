@@ -148,24 +148,6 @@
       "cta": "Allow and record 20 seconds"
     }
   },
-  "archive": {
-    "title": "Archive",
-    "tab": {
-      "list": "List",
-      "calendar": "Calendar"
-    },
-    "search": {
-      "placeholder": "Search your days"
-    },
-    "empty": {
-      "title": "No entries yet",
-      "body": "Your days appear here once you record one."
-    },
-    "filter": {
-      "type": "Type",
-      "date": "Date"
-    }
-  },
   "settings": {
     "focus": {
       "title": "Your focus",
@@ -200,7 +182,13 @@
       "audio": "Audio recording"
     },
     "today": "Today",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "tab": {
+      "days": "Days",
+      "calendar": "Calendar"
+    },
+    "filter": "Filter",
+    "export": "Export"
   },
   "item": {
     "duration": "{{count}} min"

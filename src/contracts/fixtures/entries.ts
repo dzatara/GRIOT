@@ -17,6 +17,25 @@ export const entriesFull: EntriesVM = {
   photosLabel: '{{count}} photos',
   status: 'ready',
   hasMore: false,
+  activeTab: 'days',
+  daysTabLabel: 'Days',
+  calendarTabLabel: 'Calendar',
+  month: {
+    label: 'December 2026',
+    // A real December: 31 days, with a dot on the days that have entries.
+    days: Array.from({ length: 31 }, (_, index) => {
+      const day = index + 1;
+      return {
+        date: `2026-12-${String(day).padStart(2, '0')}`,
+        day,
+        hasEntries: day >= 2 && day <= 7,
+      };
+    }),
+    selectedDate: '2026-12-07',
+  },
+  filterKind: null,
+  filterLabel: 'Filter',
+  exportLabel: 'Export',
 };
 
 export const entriesEmpty: EntriesVM = {

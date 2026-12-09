@@ -39,3 +39,20 @@ it now would mean paying for other people's inference before there is anyone to 
 **Not yet decided:** which model the proxy calls (product doc §"which model provider and model for the
 proxy, and the monthly AI budget" is still open), and whether the transcript may transit our
 infrastructure at all — the privacy question that decides if this feature should exist.
+
+## Navigation pass — do it with T23  ·  NOTED 2026-12-09
+
+**Decided by:** Selom, while T20 was closing.
+
+The row at the top of the app (`TODAY · AUDIO · CHECKIN · REVIEW · ARCHIVE · DETAIL · SETTINGS ·
+ONBOARDING`) is the **development screen switcher** in `App.tsx`, not product navigation. `AUDIO` is
+the T12 measurement probe. None of it should ship.
+
+When T23 touches Settings:
+
+- **Bottom bar:** Today · Entries · Review. Nothing else.
+- **Settings:** a gear in the Today header, not a tab.
+- **Check-in:** the FAB — an action, not a place.
+- **Detail:** pushed from a card or row, never a destination.
+- **Onboarding:** a one-time flow, never in navigation.
+- The dev switcher moves behind `__DEV__` and gets a name that says so.
