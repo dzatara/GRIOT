@@ -24,6 +24,7 @@ import { todayEmpty, todayFull } from './src/contracts/fixtures/today';
 import type { ScreenState } from './src/contracts/common';
 import { AppText } from './src/ui/components/AppText';
 import { ArchiveScreen } from './src/ui/screens/Archive';
+import { AudioProbe } from './src/ui/screens/AudioProbe';
 import { CheckInSheet } from './src/ui/screens/CheckInSheet';
 import { Entries } from './src/ui/screens/Entries';
 import { EntryDetailScreen } from './src/ui/screens/EntryDetail';
@@ -38,7 +39,7 @@ import { useTheme } from './src/ui/theme/useTheme';
 const noop = () => {};
 const commands = new Proxy({}, { get: () => noop }) as never;
 
-const SCREENS = ['today', 'checkin', 'review', 'archive', 'detail', 'settings', 'onboarding', 'entries', 'gallery'] as const;
+const SCREENS = ['today', 'audio', 'checkin', 'review', 'archive', 'detail', 'settings', 'onboarding', 'entries', 'gallery'] as const;
 type ScreenName = (typeof SCREENS)[number];
 
 /** The four conditions every screen in section 7 must survive. */
@@ -103,6 +104,8 @@ function Body({ screen, phase }: { screen: ScreenName; phase: Phase }) {
   switch (screen) {
     case 'today':
       return <TodayScreen vm={phase === 'empty' ? todayEmpty : todayFull} state={state} commands={commands} />;
+    case 'audio':
+      return <AudioProbe />;
     case 'checkin':
       return <CheckInSheet vm={checkinReady} state={state} commands={commands} visible />;
     case 'review':

@@ -69,13 +69,13 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:26.7%"></i>
-  <i class="b-partial" style="width:6.7%"></i>
+  <i class="b-done" style="width:30.0%"></i>
+  <i class="b-partial" style="width:3.3%"></i>
   <i class="b-blocked" style="width:6.7%"></i>
 </div>
 <div class="legend">
-  <span><b>8</b> done</span>
-  <span><b>2</b> partial</span>
+  <span><b>9</b> done</span>
+  <span><b>1</b> partial</span>
   <span><b>2</b> blocked</span>
   <span><b>1</b> next</span>
   <span><b>17</b> queued</span>
@@ -171,10 +171,10 @@
       <td><span class="chip c-done">done</span></td>
     </tr>    <tr><td class="id">T12</td>
       <td class="t">Audio recorder service
-        <span class="ev">Chunked recorder: 30s files, manifest written after each close, crash recovery that adopts only what the manifest names. 11 tests including a driver that fails mid-recording. <b>Not yet measured:</b> the 0.5s start gate needs a device and the emulator is gone.</span></td>
+        <span class="ev">Chunked recorder, measured on the Pixel 7: start <b>165 ms</b> (gate 500 ms), six 30.3 s chunks, and a kill mid-recording recovered <b>2 of 2</b> closed chunks with crashed=true. 11 tests.</span></td>
       <td class="lane">Logic</td>
-      <td><span class="chip c-partial">partial</span></td>
-    </tr>    <tr><td class="id">T13</td><td class="t">Speech-to-text service</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
+      <td><span class="chip c-done">done</span></td>
+    </tr>   <tr><td class="id">T13</td><td class="t">Speech-to-text service</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T14</td><td class="t">Entry state machine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T15</td><td class="t">AIEngine + basic engine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T16</td><td class="t">Cloud engine, proxy client, Zod</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>

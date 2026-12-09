@@ -134,7 +134,21 @@ them. A contract can be satisfied and still be wrong about reality → F-17.
 - File names are stored as bare names and the manifest parser rejects absolute paths, the same rule as `entry_media`. Nothing in the audio path can address a location outside the app's directory.
 - Recording permission is checked before any file is created; refusal leaves no artefacts on disk.
 - Audio is not encrypted at rest (F-01 covers it), and nothing in this service uploads, logs or embeds audio. Metering is normalised to 0..1 in the driver so no screen sees a dB value.
-- New findings: F-18 (the 0.5 s start gate is unmeasured — no device), F-19 (playback must consume a sequence of chunks; the shape is a design obligation for EntryDetail).
+**Measured on the Pixel 7 (acceptance evidence):** start 165 ms wall / 158 ms service against the
+500 ms gate; six closed chunks at ~30.3 s and ~58 KB each; and a real kill — `am force-stop` in the
+middle of a recording — recovered exactly the two closed chunks with `crashed=true`. Screenshots in
+`docs/device/t12-*.png`.
+
+**Implementation findings from the device run, both invisible to typecheck:**
+
+1. SDK 58's `expo-file-system` legacy functions (`writeAsStringAsync`, `moveAsync`) typecheck through
+   re-export shims and throw at runtime. The store now uses the `File`/`Directory` classes.
+2. `File.write()` creates the file itself, so calling `create()` first turned every manifest write
+   into an "already exists" rejection. Also, a rejected `tick()` promise crashed the app rather than
+   the recording — the tick is now caught, because losing a rotation must not take the app with it.
+
+**Findings:** F-18 resolved by measurement. F-19 (playback must consume a sequence of chunks)
+stands as a design obligation for EntryDetail.
 
 ## Findings register
 
@@ -156,7 +170,7 @@ them. A contract can be satisfied and still be wrong about reality → F-17.
 | F-15 | Low | Marks communicated by different glyphs cannot be made optically equal by sizing | Fixed at T10: marks are drawn shapes at matched geometry, not glyphs |
 | F-16 | Medium | The security log itself was overwritten with unrelated HTML at T08 and the loss went unnoticed until T10 | Rebuilt from git; written with a verifying tool from now on |
 | F-17 | Low | Screens are verified against fixtures only; the repositories that fill them arrive in T19–T21 | Re-check each screen against real data at T21 |
-| F-18 | Medium | Capture latency gate (<500 ms) is unmeasured: no emulator on this machine | Measure on first available device before calling T12 done |
+| F-18 | Low | Capture latency gate was unmeasured (no device) | **Closed at T12:** 165 ms measured on the Pixel 7 |
 | F-19 | Low | Audio is stored as a chunk sequence, so the detail screen must play a sequence rather than a file | Design obligation for EntryDetail playback |
 
 ## Post-MVP improvement backlog

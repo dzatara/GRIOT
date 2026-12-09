@@ -31,6 +31,10 @@ export function createExpoDriver(): RecorderDriver {
 
   return {
     async requestPermission() {
+      // Ask only when the answer is not already known: re-prompting a granted permission is how
+      // apps teach people to dismiss permission dialogs without reading them.
+      const existing = await AudioModule.getRecordingPermissionsAsync();
+      if (existing.granted) return true;
       const { granted } = await AudioModule.requestRecordingPermissionsAsync();
       return granted;
     },
