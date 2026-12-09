@@ -126,6 +126,16 @@ inside its advance width and never lined up (→ F-15).
 **Finding:** the screens are proven against fixtures, not against the repositories that will fill
 them. A contract can be satisfied and still be wrong about reality → F-17.
 
+### T12 — audio recorder
+
+- The recorder is chunked (see `design/decisions/audio-chunks.md`), and the parts that decide what survives a crash were written to be testable without a microphone: a fake driver fails on demand, a fake clock makes rotation deterministic.
+- **A manifest names files; a file never names itself.** Recovery reads the manifest and ignores orphaned files, so a partially written segment can never be replayed as if it were complete audio.
+- A manifest that cannot be parsed is an error, never an empty recording. Silence is an acceptable outcome for a crash; "no recordings" when there were recordings is not.
+- File names are stored as bare names and the manifest parser rejects absolute paths, the same rule as `entry_media`. Nothing in the audio path can address a location outside the app's directory.
+- Recording permission is checked before any file is created; refusal leaves no artefacts on disk.
+- Audio is not encrypted at rest (F-01 covers it), and nothing in this service uploads, logs or embeds audio. Metering is normalised to 0..1 in the driver so no screen sees a dB value.
+- New findings: F-18 (the 0.5 s start gate is unmeasured — no device), F-19 (playback must consume a sequence of chunks; the shape is a design obligation for EntryDetail).
+
 ## Findings register
 
 | ID | Severity | Finding | Status |
@@ -146,6 +156,8 @@ them. A contract can be satisfied and still be wrong about reality → F-17.
 | F-15 | Low | Marks communicated by different glyphs cannot be made optically equal by sizing | Fixed at T10: marks are drawn shapes at matched geometry, not glyphs |
 | F-16 | Medium | The security log itself was overwritten with unrelated HTML at T08 and the loss went unnoticed until T10 | Rebuilt from git; written with a verifying tool from now on |
 | F-17 | Low | Screens are verified against fixtures only; the repositories that fill them arrive in T19–T21 | Re-check each screen against real data at T21 |
+| F-18 | Medium | Capture latency gate (<500 ms) is unmeasured: no emulator on this machine | Measure on first available device before calling T12 done |
+| F-19 | Low | Audio is stored as a chunk sequence, so the detail screen must play a sequence rather than a file | Design obligation for EntryDetail playback |
 
 ## Post-MVP improvement backlog
 

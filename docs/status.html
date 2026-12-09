@@ -70,15 +70,15 @@
 
 <div class="bar">
   <i class="b-done" style="width:26.7%"></i>
-  <i class="b-partial" style="width:3.3%"></i>
+  <i class="b-partial" style="width:6.7%"></i>
   <i class="b-blocked" style="width:6.7%"></i>
 </div>
 <div class="legend">
   <span><b>8</b> done</span>
-  <span><b>1</b> partial</span>
+  <span><b>2</b> partial</span>
   <span><b>2</b> blocked</span>
   <span><b>1</b> next</span>
-  <span><b>18</b> queued</span>
+  <span><b>17</b> queued</span>
 </div>
 
 <table>
@@ -169,8 +169,12 @@
         <span class="ev">Seven screens — Today, Check-in sheet, Review, Archive, Entry detail, Settings, Onboarding — each in empty, loading, error and full. 20 screen tests; two real defects found on device: type chips squeezed to "Tas", and the check-in prompt printed twice.</span></td>
       <td class="lane">Interface</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>    <tr><td class="id">T12</td><td class="t">Audio recorder service</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T13</td><td class="t">Speech-to-text service</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
+    </tr>    <tr><td class="id">T12</td>
+      <td class="t">Audio recorder service
+        <span class="ev">Chunked recorder: 30s files, manifest written after each close, crash recovery that adopts only what the manifest names. 11 tests including a driver that fails mid-recording. <b>Not yet measured:</b> the 0.5s start gate needs a device and the emulator is gone.</span></td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-partial">partial</span></td>
+    </tr>    <tr><td class="id">T13</td><td class="t">Speech-to-text service</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T14</td><td class="t">Entry state machine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T15</td><td class="t">AIEngine + basic engine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T16</td><td class="t">Cloud engine, proxy client, Zod</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
