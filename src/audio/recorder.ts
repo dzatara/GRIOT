@@ -136,9 +136,18 @@ export class ChunkedRecorder {
   private async closeSegment(): Promise<void> {
     const startedAt = this.segmentStartedAt;
     const { path, bytes } = await this.driver.stop();
+
+    // Adopt before indexing: a segment that is in the manifest but still only in cache can be
+    // evicted out from under us, leaving an entry nobody can play.
+    const fileName = this.toFileName(path);
+    const stored =
+      this.store.adopt && this.store.adopt !== undefined
+        ? await this.store.adopt(this.manifest.sessionId, path, fileName)
+        : fileName;
+
     const segment: RecorderSegment = {
       index: this.index,
-      file: this.toFileName(path),
+      file: stored,
       startedAt,
       durationMs: Math.max(0, this.clock.now() - startedAt),
       bytes,

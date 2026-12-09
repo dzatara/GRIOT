@@ -1,4 +1,4 @@
-import { AudioModule, RecordingPresets, setAudioModeAsync } from 'expo-audio';
+import { AudioModule, setAudioModeAsync } from 'expo-audio';
 
 import type { RecorderDriver } from './types';
 
@@ -47,11 +47,20 @@ export function createExpoDriver(): RecorderDriver {
       // the waveform would sit at zero however loud the room is — which is exactly how a silenced
       // capture reads too. Turning it on is what makes "silence" distinguishable from "no data".
       const created = new AudioModule.AudioRecorder({
-        ...RecordingPresets.HIGH_QUALITY,
         isMeteringEnabled: true,
+        directory: 'document',
       });
       recorder = created;
-      await created.prepareToRecordAsync();
+      // The options belong here, not in the constructor: `prepareToRecordAsync(options)` is the
+      // documented shape, and passing them to the constructor silently produced AMR-NB at 8 kHz —
+      // a music-codec default that quietly caps transcription quality.
+      await created.prepareToRecordAsync({
+        extension: '.m4a',
+        sampleRate: 16000,
+        numberOfChannels: 1,
+        bitRate: 64000,
+        android: { outputFormat: 'mpeg4', audioEncoder: 'aac' },
+      });
     },
 
     async start() {

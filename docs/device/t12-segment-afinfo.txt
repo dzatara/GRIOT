@@ -1,0 +1,19 @@
+File:           /Volumes/MiniEXT2 2/Users/selomafatsiawo/Hermes-Workspace/Projects/GRIOT/docs/device/t12-segment-16k-aac.m4a
+File type ID:   mp4f
+Num Tracks:     1
+----
+Data format:     1 ch,  16000 Hz, aac  (0x00000000) 0 bits/channel, 0 bytes/packet, 1024 frames/packet, 0 bytes/frame
+                no channel layout.
+estimated duration: 24.124000 sec
+audio bytes: 194049
+audio packets: 379
+bit rate: 64000 bits per second
+packet size upper bound: 588
+maximum packet size: 588
+audio data file offset: 3232
+optimized
+audio 385984 valid frames + 2112 priming + 0 remainder = 388096
+format list:
+[ 0] format:	  1 ch,  16000 Hz, aac  (0x00000000) 0 bits/channel, 0 bytes/packet, 1024 frames/packet, 0 bytes/frame
+Channel layout: Mono
+----

@@ -14,6 +14,9 @@ import type { ManifestStore } from './types';
 export function createFileStore(subdirectory = 'audio'): ManifestStore {
   const root = new Directory(Paths.document, subdirectory);
 
+  /** Segments live under <root>/<sessionId>/, so a session can be deleted as a unit. */
+  const sessionDirectory = (sessionId: string) => new Directory(root, sessionId);
+
   const ensureRoot = () => {
     if (!root.exists) root.create({ intermediates: true, idempotent: true });
   };
@@ -38,6 +41,39 @@ export function createFileStore(subdirectory = 'audio'): ManifestStore {
       const file = target(sessionId);
       if (!file.exists) return null;
       return file.text();
+    },
+
+    async adopt(sessionId, sourceUri, fileName) {
+      const directory = sessionDirectory(sessionId);
+      if (!directory.exists) directory.create({ intermediates: true, idempotent: true });
+
+      const stored = new File(directory, fileName);
+      if (stored.exists) stored.delete();
+
+      const source = new File(sourceUri);
+      source.move(stored);
+      return `${sessionId}/${fileName}`;
+    },
+
+    async resetSession(sessionId) {
+      // A fixed session id lets recovery find a crashed run; the cost is inheritance. Clearing is
+      // therefore part of starting, and it lives here so the UI never touches storage itself.
+      const directory = sessionDirectory(sessionId);
+      if (directory.exists) {
+        for (const entry of directory.list()) entry.delete();
+        directory.delete();
+      }
+      const manifest = target(sessionId);
+      if (manifest.exists) manifest.delete();
+    },
+
+    async readBase64(sessionId, storedPath) {
+      return new File(root, storedPath).base64();
+    },
+
+    resolve(sessionId, storedPath) {
+      // The manifest holds "<sessionId>/<file>"; rebuild the absolute URI from the audio root.
+      return new File(root, storedPath).uri;
     },
   };
 }

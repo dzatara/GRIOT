@@ -28,7 +28,7 @@
     "plugins": [
       "expo-sqlite",
       "expo-audio",
-      "modules/speech-recognition"
+      "./modules/speech-recognition/app.plugin.js"
     ],
     "extra": {
       "locale": {

@@ -171,10 +171,10 @@
       <td><span class="chip c-done">done</span></td>
     </tr>    <tr><td class="id">T12</td>
       <td class="t">Audio recorder service
-        <span class="ev">Measured on the Pixel 7: start <b>165–415 ms</b> (gate 500 ms), six 30.3 s chunks, a kill mid-recording recovered <b>2 of 2</b> with crashed=true, and with the mic free a live <b>level 0.41</b> capture plus <b>recovered: 1</b> after a clean stop. 11 tests.</span></td>
-      <td class="lane">Logic</td>
+        <span class="ev">Closed with measured evidence. Start <b>121–393 ms</b> (gate 500 ms) across five runs. Rotation: two <b>30.4 s</b> chunks while foregrounded. Codec now <b>16 kHz mono AAC 64 kbps</b> — was silently AMR-NB 8 kHz. Audio content proven by decoding a segment off-device: peak <b>0.106 FS</b>, RMS <b>−33 dBFS</b>, 34% active windows. Manifest now stores a resolvable relative path and segments are adopted out of cache. Known limit: rotation is driven by a JS ticker, so a sleeping screen lets one chunk grow (122 s observed).</span></td>
+      <td class="lane">Media</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>   <tr><td class="id">T13</td>
+    </tr>  <tr><td class="id">T13</td>
       <td class="t">Speech-to-text service
         <span class="ev">Chain: your API → the phone's own recogniser → Gemini (optional). <b>Corrected:</b> Android <i>can</i> transcribe a recorded file — ML Kit GenAI, on-device, free, .m4a, en+fr, 31+. So no API key is needed and no model is bundled. Settings lists all four options. 200 tests.</span></td>
       <td class="lane">Logic</td>

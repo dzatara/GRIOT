@@ -206,3 +206,43 @@ describe('manifest', () => {
     expect(parse(serialize(negative))).toEqual({ ok: false, reason: 'invalid-segment' });
   });
 });
+
+describe('segments are adopted, not merely named', () => {
+  /**
+   * The recorder writes into a cache directory; the manifest must survive that directory being
+   * evicted. It records a relative path inside permanent storage, and the store owns the move —
+   * which is also what lets playback find the file later (a basename alone cannot).
+   */
+  it('stores the relative path the store hands back, not the driver path', async () => {
+    const clock = fakeClock();
+    const files = new Map<string, string>();
+    const adopted: string[] = [];
+
+    const store: ManifestStore = {
+      write: async (id, contents) => {
+        files.set(id, contents);
+      },
+      read: async (id) => files.get(id) ?? null,
+      adopt: async (sessionId, sourceUri, fileName) => {
+        adopted.push(sourceUri);
+        return `${sessionId}/${fileName}`;
+      },
+      resolve: (sessionId, storedPath) => `file:///documents/audio/${storedPath}`,
+    };
+
+    const recorder = new ChunkedRecorder(fakeDriver().driver, clock, store, {
+      chunkMs: 30_000,
+      sessionId: 's1',
+    });
+
+    await recorder.start();
+    await recorder.stop();
+
+    const manifest = recorder.manifestSnapshot;
+    expect(adopted).toHaveLength(1);
+    expect(manifest.segments[0]!.file).toBe('s1/seg-1.m4a');
+    expect(manifest.segments[0]!.file.startsWith('/')).toBe(false);
+    // Resolving is what lets playback find the file later: relative path plus the audio root.
+    expect(store.resolve?.('s1', manifest.segments[0]!.file)).toBe('file:///documents/audio/s1/seg-1.m4a');
+  });
+});

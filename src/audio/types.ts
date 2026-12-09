@@ -71,6 +71,25 @@ export interface Clock {
 export interface ManifestStore {
   write(sessionId: string, contents: string): Promise<void>;
   read(sessionId: string): Promise<string | null>;
+
+  /**
+   * Move a finished segment out of the recorder's cache into permanent storage and return the
+   * **relative** path that goes in the manifest.
+   *
+   * The recorder writes to a cache directory, which the OS may evict. A journal entry whose audio
+   * vanished in the night is worse than no entry, so the segment is adopted as soon as it closes.
+   * Absolute paths are never stored: a restored backup must not point into another container.
+   */
+  adopt?(sessionId: string, sourceUri: string, fileName: string): Promise<string>;
+
+  /** Where a manifest's relative path actually lives now. Playback and export both need this. */
+  resolve?(sessionId: string, storedPath: string): string;
+
+  /** Clear a session's manifest and files. A re-run must not inherit the previous take. */
+  resetSession?(sessionId: string): Promise<void>;
+
+  /** The segment's bytes, for diagnostics and export. */
+  readBase64?(sessionId: string, storedPath: string): Promise<string>;
 }
 
 export interface RecorderOptions {

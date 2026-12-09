@@ -318,6 +318,51 @@ rather than papered over with a rule that would pass this set and fail the next.
 times as words far more often than as digits; without that, most real check-ins would produce items
 with no time.
 
+### T12 — closed, with what the probing actually found
+
+The acceptance criterion was plumbing (start under 500 ms, 30 s chunks, a manifest, recovery). All of
+that already passed. The open question was whether the files contained the user's voice, and chasing
+it turned up five real defects — four of them mine.
+
+**1. The app could not load at all.** `app.json` listed the speech module as `"modules/speech-recognition"`.
+Expo resolves plugins from `node_modules` or a path beginning `./`; the bare form raised a
+`PluginError`, and because the manifest request fails, Expo Go showed "Something went wrong" for every
+launch since T13 — including one I attributed to a transport problem. Fixed by pointing at
+`./modules/speech-recognition/app.plugin.js` (the directory form then loaded the module's JS entry and
+dragged `expo-modules-core` into ESM resolution under Node 26).
+
+**2. The manifest could not find its own audio.** It stored `file` as a basename, while the recorder
+writes into the cache directory. Recovery could list a segment it could never play, and T19's playback
+would have failed on the first tap. Segments are now *adopted* out of cache into
+`<documents>/audio/<sessionId>/` at close, the manifest stores `"<sessionId>/<file>"` — relative, so a
+restored backup cannot point into another container — and the store exposes `resolve()` to rebuild the
+URI. A test asserts the prior value is never stored (`__tests__/audio-recorder.test.ts`).
+
+**3. The requested codec was ignored, twice.** `RecordingPresets.HIGH_QUALITY` asks for 44.1 kHz
+stereo AAC 128 kbps; the device wrote **AMR-NB, 8 kHz, 12.8 kbps**, and every "bitrate" line I had
+been reading as evidence was really that default. Options passed to the `AudioRecorder` constructor do
+nothing in this SDK; `prepareToRecordAsync(options)` is where they take effect. Now **16 kHz mono AAC
+64 kbps** — wideband, which is the right shape for speech and the ceiling for any recogniser.
+
+**4. Bitrate is not a silence test.** I had claimed 15 kbps meant a muted microphone. It meant AMR. The
+only proof that survived scrutiny was decoding a segment and measuring it: peak **0.106 FS**, RMS
+**−33 dBFS**, 34% of 100 ms windows carrying signal, and the numbers moved when the source got louder
+(−37.5 → −33 dBFS, active windows 5% → 36%). Evidence kept at `docs/device/t12-segment-16k-aac.m4a`
+with its `afinfo` dump.
+
+**5. A fixed session id inherited the previous take.** Clearing at start was missing, so a 20-second
+recording reported four segments, three of them from an earlier run. `resetSession()` now runs before
+recording, and it lives in the audio layer because the UI is forbidden from touching storage directly
+(eslint caught that attempt).
+
+**Still open, and named:** rotation is driven by a JS ticker, so when the screen sleeps the ticker stops
+and one chunk grows instead of rotating — a 122 s segment was observed. Chunking exists precisely so a
+crash loses seconds, not minutes, so this needs rotation in native code, which is the same dev-build
+dependency as T13. Recorded here rather than papered over.
+
+Measured after the fixes: start **121 / 372 / 374 / 382 / 393 ms**, rotation into two 30.4 s chunks,
+manifest 707 bytes for three segments, recovery intact.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |

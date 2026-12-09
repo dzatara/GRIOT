@@ -44,7 +44,13 @@ export function AudioProbe() {
     // must behave like one control.
     if (recording) return;
     try {
+      // A fixed session id exists so recovery can find a crashed run; the cost is that a new run
+      // inherits the old manifest and its files, which made a 20-second take report four segments.
+      // Clear the directory first: a session must start from zero.
       const store = createFileStore();
+      // A fixed session id lets recovery find a crashed run; the cost is that a new take inherits
+      // the old manifest and reports its segments as its own. Clear before recording.
+      await store.resetSession?.(sessionId);
       const made = new ChunkedRecorder(
         createExpoDriver(),
         { now: () => Date.now() },
@@ -84,7 +90,13 @@ export function AudioProbe() {
       setRecording(false);
       log(`stopped: ${manifest.segments.length} segment(s)`);
       for (const segment of manifest.segments) {
-        log(`  ${segment.file} ${segment.durationMs}ms ${segment.bytes}B`);
+        // Bitrate is the cheapest honest evidence about content: silence compresses to almost
+        // nothing, speech does not. 15 kbps was a silenced capture; ~60+ kbps is real audio.
+        const kbps = segment.durationMs > 0
+          ? ((segment.bytes * 8) / (segment.durationMs / 1000) / 1000).toFixed(1)
+          : '0';
+        const clock = new Date(segment.startedAt).toISOString().slice(11, 19);
+        log(`  #${segment.index} ${clock} ${segment.durationMs}ms ${segment.bytes}B ${kbps}kbps`);
       }
       const raw = await createFileStore().read(sessionId);
       log(`manifest: ${raw ? `${raw.length} bytes` : 'missing'}`);
@@ -124,7 +136,45 @@ export function AudioProbe() {
 
       <View style={{ gap: theme.space[2] }}>
         <Button label={recording ? 'Stop' : 'Start'} onPress={recording ? stop : start} />
+        {/* One button, forty seconds, no tapping: the chunk boundary is a property of the recorder,
+            and proving it through the UI's touch latency only proves the taps were slow. */}
+        <Button
+          label="Record 40s (rotation)"
+          variant="secondary"
+          onPress={async () => {
+            if (recording) return;
+            await start();
+            await new Promise((resolve) => setTimeout(resolve, 40_000));
+            await stop();
+          }}
+        />
         {/* Reads whatever the last launch left, which is how a crash is proven rather than argued. */}
+        {/* Expo Go blocks writes outside its sandbox, and the console only keeps the tail. So the
+            segment goes back over `adb reverse` to a host sink, where it can be decoded and its
+            waveform measured — the only claim about audio content worth making. */}
+        <Button
+          label="Send segment to host"
+          variant="secondary"
+          onPress={async () => {
+            try {
+              const manifest = recorder.current?.manifestSnapshot;
+              const newest = manifest?.segments[manifest.segments.length - 1];
+              if (!newest) {
+                log('send: no segment');
+                return;
+              }
+              const body = (await createFileStore().readBase64?.(sessionId, newest.file)) ?? '';
+              if (!body) {
+                log('send: empty body');
+                return;
+              }
+              const response = await fetch('http://127.0.0.1:8099/upload', { method: 'POST', body });
+              log(`sent: ${body.length} b64 -> ${response.status} ${await response.text()}`);
+            } catch (error) {
+              log(`send error: ${error instanceof Error ? error.message : String(error)}`);
+            }
+          }}
+        />
         <Button
           label="Recover last session"
           variant="secondary"
