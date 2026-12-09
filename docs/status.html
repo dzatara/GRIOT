@@ -70,15 +70,15 @@
 
 <div class="bar">
   <i class="b-done" style="width:30.0%"></i>
-  <i class="b-partial" style="width:3.3%"></i>
+  <i class="b-partial" style="width:6.7%"></i>
   <i class="b-blocked" style="width:6.7%"></i>
 </div>
 <div class="legend">
   <span><b>9</b> done</span>
-  <span><b>1</b> partial</span>
+  <span><b>2</b> partial</span>
   <span><b>2</b> blocked</span>
   <span><b>1</b> next</span>
-  <span><b>17</b> queued</span>
+  <span><b>16</b> queued</span>
 </div>
 
 <table>
@@ -174,8 +174,12 @@
         <span class="ev">Measured on the Pixel 7: start <b>165–415 ms</b> (gate 500 ms), six 30.3 s chunks, a kill mid-recording recovered <b>2 of 2</b> with crashed=true, and with the mic free a live <b>level 0.41</b> capture plus <b>recovered: 1</b> after a clean stop. 11 tests.</span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>   <tr><td class="id">T13</td><td class="t">Speech-to-text service</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T14</td><td class="t">Entry state machine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
+    </tr>   <tr><td class="id">T13</td>
+      <td class="t">Speech-to-text service
+        <span class="ev">Language routing, bounded retries, silence as its own outcome, and a test that proves no failure path deletes audio. <b>Blocked:</b> transcribing a recording needs a cloud engine (no credit) or a bundled model (a product decision) — see design/decisions/transcription.md.</span></td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-partial">partial</span></td>
+    </tr>    <tr><td class="id">T14</td><td class="t">Entry state machine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T15</td><td class="t">AIEngine + basic engine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T16</td><td class="t">Cloud engine, proxy client, Zod</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T17</td><td class="t">Serverless proxy, rate limits</td><td class="lane">Proxy</td><td><span class="chip c-todo">queued</span></td></tr>

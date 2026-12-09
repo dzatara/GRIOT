@@ -185,6 +185,21 @@ the Pixel 7 found three defects that every automated check had passed:
 The lesson is the same one the Skeleton rule encodes: **presence is not legibility.** A component
 can be in the tree, announced, and still show the user the wrong thing twice.
 
+### T13 — speech to text
+
+- The service takes a bare file name (never a path), routes `en`/`fr` explicitly to the engine, and
+  refuses a language it cannot do *before* spending a request.
+- **No failure path deletes audio.** That is asserted, not described: a test injects a delete
+  function and checks it is never called on provider error, timeout, silence or refusal. The audio
+  is the irreplaceable artefact; a failed transcript is a retry, not a loss.
+- Transitively: silence returns `empty` with the audio retained and no retry — because retrying
+  silence burns the user's data to learn the same thing twice.
+- Transcription is unbuilt beyond the service: every engine route is blocked (no cloud credit; the
+  Android on-device recogniser will not accept a recorded file; a bundled model is a size decision).
+  Written up in `design/decisions/transcription.md`, which also flags that the **Basic** privacy
+  level cannot both promise "nothing leaves your phone" and transcribe, unless a model ships in the
+  app. That is a copy-vs-capability conflict, so it is F-20.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |
@@ -207,6 +222,7 @@ can be in the tree, announced, and still show the user the wrong thing twice.
 | F-17 | Low | Screens are verified against fixtures only; the repositories that fill them arrive in T19–T21 | Re-check each screen against real data at T21 |
 | F-18 | Low | Capture latency gate was unmeasured (no device) | **Closed at T12:** 165 ms measured on the Pixel 7 |
 | F-19 | Low | Audio is stored as a chunk sequence, so the detail screen must play a sequence rather than a file | Design obligation for EntryDetail playback |
+| F-20 | **High** | The Basic privacy level promises nothing leaves the phone, but transcription has no on-device route for recorded files | Decide before T15/T16: local-only without transcription, or bundle a model |
 
 ## Post-MVP improvement backlog
 
