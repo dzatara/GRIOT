@@ -1,0 +1,39 @@
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+apply plugin: 'maven-publish'
+
+group = 'expo.modules.griotspeech'
+version = '0.1.0'
+
+def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+useCoreDependencies()
+useExpoPublishing()
+
+android {
+  namespace "expo.modules.griotspeech"
+  defaultConfig {
+    // ML Kit GenAI speech recognition (Basic mode) requires API 31+.
+    minSdkVersion 31
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+  kotlinOptions {
+    jvmTarget = "17"
+  }
+}
+
+dependencies {
+  // Beta, no SLA. Pinned deliberately: the API may break between betas, and a silent upgrade
+  // should be a decision rather than an accident.
+  implementation("com.google.mlkit:genai-speech-recognition:1.0.0-beta1")
+  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+}

@@ -85,6 +85,12 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
+    // Expo config plugins and local-module entry points are loaded by Node, not bundled by Metro,
+    // so they must stay CommonJS.
+    files: ['modules/**/plugin/**/*.js', 'modules/**/app.plugin.js', 'modules/**/index.js'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
