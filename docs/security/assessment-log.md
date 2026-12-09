@@ -284,6 +284,40 @@ per invariant, replayed deterministically.
 **Still open, and honest:** the machine is not yet wired to the database or the queue. That is T19's
 job, and until then this is a contract with tests rather than a running system.
 
+### T15 — the organiser boundary
+
+- **Everything crossing the boundary is validated** (Zod). An engine is the one place probabilistic
+  output becomes structured rows, so "it returned JSON" is not "it returned our shape". A string
+  time is refused rather than coerced, an unknown kind is refused, a title over 200 characters is
+  refused.
+- **The fallback keeps the transcript.** When an engine fails or answers nonsense, the words are
+  saved as a single note (`transcriptAsNote`). A recording must never produce nothing, whatever the
+  organiser does.
+- **The basic engine has no network, no clock and no randomness.** Same sentence in, same item out —
+  which is what makes the golden-set number reproducible and a failure debuggable.
+- `source_span` is stored for every item, so a correction can be traced back to the words that caused
+  it rather than to a summary of them.
+
+### T15 — the measurement, and what it is worth
+
+| Set | Result | What it means |
+|---|---|---|
+| development (17 blocks) | **17/17 = 100%** | The rules were tuned against this. It proves the rules work on the sentences they were written for. |
+| held out (9 blocks) | **9/9 = 100%** | Written before tuning. First run was 8/9; the miss was a general bug (`7:30pm` read as 07:30), fixed as a rule, not as a sample. |
+| messy speech (6 blocks) | **5/6 = 83.3%** | Added afterwards to find the ceiling: filler, spoken numbers, a mid-sentence correction. |
+
+**Read the 100% with suspicion.** Twenty-six hand-written sentences, by me, with an engine I wrote.
+It clears the 70% gate the guide sets, and it says nothing about real speech on a real phone. The
+83.3% on messy input is the more honest number, and the single failure is the interesting one: *"moved
+to 3 no 4"* — a self-correction. Handling that needs either a model that understands repair or a
+heuristic for "no/actually/wait" that will misfire elsewhere. It is left unsupported and named here
+rather than papered over with a rule that would pass this set and fail the next.
+
+**Two fixes came from failures, and both were general:** clock forms must read their meridiem
+(`7:30pm`), and spoken hours must be read at all (`nine thirty`, `neuf heures et demie`). People say
+times as words far more often than as digits; without that, most real check-ins would produce items
+with no time.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |

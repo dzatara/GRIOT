@@ -69,16 +69,16 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:33.3%"></i>
+  <i class="b-done" style="width:36.7%"></i>
   <i class="b-partial" style="width:6.7%"></i>
   <i class="b-blocked" style="width:6.7%"></i>
 </div>
 <div class="legend">
-  <span><b>10</b> done</span>
+  <span><b>11</b> done</span>
   <span><b>2</b> partial</span>
   <span><b>2</b> blocked</span>
   <span><b>1</b> next</span>
-  <span><b>15</b> queued</span>
+  <span><b>14</b> queued</span>
 </div>
 
 <table>
@@ -184,8 +184,12 @@
         <span class="ev">Pure reducer over recorded → transcribed → organised → reviewed, plus failed and purged. Property tests walk 200 random histories per invariant: audio and transcript are never lost except by an explicit purge, an engine never overwrites typed text, and a purge is terminal. 12 tests.</span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
-    </tr>    <tr><td class="id">T15</td><td class="t">AIEngine + basic engine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
-    <tr><td class="id">T16</td><td class="t">Cloud engine, proxy client, Zod</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
+    </tr>    <tr><td class="id">T15</td>
+      <td class="t">AIEngine interface and basic engine
+        <span class="ev">Zod-validated organiser boundary, rule-based engine (times, durations, amounts, kinds, EN+FR, spoken numbers), transcript-as-note fallback. Measured: <b>100%</b> development, <b>100%</b> held out, <b>83.3%</b> on messy speech. Self-corrections ("3, no 4") unsupported.</span></td>
+      <td class="lane">Logic</td>
+      <td><span class="chip c-done">done</span></td>
+    </tr>    <tr><td class="id">T16</td><td class="t">Cloud engine, proxy client, Zod</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T17</td><td class="t">Serverless proxy, rate limits</td><td class="lane">Proxy</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T18</td><td class="t">Job queue, retry, caps, ai_log</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T19</td><td class="t">Check-in feature hooks</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
