@@ -52,11 +52,13 @@ function Bar({
   phase,
   onScreen,
   onPhase,
+  onNextScreen,
 }: {
   screen: ScreenName;
   phase: Phase;
   onScreen: (next: ScreenName) => void;
   onPhase: () => void;
+  onNextScreen: () => void;
 }) {
   const theme = useTheme();
   return (
@@ -83,16 +85,30 @@ function Bar({
           </Pressable>
         ))}
       </ScrollView>
-      <Pressable
-        onPress={onPhase}
-        accessibilityRole="button"
-        accessibilityLabel={`State: ${phase}. Tap to change.`}
-        style={{ minHeight: theme.size.touchTarget, justifyContent: 'center' }}
-      >
-        <AppText variant="caption" tone="tertiary" uppercase>
-          state · {phase}
-        </AppText>
-      </Pressable>
+      {/* Two cyclers instead of only chips: the last chips sit under Expo Go's floating dev
+          button, which makes them untappable by hand on a device. */}
+      <View style={{ flexDirection: 'row', gap: theme.space[4] }}>
+        <Pressable
+          onPress={onNextScreen}
+          accessibilityRole="button"
+          accessibilityLabel={`Screen: ${screen}. Tap for the next screen.`}
+          style={{ minHeight: theme.size.touchTarget, justifyContent: 'center' }}
+        >
+          <AppText variant="caption" tone="tertiary" uppercase>
+            screen · {screen}
+          </AppText>
+        </Pressable>
+        <Pressable
+          onPress={onPhase}
+          accessibilityRole="button"
+          accessibilityLabel={`State: ${phase}. Tap to change.`}
+          style={{ minHeight: theme.size.touchTarget, justifyContent: 'center' }}
+        >
+          <AppText variant="caption" tone="tertiary" uppercase>
+            state · {phase}
+          </AppText>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -134,7 +150,15 @@ function Shell() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg, paddingTop: insets.top }}>
-      {__DEV__ ? <Bar screen={screen} phase={phase} onScreen={setScreen} onPhase={() => setPhase(NEXT[phase])} /> : null}
+      {__DEV__ ? (
+        <Bar
+          screen={screen}
+          phase={phase}
+          onScreen={setScreen}
+          onPhase={() => setPhase(NEXT[phase])}
+          onNextScreen={() => setScreen(SCREENS[(SCREENS.indexOf(screen) + 1) % SCREENS.length]!)}
+        />
+      ) : null}
       <View style={{ flex: 1, paddingBottom: insets.bottom }}>
         <Body screen={__DEV__ ? screen : 'today'} phase={phase} />
       </View>

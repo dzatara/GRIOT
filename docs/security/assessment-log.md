@@ -150,6 +150,20 @@ middle of a recording — recovered exactly the two closed chunks with `crashed=
 **Findings:** F-18 resolved by measurement. F-19 (playback must consume a sequence of chunks)
 stands as a design obligation for EntryDetail.
 
+### T11 in the hand — the visual pass
+
+Render tests prove structure; they cannot see a label printed twice. Walking all six screens on
+the Pixel 7 found three defects that every automated check had passed:
+
+1. **Tags were clipped to "Tas"** on rows with a long title — the chip was being squeezed by a
+   competing flex child. A screen reader would have announced the same clipped string.
+2. **The check-in prompt printed twice** — once in the sheet's meta line, once in the prompt card.
+3. **The sheet title printed twice** — once as the sheet's own caption, once inside the prompt card.
+   Fixed by letting the sheet keep the title as its accessible name but not render it.
+
+The lesson is the same one the Skeleton rule encodes: **presence is not legibility.** A component
+can be in the tree, announced, and still show the user the wrong thing twice.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |

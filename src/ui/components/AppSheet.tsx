@@ -18,6 +18,8 @@ export interface AppSheetProps {
   children: React.ReactNode;
   /** Fraction of the screen height the sheet occupies when open. */
   heightRatio?: number;
+  /** Set false when the sheet's own content already names it; the title stays the a11y name. */
+  showTitle?: boolean;
 }
 
 const DISMISS_DISTANCE = 90;
@@ -31,7 +33,14 @@ const DISMISS_DISTANCE = 90;
  *
  * It is modal to assistive tech, so a screen reader cannot wander into the screen behind.
  */
-export function AppSheet({ visible, onDismiss, title, children, heightRatio = 0.62 }: AppSheetProps) {
+export function AppSheet({
+  visible,
+  onDismiss,
+  title,
+  children,
+  heightRatio = 0.62,
+  showTitle = true,
+}: AppSheetProps) {
   const theme = useTheme();
   const translateY = useRef(new Animated.Value(0)).current;
   const reduceMotion = useRef(false);
@@ -111,9 +120,11 @@ export function AppSheet({ visible, onDismiss, title, children, heightRatio = 0.
             marginBottom: theme.space[4],
           }}
         />
-        <AppText variant="caption" tone="tertiary" uppercase>
-          {title}
-        </AppText>
+        {showTitle ? (
+          <AppText variant="caption" tone="tertiary" uppercase>
+            {title}
+          </AppText>
+        ) : null}
         <View style={{ height: theme.space[3] }} />
         {children}
       </Animated.View>

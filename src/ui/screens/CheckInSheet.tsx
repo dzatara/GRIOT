@@ -52,15 +52,17 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
   const loading = state.status === 'loading' || vm.phase === 'processing';
 
   return (
-    <AppSheet visible={visible} onDismiss={commands.dismiss} title={vm.sheetTitle}>
-      <View style={styles.meta}>
-        <AppText variant="caption" tone="tertiary" uppercase>
-          {vm.sheetTitle}
-        </AppText>
-        <AppText variant="caption" tone="tertiary">
-          {vm.phase === 'recording' ? vm.elapsedLabel : ''}
-        </AppText>
-      </View>
+    <AppSheet visible={visible} onDismiss={commands.dismiss} title={vm.sheetTitle} showTitle={false}>
+      {vm.phase === 'recording' ? (
+        // The sheet already shows its title; repeating it here printed it twice. Only the timer
+        // belongs in this row.
+        <View style={styles.meta}>
+          <View />
+          <AppText variant="caption" tone="tertiary">
+            {vm.elapsedLabel}
+          </AppText>
+        </View>
+      ) : null}
 
       {state.status === 'error' || vm.phase === 'error' ? (
         <View style={styles.stack}>
