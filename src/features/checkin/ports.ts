@@ -1,0 +1,26 @@
+import type { RecorderManifest } from '../../audio/types';
+
+/**
+ * The ports a check-in needs, kept as interfaces so the feature can be tested with a fake recorder and
+ * a fake transcriber, and so the device implementation stays a choice at the edge of the app rather
+ * than a fact woven through the logic.
+ */
+
+export interface RecorderPort {
+  start(): Promise<void>;
+  /** Stops and returns the manifest: the audio that actually exists, not a promise of it. */
+  stop(): Promise<RecorderManifest>;
+  pause(): void;
+  resume(): void;
+  /** 0..1, from the microphone. Zero means the microphone is off, not that the room is quiet. */
+  level(): number;
+}
+
+export interface TranscriberPort {
+  transcribe(audio: RecorderManifest): Promise<{ text: string; engine: string; language?: string }>;
+}
+
+export interface OrganisePort {
+  /** Runs whatever is due now; `offline` tells the sheet to say the work is queued, not lost. */
+  runOnce(): Promise<{ offline: boolean }>;
+}

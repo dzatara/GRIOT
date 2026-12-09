@@ -418,6 +418,35 @@ as an emergent one:
   text/content/transcript/body. A future feature cannot quietly start storing what someone said in the
   table the user can export.
 
+### T19 — the check-in hook, and the order that matters
+
+Acceptance: *hooks return contract view-models only.* Tested as a boundary rather than trusted:
+
+- **Exact key equality** on `CheckInVM` and `CheckInCommands`, plus explicit assertions that `entryId`,
+  `dayId`, `status`, `audioPath` and `transcript` are *absent*. That is what stops a schema field from
+  becoming a prop, and it is cheap to keep true.
+- **The mapper is the single place rows become view-models** (`features/checkin/map.ts`), so
+  `plannedItemId`, the `data` JSON and timestamps cannot travel into a screen by accident.
+- **Low confidence is shown, not smoothed over**: below 0.6 an item is flagged so the user reviews a
+  guess instead of trusting it.
+
+Two ordering decisions worth writing down:
+
+**The entry is written before transcription, not after.** The first version transcribed first and then
+created the entry — a failing recogniser left audio on disk with nothing pointing at it. Audio is the
+one thing that cannot be recreated, so the entry (with `audioPath`) is written first, and a failed
+transcription queues a `transcribe` job so the words get a second attempt while the recording already
+exists.
+
+**Offline does not pretend.** When the organiser cannot run, the sheet gets no items and `canSave`
+stays false, with the `draftLabel` copy explaining that the work is queued. The contract has no
+"pending" flag; adding one in the hook would have been a screen change smuggled in as logic, so it is
+left for the contract and its design doc to decide.
+
+**Honest scope:** the hook is tested against a real SQLite database, but the app still renders fixtures
+— nothing user-facing changed in T19. Wiring `CheckInSheet` to this hook is the next step, and it needs
+the device recorder and transcriber behind the ports.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |
