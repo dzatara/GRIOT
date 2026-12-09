@@ -36,6 +36,31 @@ server is down — when a model is sitting on the device — would be a self-inf
 answers; silence is not retried against a second engine; both engines failing still returns the
 audio with `retainAudio: true`.
 
+## The free routes (verified against vendor docs, Dec 2026)
+
+| Route | Cost | Works on a recorded file? | Notes |
+|---|---|---|---|
+| **Gemini 3.5 Transcribe** (`gemini-3.5-transcribe`) | **Free tier**, no card | Yes — inline base64 under 20 MB | `POST /v1beta/interactions`, `x-goog-api-key`, `Api-Revision: 2026-05-20`; result at `steps[0].content[0].text` or `output_text` |
+| **Siri / iOS `SFSpeechRecognizer`** | Free, on-device | Yes — `SFSpeechURLRecognitionRequest` | Needs a native module and a dev build; `requiresOnDeviceRecognition` keeps it offline |
+| **Android `SpeechRecognizer`** | Free | **No** — microphone only | The file-based parameter is not public API, so Android has no equivalent of the Siri route |
+
+That asymmetry is why the chain differs by platform: on iOS the free slot is the phone's own
+recogniser; on Android the free slot is Gemini, because the platform will not read a file.
+
+**One honest gap:** Google documents the request through SDK examples only. The endpoint, auth
+header, model id, revision header and response paths above are confirmed; the exact inline-audio
+block is not published, so `buildGeminiBody` is marked in code as the single thing to verify with a
+real key. Everything else in that engine (timeout, 429 vs 401 mapping, response parsing for both
+documented shapes) is ours and is tested.
+
+## What the user sees (Settings)
+
+Five options, each stating what it does and why it cannot run if it cannot: Automatic, Your own API,
+Gemini (free tier), Siri (iPhone), On-device model only. `Automatic` prefers the user's endpoint,
+then the platform's free route, then the bundled model. Choosing **On-device model only** is treated
+as a privacy instruction, not a preference: the chain contains exactly one engine, with no network
+fallback behind it.
+
 ## What is left
 
 - **The native model itself.** A quantised whisper-class model compiled in. This needs a development

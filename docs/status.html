@@ -176,10 +176,10 @@
       <td><span class="chip c-done">done</span></td>
     </tr>   <tr><td class="id">T13</td>
       <td class="t">Speech-to-text service
-        <span class="ev">Decided: bundle an on-device model, and use the user's own endpoint first when configured. Built: router (endpoint → device fallback), OpenAI-compatible remote engine, endpoint validation (HTTPS only, no key in logs), no failure path touches audio. 20 tests. <b>Left:</b> the native model itself — needs a dev build.</span></td>
+        <span class="ev">Engine chain: your API → platform (Siri on iOS / Gemini free tier on Android) → bundled model. Settings lists all five options with a reason on each unavailable one. Free route confirmed: <b>gemini-3.5-transcribe</b> is on Google's free tier. 32 tests. <b>Left:</b> the native model, a live key to confirm Gemini's inline body, the endpoint form (T23).</span></td>
       <td class="lane">Logic</td>
       <td><span class="chip c-partial">partial</span></td>
-    </tr>   <tr><td class="id">T14</td><td class="t">Entry state machine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
+    </tr>  <tr><td class="id">T14</td><td class="t">Entry state machine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T15</td><td class="t">AIEngine + basic engine</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T16</td><td class="t">Cloud engine, proxy client, Zod</td><td class="lane">Logic</td><td><span class="chip c-todo">queued</span></td></tr>
     <tr><td class="id">T17</td><td class="t">Serverless proxy, rate limits</td><td class="lane">Proxy</td><td><span class="chip c-todo">queued</span></td></tr>

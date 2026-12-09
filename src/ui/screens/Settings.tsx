@@ -94,6 +94,57 @@ export function SettingsScreen({ vm, state, commands }: SettingsScreenProps) {
         <EmptyState title={vm.emptyTitle} body={vm.emptyBody} />
       ) : (
         <>
+          {vm.providers.length > 0 ? (
+            <View style={styles.section}>
+              <View style={styles.sectionTitle}>
+                <AppText variant="chip" tone="tertiary" uppercase>
+                  {vm.providersLabel}
+                </AppText>
+              </View>
+              <Card padded={false}>
+                {vm.providers.map((option) => (
+                  <Pressable
+                    key={option.id}
+                    onPress={() =>
+                      option.available
+                        ? commands.selectProvider(option.id)
+                        : commands.configureProvider(option.id)
+                    }
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: option.selected, disabled: !option.available }}
+                    accessibilityLabel={
+                      option.available
+                        ? `${option.label}. ${option.detail}`
+                        : `${option.label}. ${option.reason ?? 'Not available'}`
+                    }
+                    style={styles.row}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <AppText variant="body" tone={option.selected ? 'accent' : 'primary'}>
+                        {option.label}
+                      </AppText>
+                      <AppText variant="caption" tone="tertiary">
+                        {option.detail}
+                      </AppText>
+                      {!option.available && option.reason ? (
+                        // The reason belongs under its own row, not squeezed against the right
+                        // edge where it truncates into "Add a free Gemini…".
+                        <AppText variant="caption" tone="secondary">
+                          {option.reason}
+                        </AppText>
+                      ) : null}
+                    </View>
+                    {option.selected ? (
+                      <AppText variant="caption" tone="accent">
+                        ✓
+                      </AppText>
+                    ) : null}
+                  </Pressable>
+                ))}
+              </Card>
+            </View>
+          ) : null}
+
           <Card>
             <View style={styles.focus}>
               <AppText variant="chip" tone="tertiary" uppercase>

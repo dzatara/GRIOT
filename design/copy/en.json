@@ -172,7 +172,10 @@
       "blended": "Mixed"
     },
     "language": "Language",
-    "appearance": "Appearance"
+    "appearance": "Appearance",
+    "engine": {
+      "title": "Transcription engine"
+    }
   },
   "entries": {
     "title": "Entries",

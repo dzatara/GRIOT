@@ -84,3 +84,58 @@ export function assertUsableDeps(deps: Pick<PolicyDeps, 'remote' | 'onDevice'>):
     );
   }
 }
+
+/**
+ * The chain form of the policy: engines are tried in order, and the first usable answer wins.
+ *
+ * `transcribeWithPolicy` handles the two-engine case; this exists because a real install can have
+ * four (own endpoint, platform recogniser, free Gemini tier, bundled model). The rules are the same
+ * ones, applied repeatedly:
+ *
+ * - a definitive answer stops the chain — silence is an answer, not a failure;
+ * - a missing engine is skipped rather than counted as a failure;
+ * - if everything fails, the audio survives and `attempted` names every engine that was asked.
+ */
+export async function transcribeWithChain(
+  request: TranscribeRequest,
+  engines: TranscribeEngine[],
+  deps: Pick<PolicyDeps, 'maxAttempts' | 'sleep' | 'onAttempt'> = {},
+): Promise<PolicyOutcome> {
+  const attempted: string[] = [];
+  let last: PolicyOutcome | null = null;
+
+  for (const engine of engines) {
+    const outcome = await transcribe(request, {
+      engine,
+      maxAttempts: deps.maxAttempts,
+      sleep: deps.sleep,
+    });
+
+    attempted.push(engine.name);
+    deps.onAttempt?.({ engine: engine.name, ok: outcome.ok, code: outcome.ok ? undefined : outcome.code });
+
+    if (outcome.ok) return { ...outcome, attempted };
+
+    // Definitive: asking another engine would either waste a request or invite invented words.
+    if (outcome.code === 'empty' || outcome.code === 'unsupported-language') {
+      return { ...outcome, attempted };
+    }
+
+    // An engine that does not exist here is a skipped row, not a failure to report.
+    if (outcome.code === 'model-unavailable') continue;
+
+    last = { ...outcome, attempted };
+  }
+
+  if (last) return { ...last, attempted };
+
+  return {
+    ok: false,
+    code: 'model-unavailable',
+    message: 'No transcription engine is available',
+    attempts: 0,
+    retainAudio: true,
+    file: request.file,
+    attempted,
+  };
+}

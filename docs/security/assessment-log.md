@@ -222,6 +222,26 @@ of risk for this app. Rules, and where each is enforced:
 is right for the recording and wrong for the user's wallet. Settings must show the last failure
 (F-21).
 
+### T13 — provider catalogue and a second key
+
+Adding Gemini means a second place a secret lives, and a second vendor in the request path.
+
+- The Gemini key travels in the `x-goog-api-key` header, never in a URL, so it cannot land in a
+  proxy log or a screenshot of the endpoint.
+- `401`/`403` is mapped to a non-retryable `provider` failure: a wrong key must not be retried, and
+  it must not silently fall through in a way that hides the misconfiguration — the chain records the
+  attempt, and settings will surface the last failure (F-21).
+- `429` is `rate-limited` and retryable, because the free tier's quota is a "later", not a "no".
+- Which engine ran is recorded per attempt; the key never is.
+- **On-device means on-device.** Choosing "On-device model only" produces a single-engine chain with
+  no network fallback, so the privacy choice cannot be quietly overridden by a fallback.
+- The bundled model is still absent, so that option is honestly marked unavailable rather than
+  appearing to work.
+
+**Note for the reviewer:** the Gemini request body for inline audio is unverified against the live
+API (Google publishes SDK examples only). Confirming it needs one real key, and that is the only
+thing standing between this engine and a transcribed sample.
+
 ## Findings register
 
 | ID | Severity | Finding | Status |

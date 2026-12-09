@@ -2,6 +2,48 @@ import type { SettingsVM } from '../settings';
 
 export const settingsFull: SettingsVM = {
   title: 'Settings',
+  providersLabel: 'Transcription engine',
+  providers: [
+    {
+      id: 'auto',
+      label: 'Automatic',
+      detail: 'Your endpoint if set, then the phone, then the bundled model',
+      selected: true,
+      available: true,
+    },
+    {
+      id: 'own',
+      label: 'Your own API',
+      detail: 'Any OpenAI-compatible endpoint. Your key, your bill.',
+      selected: false,
+      available: false,
+      reason: 'Add a URL, key and model',
+    },
+    {
+      id: 'gemini',
+      label: 'Gemini (free tier)',
+      detail: 'Google AI Studio key. Free, and no card needed.',
+      selected: false,
+      available: false,
+      reason: 'Add a free Gemini key',
+    },
+    {
+      id: 'platform',
+      label: 'Siri (iPhone)',
+      detail: 'The phone’s own recogniser, offline. iPhone only.',
+      selected: false,
+      available: false,
+      reason: 'Not on Android',
+    },
+    {
+      id: 'bundled',
+      label: 'On-device model only',
+      detail: 'Never uses the network. Slower, larger install.',
+      selected: false,
+      available: false,
+      reason: 'Not bundled in this build',
+    },
+  ],
   focusLabel: 'Your focus',
   focusValue: 'Work, family, and the studio',
   changeLabel: 'Change',
