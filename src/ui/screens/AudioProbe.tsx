@@ -40,6 +40,9 @@ export function AudioProbe() {
   const sessionId = 'probe-session';
 
   const start = async () => {
+    // Two recorders at once write two manifests over each other; the probe is one button, so it
+    // must behave like one control.
+    if (recording) return;
     try {
       const store = createFileStore();
       const made = new ChunkedRecorder(
@@ -83,6 +86,8 @@ export function AudioProbe() {
       for (const segment of manifest.segments) {
         log(`  ${segment.file} ${segment.durationMs}ms ${segment.bytes}B`);
       }
+      const raw = await createFileStore().read(sessionId);
+      log(`manifest: ${raw ? `${raw.length} bytes` : 'missing'}`);
       const recovered = await recoverManifest(sessionId, createFileStore());
       log(`recovered: ${recovered.segments.length}, crashed=${recovered.crashed}`);
     } catch (error) {

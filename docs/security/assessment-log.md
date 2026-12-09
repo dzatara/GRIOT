@@ -147,6 +147,27 @@ middle of a recording — recovered exactly the two closed chunks with `crashed=
    into an "already exists" rejection. Also, a rejected `tick()` promise crashed the app rather than
    the recording — the tick is now caught, because losing a rotation must not take the app with it.
 
+**Second run, microphone free — capture closed:**
+
+| Run | Start | Mic state | Level | Result |
+|---|---|---|---|---|
+| 1 | 165 ms | `src:MIC silenced` (a call held it) | 0.00 | chunks + crash recovery valid, audio silent |
+| 2 | 415 ms | not silenced | 0.42 | real capture |
+| 3 | 386 ms | not silenced | 0.41 | 5.8 s segment, 12,256 B, `manifest: 298 bytes`, `recovered: 1, crashed=false` |
+
+Three findings this exposed, all invisible to tests:
+
+1. **Metering was off in the stock preset.** `metering` came back undefined and my normaliser read
+   that as 0.00 — so silence and absence-of-data looked identical. Anything that reports a level
+   must distinguish "quiet" from "no reading".
+2. **Android tells you when another app took the microphone.** `dumpsys audio` marked our sessions
+   `src:MIC silenced`. That is the difference between "the recorder is broken" and "the recorder was
+   pre-empted", and the difference between a 15 kbps near-silent file and real audio.
+3. **Two recorders wrote one manifest.** Starting again while recording created a second instance
+   whose manifest overwrote the first, which is why one run reported `recovered: 0` for a session
+   that had two segments. The probe now refuses a second start; production wiring will hold one
+   instance.
+
 **Findings:** F-18 resolved by measurement. F-19 (playback must consume a sequence of chunks)
 stands as a design obligation for EntryDetail.
 

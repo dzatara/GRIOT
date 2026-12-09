@@ -43,7 +43,13 @@ export function createExpoDriver(): RecorderDriver {
       // Recording needs the session to allow it; playback in silent mode is the user's choice
       // elsewhere, not here.
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-      const created = new AudioModule.AudioRecorder(RecordingPresets.HIGH_QUALITY);
+      // Metering is off in the stock preset. Without it `getStatus().metering` is undefined and
+      // the waveform would sit at zero however loud the room is — which is exactly how a silenced
+      // capture reads too. Turning it on is what makes "silence" distinguishable from "no data".
+      const created = new AudioModule.AudioRecorder({
+        ...RecordingPresets.HIGH_QUALITY,
+        isMeteringEnabled: true,
+      });
       recorder = created;
       await created.prepareToRecordAsync();
     },
