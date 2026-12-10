@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import {
+  downloadSpeechModel,
   probeNative,
   sampleCandidates,
+  speechCapabilities,
   transcribeSample,
   transcribeWithNative,
 } from '../../features/diagnostics/probe';
@@ -187,6 +189,22 @@ export function AudioProbe() {
               log(`sent: ${body.length} b64 -> ${response.status} ${await response.text()}`);
             } catch (error) {
               log(`send error: ${error instanceof Error ? error.message : String(error)}`);
+            }
+          }}
+        />
+        <Button
+          label="Capabilities + download"
+          variant="secondary"
+          onPress={async () => {
+            // The module's own answer, verbatim: "available" and "downloadable" are different states, and
+            // transcribing before the model is local explains an engine that runs and hears nothing.
+            try {
+              log(`caps: ${JSON.stringify(await speechCapabilities())}`);
+              log('download: asking…');
+              log(`download: ${String(await downloadSpeechModel())}`);
+              log(`caps after: ${JSON.stringify(await speechCapabilities())}`);
+            } catch (error) {
+              log(`caps error: ${error instanceof Error ? error.message : String(error)}`);
             }
           }}
         />

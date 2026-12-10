@@ -40,6 +40,7 @@ export interface NativeProbeResult {
 
 type SpeechNative = {
   capabilities?: () => Promise<SpeechCapabilities>;
+  downloadModel?: () => Promise<boolean>;
   requestAuthorization?: () => Promise<string>;
   transcribeFile?: (path: string, language: string, onDevice: boolean) => Promise<{ text: string }>;
 };
@@ -93,6 +94,24 @@ export async function probeNative(): Promise<NativeProbeResult> {
       ...(reason ? [`reason ${reason}`] : []),
     ].join(' · '),
   };
+}
+
+/** The module's raw capability answer, so the probe shows what it actually said. */
+export async function speechCapabilities(): Promise<SpeechCapabilities | { error: string }> {
+  const speech = loadSpeech();
+  if (!speech?.capabilities) return { error: 'module absent' };
+  try {
+    return await speech.capabilities();
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** Downloads the on-device model. Separate from transcribing: it is a one-time network fetch. */
+export async function downloadSpeechModel(): Promise<boolean> {
+  const speech = loadSpeech();
+  if (!speech?.downloadModel) throw new Error('downloadModel not exposed by the module');
+  return speech.downloadModel();
 }
 
 /**

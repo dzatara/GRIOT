@@ -43,13 +43,25 @@ import java.util.Locale
 class GriotSpeechModule : Module() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+  /**
+   * Recogniser options.
+   *
+   * `preferredMode` is not optional in practice: every example in Google's own documentation sets it, and
+   * leaving it unset produced an engine that started, streamed the file and then reported
+   * ERROR_TYPE_INSUFFICIENT_PERMISSION (no permission) or ERROR_TYPE_NO_SPEECH_DETECTED (permission, model
+   * downloaded, clean speech). MODE_BASIC is the on-device transcription mode that works from API 26;
+   * MODE_ADVANCED falls back to basic where it is unsupported.
+   */
   private fun options(languageTag: String?): SpeechRecognizerOptions {
     val resolved =
       if (languageTag.isNullOrBlank()) Locale.getDefault() else Locale.forLanguageTag(languageTag)
     // Property assignment, not setLocale(...): Kotlin merges the Java getter/setter pair into a property
     // and hides the individual accessors. `resolved` is a distinct name because `locale` would read as the
     // receiver's own property on the right-hand side.
-    return speechRecognizerOptions { locale = resolved }
+    return speechRecognizerOptions {
+      locale = resolved
+      preferredMode = SpeechRecognizerOptions.Mode.MODE_BASIC
+    }
   }
 
   private fun recogniser(languageTag: String? = null) = SpeechRecognition.getClient(options(languageTag))
