@@ -70,12 +70,14 @@
 
 <div class="bar">
   <i class="b-done" style="width:83.3%"></i>
+  <i class="b-partial" style="width:3.3%"></i>
   <i class="b-blocked" style="width:10.0%"></i>
 </div>
 <div class="legend">
   <span><b>25</b> done</span>
+  <span><b>1</b> partial</span>
   <span><b>3</b> blocked or parked</span>
-  <span><b>2</b> queued</span>
+  <span><b>1</b> queued</span>
 </div>
 
 <table>
@@ -310,9 +312,10 @@
     <tr>
       <td class="id">T28</td>
       <td class="t">Performance and accessibility pass
+        <span class="ev"><b>Accessibility, enforced:</b> a test reads every <code>&lt;Pressable&gt;</code>/<code>&lt;TextInput&gt;</code>/<code>&lt;TouchableOpacity&gt;</code> tag with a brace-aware scanner and fails if one is unnamed, no text opts out of the system font size, and <code>size.touchTarget</code> is at least 44. No defects found in the shipped screens. <b>Performance, measured:</b> the entries screen mounts every card (400 entries → 400 cards); timed at 71 ms for 40 and 106 ms for 400 in the test renderer, so it is near-linear and acceptable at MVP scale. <b>Open:</b> the list is a ScrollView, not virtualised - a deliberate follow-up, with a test asserting the current card count so the change is visible.</span>
       </td>
       <td class="lane">Both</td>
-      <td><span class="chip c-todo">todo</span></td>
+      <td><span class="chip c-partial">partial</span></td>
     </tr>
     <tr>
       <td class="id">T29</td>
