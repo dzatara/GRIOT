@@ -276,7 +276,7 @@
     <tr>
       <td class="id">T27</td>
       <td class="t">Ambient sheet wiring · one widget
-        <span class="ev"><code>src/app/runtime.ts</code> is the seam: database, migrations, recorder, transcriber and the assembled repositories, built once per process. The check-in sheet now runs on <code>useCheckIn</code> against real repositories instead of a fixture with no-op commands. A dead database is covered by 2 tests: the sheet still draws and states the reason.<br><b>Still open:</b> (1) the recorder's <code>pause</code>/<code>resume</code>/<code>level</code> are not exposed by <code>ChunkedRecorder</code>, so pausing keeps recording and the waveform reads zero — named, not faked; (2) the home-screen widget needs a native build.</span></td>
+        <span class="ev"><code>src/app/runtime.ts</code> is the seam: database, migrations, recorder, transcriber and the assembled repositories, built once per process. The check-in sheet runs on <code>useCheckIn</code> against real repositories instead of a fixture with no-op commands, and a dead database is covered by 2 tests (sheet draws, reason stated). Recorder pause is now real: driver told to stop, chunk clock anchored at resume, no rotation while paused, meter reports 0 because the mic is not being read — 4 tests.<br><b>Still open:</b> the home-screen widget needs a native build.</span></td>
       <td class="lane">Wiring</td>
       <td><span class="chip c-partial">partial</span></td>
     </tr>

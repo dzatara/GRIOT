@@ -40,6 +40,10 @@ export class ChunkedRecorder {
   private segmentStartedAt = 0;
   private index = 0;
   private recording = false;
+  /** Paused is a real state: the mic keeps writing unless the driver is told to stop, and a paused
+   *  recording must not rotate (that would file a zero-length segment every chunkMs). */
+  private paused = false;
+  private pausedAt = 0;
   /** Overhead of our own start path, in ms. Device latency is measured separately (T12 gate). */
   private lastStartLatencyMs = 0;
 
@@ -117,9 +121,30 @@ export class ChunkedRecorder {
     return this.manifest;
   }
 
+  /**
+   * Pauses capture. The driver stops writing, and the chunk clock is anchored at the resume, so the
+   * paused span is not counted as audio that exists.
+   */
+  async pause(): Promise<void> {
+    if (!this.recording) throw new RecorderError('not-recording');
+    if (this.paused) return;
+    await this.driver.pause();
+    this.paused = true;
+    this.pausedAt = this.clock.now();
+  }
+
+  async resume(): Promise<void> {
+    if (!this.recording) throw new RecorderError('not-recording');
+    if (!this.paused) return;
+    await this.driver.resume();
+    this.paused = false;
+    // Carry the pause forward rather than letting the next tick see an hour of elapsed chunk time.
+    this.segmentStartedAt += this.clock.now() - this.pausedAt;
+  }
+
   /** Called by the host every ~200ms. Rotates when the current chunk has run its course. */
   async tick(): Promise<void> {
-    if (!this.recording) return;
+    if (!this.recording || this.paused) return;
     const elapsed = this.clock.now() - this.segmentStartedAt;
     if (elapsed >= this.chunkMs) await this.rotate();
   }
@@ -127,9 +152,12 @@ export class ChunkedRecorder {
   status(): RecorderStatus {
     return {
       isRecording: this.recording,
+      paused: this.paused,
       segmentElapsedMs: this.recording ? this.clock.now() - this.segmentStartedAt : 0,
       segmentIndex: this.index,
-      level: this.recording ? this.driver.level() : 0,
+      // While paused the meter reads zero because the microphone is not being read - which is the
+      // same thing the UI means by zero, so this is accurate rather than a placeholder.
+      level: this.recording && !this.paused ? this.driver.level() : 0,
     };
   }
 

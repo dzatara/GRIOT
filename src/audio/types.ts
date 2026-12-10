@@ -41,6 +41,8 @@ export interface RecorderManifest {
 }
 
 export interface RecorderStatus {
+  /** True while recording is paused: no audio is being written. */
+  paused: boolean;
   isRecording: boolean;
   /** Elapsed inside the current segment, which is what the timer displays. */
   segmentElapsedMs: number;

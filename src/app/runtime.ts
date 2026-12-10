@@ -22,14 +22,12 @@ import { assemble, type AssembledDeps } from './assemble';
  * Below it everything is a contract; above it everything is UI. Screens ask this graph for data instead
  * of being handed fixtures.
  *
- * Two parts of the recorder contract are not yet satisfiable by `ChunkedRecorder`, and they are named
- * rather than faked:
+ * The recorder contract is complete: `ChunkedRecorder` now exposes pause/resume (with the chunk clock
+ * anchored at resume, so a paused span is not counted as audio) and reports the live meter through
+ * `status().level`.
  *
- * - `pause` / `resume` — chunk rotation has no paused state; the adapter ignores them, so pausing a
- *   check-in mid-recording currently keeps recording. That is a real defect, tracked, not hidden.
- * - `level` — metering lives on the driver inside the recorder and is not re-exported, so the waveform
- *   reads zero. Zero also means "microphone off" to the UI, which is why this must be fixed rather than
- *   left as a plausible-looking 0.
+ * The one thing genuinely unknown here is connectivity: nothing measures it yet, so `isOnline` answers
+ * true rather than silently parking the queue.
  */
 
 function createAudioReader(): AudioReader {
@@ -95,9 +93,15 @@ export function bootRuntime(options: RuntimeOptions = {}): Runtime {
   const recorderPort: RecorderPort = {
     start: () => recorder.start(),
     stop: () => recorder.stop(),
-    pause: () => {},
-    resume: () => {},
-    level: () => 0,
+    // The port is synchronous because the UI calls these from a press handler; the driver's promise is
+    // deliberately not awaited there, and a rejected pause cannot lose audio - it leaves capture running.
+    pause: () => {
+      void recorder.pause();
+    },
+    resume: () => {
+      void recorder.resume();
+    },
+    level: () => recorder.status().level,
   };
 
   const transcriberPort: TranscriberPort = {
