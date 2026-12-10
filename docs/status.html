@@ -88,207 +88,237 @@
     <tr>
       <td class="id">T00</td>
       <td class="t">UI model bake-off
-        <span class="ev">16 runs across 8 Nous candidates. Sonnet 5.5 chosen, DeepSeek fallback. Render arm unrun; 3 candidates unmeasured (quota, timeout).</span></td>
+        <span class="ev">16 runs across 8 Nous candidates. Sonnet 5.5 chosen, DeepSeek fallback. Render arm unrun; 3 candidates unmeasured (quota, timeout).</span>
+      </td>
       <td class="lane">Interface</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T01</td>
       <td class="t">Scaffold, lint, CI, import boundaries
-        <span class="ev">Expo 58 · RN 0.88 · TS 6. Boundary rule proven by a deliberate failing import. CI runs drift, typecheck, lint, tests.</span></td>
+        <span class="ev">Expo 58 · RN 0.88 · TS 6. Boundary rule proven by a deliberate failing import. CI runs drift, typecheck, lint, tests.</span>
+      </td>
       <td class="lane">Both</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T02</td>
       <td class="t">Token pipeline
-        <span class="ev">tokens.json v0.2.0 → typed module, 6 assertions, CI drift check. Gallery comparison still owed.</span></td>
+        <span class="ev">tokens.json v0.2.0 → typed module, 6 assertions, CI drift check. Gallery comparison still owed.</span>
+      </td>
       <td class="lane">Interface</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T03</td>
       <td class="t">i18n EN + FR
-        <span class="ev">108 keys per locale, parity enforced by tests, loud-failing <code>t()</code>. The last gap — no way to see the other language — is closed by a real <code>I18nProvider</code>: screens call <code>useT()</code> and get whatever locale the provider holds, with an EN/FR switch in the dev bar. 3 tests prove default English, provider-driven French, and translating into an explicit locale.</span></td>
+        <span class="ev">108 keys per locale, parity enforced by tests, loud-failing <code>t()</code>. The last gap — no way to see the other language — is closed by a real <code>I18nProvider</code>: screens call <code>useT()</code> and get whatever locale the provider holds, with an EN/FR switch in the dev bar. 3 tests prove default English, provider-driven French, and translating into an explicit locale.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T04</td>
       <td class="t">Spike: record latency, speech, DB encryption
-        <span class="ev">Needs a dev build (no Expo Go for SQLCipher) and an iPhone. Android hardware now available.</span></td>
+        <span class="ev">Needs a dev build (no Expo Go for SQLCipher) and an iPhone. Android hardware now available.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-blocked">blocked</span></td>
     </tr>
     <tr>
       <td class="id">T05</td>
       <td class="t">Spike: notification tap → translucent sheet
-        <span class="ev">Needs a dev build for notification content; blocked behind T04 toolchain.</span></td>
+        <span class="ev">Needs a dev build for notification content; blocked behind T04 toolchain.</span>
+      </td>
       <td class="lane">Both</td>
       <td><span class="chip c-blocked">blocked</span></td>
     </tr>
     <tr>
       <td class="id">T06</td>
       <td class="t">Database init, migrations
-        <span class="ev">Schema v2 (core + entry_media), guarded runner, driver adapter. 10 migration tests against real SQLite. Encryption deferred to T04 — see D6.</span></td>
+        <span class="ev">Schema v2 (core + entry_media), guarded runner, driver adapter. 10 migration tests against real SQLite. Encryption deferred to T04 — see D6.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T07</td>
       <td class="t">Repositories (days, entries, items, tags, settings)
-        <span class="ev">Five repos over the migration runner. 27 tests, 96.6% statements / 98.1% lines on the layer; CI gate at 90%.</span></td>
+        <span class="ev">Five repos over the migration runner. 27 tests, 96.6% statements / 98.1% lines on the layer; CI gate at 90%.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T08</td>
       <td class="t">Full-text search, EN + FR, accent-insensitive
-        <span class="ev">FTS5 with external content over <code>search_docs</code>; user input is quoted into phrases so it can never become MATCH syntax. Accents fold both ways — <code>reunion</code> finds <code>réunion</code> and the accented form finds the unaccented text — proven in <code>search.test.ts</code>. Search over 10,000 documents measured at <b>0.5 ms</b>.</span></td>
+        <span class="ev">FTS5 with external content over <code>search_docs</code>; user input is quoted into phrases so it can never become MATCH syntax. Accents fold both ways — <code>reunion</code> finds <code>réunion</code> and the accented form finds the unaccented text — proven in <code>search.test.ts</code>. Search over 10,000 documents measured at <b>0.5 ms</b>.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T09</td>
       <td class="t">Theme provider and primitives
-        <span class="ev">System-aware provider; Screen, AppText, Button, Card, Divider, Chip. Gallery renders both schemes on device. Contrast floor enforced by test (found textTertiary at 2.8:1).</span></td>
+        <span class="ev">System-aware provider; Screen, AppText, Button, Card, Divider, Chip. Gallery renders both schemes on device. Contrast floor enforced by test (found textTertiary at 2.8:1).</span>
+      </td>
       <td class="lane">Interface</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T10</td>
       <td class="t">Components with all states <span class="aid"></span>
-        <span class="ev">19 components incl. sheet, waveform, timeline, calendar. 132 tests; contrast and token-purity gates. Four a11y defects found and fixed by the new render tests.</span></td>
+        <span class="ev">19 components incl. sheet, waveform, timeline, calendar. 132 tests; contrast and token-purity gates. Four a11y defects found and fixed by the new render tests.</span>
+      </td>
       <td class="lane">Interface</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T11</td>
       <td class="t">Screens against fixtures
-        <span class="ev">Seven screens — Today, Check-in sheet, Review, Archive, Entry detail, Settings, Onboarding — all seven now eyeballed on the Pixel 7 in ready, loading and empty. 20 screen tests. Device pass fixed three real defects: chips squeezed to "Tas", the prompt printed twice, and the sheet title printed twice.</span></td>
+        <span class="ev">Seven screens — Today, Check-in sheet, Review, Archive, Entry detail, Settings, Onboarding — all seven now eyeballed on the Pixel 7 in ready, loading and empty. 20 screen tests. Device pass fixed three real defects: chips squeezed to "Tas", the prompt printed twice, and the sheet title printed twice.</span>
+      </td>
       <td class="lane">Interface</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T12</td>
       <td class="t">Audio recorder service
-        <span class="ev">Closed with measured evidence. Start <b>121–393 ms</b> (gate 500 ms) across five runs. Rotation: two <b>30.4 s</b> chunks while foregrounded. Codec now <b>16 kHz mono AAC 64 kbps</b> — was silently AMR-NB 8 kHz. Audio content proven by decoding a segment off-device: peak <b>0.106 FS</b>, RMS <b>−33 dBFS</b>, 34% active windows. Manifest now stores a resolvable relative path and segments are adopted out of cache. Known limit: rotation is driven by a JS ticker, so a sleeping screen lets one chunk grow (122 s observed).</span></td>
+        <span class="ev">Closed with measured evidence. Start <b>121–393 ms</b> (gate 500 ms) across five runs. Rotation: two <b>30.4 s</b> chunks while foregrounded. Codec now <b>16 kHz mono AAC 64 kbps</b> — was silently AMR-NB 8 kHz. Audio content proven by decoding a segment off-device: peak <b>0.106 FS</b>, RMS <b>−33 dBFS</b>, 34% active windows. Manifest now stores a resolvable relative path and segments are adopted out of cache. Known limit: rotation is driven by a JS ticker, so a sleeping screen lets one chunk grow (122 s observed).</span>
+      </td>
       <td class="lane">Media</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T13</td>
       <td class="t">Speech-to-text service
-        <span class="ev"><b>Verified on the Pixel 7 (build 3a2bf517):</b> <code>text: I am speaking a full sentence, so the recognizer has something to work with.</code> captured from the device, from a file the app can read. Passes: 44.1 kHz WAV, 44.1 kHz AAC m4a, and 16 kHz WAV at 6.3-15 s. Fails with <code>NO_SPEECH_DETECTED</code>: a 31 s file, a 6.3 s file with 2.8 s of trailing silence, and one legacy 8.4 s fixture. iOS half still needs Xcode + an Apple developer account.</span></td>
+        <span class="ev"><b>Verified on the Pixel 7 (build 3a2bf517):</b> <code>text: I am speaking a full sentence, so the recognizer has something to work with.</code> captured from the device, from a file the app can read. Passes: 44.1 kHz WAV, 44.1 kHz AAC m4a, and 16 kHz WAV at 6.3-15 s. Fails with <code>NO_SPEECH_DETECTED</code>: a 31 s file, a 6.3 s file with 2.8 s of trailing silence, and one legacy 8.4 s fixture. iOS half still needs Xcode + an Apple developer account.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T14</td>
       <td class="t">Entry state machine
-        <span class="ev">Pure reducer over recorded → transcribed → organised → reviewed, plus failed and purged. Property tests walk 200 random histories per invariant: audio and transcript are never lost except by an explicit purge, an engine never overwrites typed text, and a purge is terminal. 12 tests.</span></td>
+        <span class="ev">Pure reducer over recorded → transcribed → organised → reviewed, plus failed and purged. Property tests walk 200 random histories per invariant: audio and transcript are never lost except by an explicit purge, an engine never overwrites typed text, and a purge is terminal. 12 tests.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T15</td>
       <td class="t">AIEngine interface and basic engine
-        <span class="ev">Zod-validated organiser boundary, rule-based engine (times, durations, amounts, kinds, EN+FR, spoken numbers), transcript-as-note fallback. Measured: <b>100%</b> development, <b>100%</b> held out, <b>83.3%</b> on messy speech. Self-corrections ("3, no 4") unsupported.</span></td>
+        <span class="ev">Zod-validated organiser boundary, rule-based engine (times, durations, amounts, kinds, EN+FR, spoken numbers), transcript-as-note fallback. Measured: <b>100%</b> development, <b>100%</b> held out, <b>83.3%</b> on messy speech. Self-corrections ("3, no 4") unsupported.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T16</td>
       <td class="t">Cloud engine, proxy client, Zod validation
-        <span class="ev">One remote organiser for both transports (our proxy, the user's own OpenAI-compatible endpoint) with a hard rule: <b>invalid JSON falls back to a note and queues a retry</b>. 17 tests cover prose, wrong shape, an HTML 502, a timeout, a network failure and a throwing queue. The chain prefers a non-degraded answer and always ends at the rules. <b>Never called a real provider</b> — no working key on hand; every remote test uses a fake fetch.</span></td>
+        <span class="ev">One remote organiser for both transports (our proxy, the user's own OpenAI-compatible endpoint) with a hard rule: <b>invalid JSON falls back to a note and queues a retry</b>. 17 tests cover prose, wrong shape, an HTML 502, a timeout, a network failure and a throwing queue. The chain prefers a non-degraded answer and always ends at the rules. <b>Never called a real provider</b> — no working key on hand; every remote test uses a fake fetch.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T17</td>
       <td class="t">Serverless proxy with rate limits
-        <span class="ev"><b>PARKED</b> — returns when the MVP ships and a free tier gets funded. Nothing waits on it: own-key and rules paths both work without a proxy. Host decided (Cloudflare Workers + Durable Object; Supabase rejected — idle pause, Docker-only local dev, monthly quota). See <code>docs/backlog.md</code> for the trigger conditions and the two steps only the owner can do.</span></td>
+        <span class="ev"><b>PARKED</b> — returns when the MVP ships and a free tier gets funded. Nothing waits on it: own-key and rules paths both work without a proxy. Host decided (Cloudflare Workers + Durable Object; Supabase rejected — idle pause, Docker-only local dev, monthly quota). See <code>docs/backlog.md</code> for the trigger conditions and the two steps only the owner can do.</span>
+      </td>
       <td class="lane">Proxy</td>
       <td><span class="chip c-blocked">parked</span></td>
     </tr>
     <tr>
       <td class="id">T18</td>
       <td class="t">Job queue, retry, caps, ai_log
-        <span class="ev">Acceptance was <b>offline entry organises after reconnect</b>, proven against real SQLite. While offline the queue is not touched at all — no attempt consumed, no backoff started — so recording on a plane does not leave a permanently failed entry. Failure rule as specified: 3 attempts, backoff 1/5/30 min, then the transcript survives as one note. One open job per entry enforced by a partial unique index. <code>ai_log</code> has no column that could hold a transcript (asserted). Daily cloud cap checked before the request goes out. 8 tests.</span></td>
+        <span class="ev">Acceptance was <b>offline entry organises after reconnect</b>, proven against real SQLite. While offline the queue is not touched at all — no attempt consumed, no backoff started — so recording on a plane does not leave a permanently failed entry. Failure rule as specified: 3 attempts, backoff 1/5/30 min, then the transcript survives as one note. One open job per entry enforced by a partial unique index. <code>ai_log</code> has no column that could hold a transcript (asserted). Daily cloud cap checked before the request goes out. 8 tests.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T19</td>
       <td class="t">Check-in feature hooks (morning, evening)
-        <span class="ev">Acceptance was <b>hooks return contract view-models only</b> — asserted as an exact key list, with <code>entryId</code>/<code>status</code>/<code>audioPath</code> absent. Flow: record → stop → entry written <b>with its audio before transcription</b> → transcript → organise → review. A failed transcript keeps the entry and queues a <code>transcribe</code> job. 6 tests. <b>CheckInSheet still renders fixtures.</b></span></td>
+        <span class="ev">Acceptance was <b>hooks return contract view-models only</b> — asserted as an exact key list, with <code>entryId</code>/<code>status</code>/<code>audioPath</code> absent. Flow: record → stop → entry written <b>with its audio before transcription</b> → transcript → organise → review. A failed transcript keeps the entry and queues a <code>transcribe</code> job. 6 tests. <b>CheckInSheet still renders fixtures.</b></span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T20</td>
       <td class="t">Today and timeline hooks
-        <span class="ev">Acceptance was <b>plan vs log links by <code>planned_item_id</code></b> — written to the row, and asserted. The rule is conservative on purpose: same kind + shared significant word + a time within 20 minutes (or one side untimed with exactly one candidate). Times that disagree, a kind mismatch, or a second claim on the same plan all refuse to link, because a wrong link silently rewrites history. 10 tests, including the refusals. <b>Today screen still renders fixtures.</b></span></td>
+        <span class="ev">Acceptance was <b>plan vs log links by <code>planned_item_id</code></b> — written to the row, and asserted. The rule is conservative on purpose: same kind + shared significant word + a time within 20 minutes (or one side untimed with exactly one candidate). Times that disagree, a kind mismatch, or a second claim on the same plan all refuse to link, because a wrong link silently rewrites history. 10 tests, including the refusals. <b>Today screen still renders fixtures.</b></span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T21</td>
       <td class="t">Archive merged into Entries · search and paging hooks
-        <span class="ev">Archive is gone: one screen, two layouts (masonry, month grid), one search bar, plus filter and export. Keyset paging on <code>(created_at, id)</code> behind a partial index — measured <b>0.1 ms</b> first page, <b>0.4 ms</b> last, <b>101 pages over 10,000 rows</b>, no duplicates; full-text search <b>0.5 ms</b> over 10k docs. The plan is asserted to use the index and not sort. 8 tests. <b>Entries still renders fixtures.</b></span></td>
+        <span class="ev">Archive is gone: one screen, two layouts (masonry, month grid), one search bar, plus filter and export. Keyset paging on <code>(created_at, id)</code> behind a partial index — measured <b>0.1 ms</b> first page, <b>0.4 ms</b> last, <b>101 pages over 10,000 rows</b>, no duplicates; full-text search <b>0.5 ms</b> over 10k docs. The plan is asserted to use the index and not sort. 8 tests. <b>Entries still renders fixtures.</b></span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T22</td>
       <td class="t">Export, backup, restore
-        <span class="ev">Markdown, JSON and print-ready HTML (PDF through <code>expo-print</code>) all built from the same dump, so exports cannot drift from what is stored. Backup is a self-describing file: <code>app</code>, <code>format</code>, <code>exportedAt</code>, counts and a checksum that is <b>honestly an integrity check, not a signature</b>. Restore replaces (never merges) inside one transaction, and a round-trip test compares every row — including <code>planned_item_id</code>, whose loss would be invisible in a count. 11 tests. <b>PDF not exercised on a device.</b></span></td>
+        <span class="ev">Markdown, JSON and print-ready HTML (PDF through <code>expo-print</code>) all built from the same dump, so exports cannot drift from what is stored. Backup is a self-describing file: <code>app</code>, <code>format</code>, <code>exportedAt</code>, counts and a checksum that is <b>honestly an integrity check, not a signature</b>. Restore replaces (never merges) inside one transaction, and a round-trip test compares every row — including <code>planned_item_id</code>, whose loss would be invisible in a count. 11 tests. <b>PDF not exercised on a device.</b></span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T23</td>
       <td class="t">Settings · AI levels · activity log · delete everything
-        <span class="ev">Acceptance: <b>excluded kind never reaches the proxy</b> — enforced before the request, in the worker, using the local engine's own classification: the test asserts the cloud engine is <b>never called</b> and <code>ai_log</code> stays empty, not that the answer was discarded afterwards. Private entries and the Basic level deny the same way, with the most specific reason reported. Delete everything empties every table in one transaction (the restore path) and asks for the files, because a wipe that leaves recordings in cache is not a wipe. Activity rows carry provider, time and size — the log still has no column for a transcript. 5 tests. Dev screen switcher now sits behind <code>__DEV__</code>.</span></td>
+        <span class="ev">Acceptance: <b>excluded kind never reaches the proxy</b> — enforced before the request, in the worker, using the local engine's own classification: the test asserts the cloud engine is <b>never called</b> and <code>ai_log</code> stays empty, not that the answer was discarded afterwards. Private entries and the Basic level deny the same way, with the most specific reason reported. Delete everything empties every table in one transaction (the restore path) and asks for the files, because a wipe that leaves recordings in cache is not a wipe. Activity rows carry provider, time and size — the log still has no column for a transcript. 5 tests. Dev screen switcher now sits behind <code>__DEV__</code>.</span>
+      </td>
       <td class="lane">Both</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T24</td>
-      <td class="t">Onboarding flow</td>
+      <td class="t">Onboarding flow
+      </td>
       <td class="lane">Both</td>
       <td><span class="chip c-todo">todo</span></td>
     </tr>
     <tr>
       <td class="id">T25</td>
       <td class="t">Notification scheduling · deep links
-        <span class="ev">Schedule: two a day, seven days ahead, quiet hours respected (including a window that wraps midnight), today's passed reminder skipped. Stable ids per date+kind mean re-planning replaces rather than duplicates. Deep links are parsed against a closed set — <code>griot://checkin?type=morning|evening</code> — and anything else opens nothing. 10 tests. <b>Tap-to-sheet still needs a device</b> (T05).</span></td>
+        <span class="ev">Schedule: two a day, seven days ahead, quiet hours respected (including a window that wraps midnight), today's passed reminder skipped. Stable ids per date+kind mean re-planning replaces rather than duplicates. Deep links are parsed against a closed set — <code>griot://checkin?type=morning|evening</code> — and anything else opens nothing. 10 tests. <b>Tap-to-sheet still needs a device</b> (T05).</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T26</td>
       <td class="t">Persona scoring · Your focus
-        <span class="ev">A focus is a present-tense claim, so the rule is shy: 14-day window, linear recency weight, notes/dreams/thoughts excluded, and below 5 weighted items it says nothing. A close race (within 20%) is reported as <b>split</b> rather than picking a winner, because a journal that announces "You are a builder" after two entries is a horoscope. 8 tests, most of them about when it must stay quiet.</span></td>
+        <span class="ev">A focus is a present-tense claim, so the rule is shy: 14-day window, linear recency weight, notes/dreams/thoughts excluded, and below 5 weighted items it says nothing. A close race (within 20%) is reported as <b>split</b> rather than picking a winner, because a journal that announces "You are a builder" after two entries is a horoscope. 8 tests, most of them about when it must stay quiet.</span>
+      </td>
       <td class="lane">Logic</td>
       <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T27</td>
       <td class="t">Ambient sheet wiring · one widget
-        <span class="ev"><code>src/app/runtime.ts</code> is the seam: database, migrations, recorder, transcriber and the assembled repositories, built once per process; the check-in sheet runs on real repositories, and a dead database is covered by 2 tests (sheet draws, reason stated). Recorder pause is real: driver told to stop, chunk clock anchored at resume, no rotation while paused, meter 0 because the mic is not being read (4 tests).<br><b>Open:</b> on the Pixel the bridge loads and runs, but transcription returns <code>ERROR_TYPE_NO_SPEECH_DETECTED</code> for both WAV and AAC speech; the live-mic path is untested.</span></td>
+        <span class="ev"><code>src/app/runtime.ts</code> is the seam: database, migrations, recorder, transcriber and the assembled repositories, built once per process; the check-in sheet runs on real repositories, and a dead database is covered by 2 tests (sheet draws, reason stated). Recorder pause is real: driver told to stop, chunk clock anchored at resume, no rotation while paused, meter 0 because the mic is not being read (4 tests).<br><b>Now:</b> every recorder segment is transcribed, not only the last, and a partial result says how many parts were missed (<code>checkin.transcriptPartial</code>).<br><b>Open:</b> on the Pixel the recorder itself does not start - <code>StagefrightRecorder: stop while neither recording nor paused</code> - so the check-in cannot be proven end to end until that is fixed. on the Pixel the bridge loads and runs, but transcription returns <code>ERROR_TYPE_NO_SPEECH_DETECTED</code> for both WAV and AAC speech; the live-mic path is untested.</span>
+      </td>
       <td class="lane">Wiring</td>
       <td><span class="chip c-partial">partial</span></td>
     </tr>
     <tr>
       <td class="id">T28</td>
-      <td class="t">Performance and accessibility pass</td>
+      <td class="t">Performance and accessibility pass
+      </td>
       <td class="lane">Both</td>
       <td><span class="chip c-todo">todo</span></td>
     </tr>
     <tr>
       <td class="id">T29</td>
-      <td class="t">Beta build, crash reporting, release</td>
+      <td class="t">Beta build, crash reporting, release
+      </td>
       <td class="lane">Both</td>
       <td><span class="chip c-todo">todo</span></td>
     </tr>
