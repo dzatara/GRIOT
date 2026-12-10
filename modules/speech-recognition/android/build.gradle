@@ -14,8 +14,9 @@ useExpoPublishing()
 android {
   namespace "expo.modules.griotspeech"
   defaultConfig {
-    // ML Kit GenAI speech recognition (Basic mode) requires API 31+.
-    minSdkVersion 31
+    // Match the ML Kit AAR's own minSdk (26), read from its manifest. Declaring a higher minSdk here
+    // than the app uses fails the manifest merger, which is what killed the first EAS build.
+    minSdkVersion 26
     versionCode 1
     versionName "0.1.0"
   }
