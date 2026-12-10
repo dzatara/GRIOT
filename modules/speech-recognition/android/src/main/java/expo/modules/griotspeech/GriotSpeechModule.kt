@@ -7,39 +7,46 @@ import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.audio.AudioSource
 import com.google.mlkit.genai.speechrecognition.SpeechRecognition
-import com.google.mlkit.genai.speechrecognition.SpeechRecognizerRequest
+import com.google.mlkit.genai.speechrecognition.SpeechRecognizerOptions
 import com.google.mlkit.genai.speechrecognition.SpeechRecognizerResponse
+import com.google.mlkit.genai.speechrecognition.speechRecognizerRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.Locale
 
 /**
  * The Android half of the platform transcription bridge.
  *
- * Uses ML Kit **GenAI Speech Recognition** (`com.google.mlkit:genai-speech-recognition:1.0.0-beta1`).
- * `AudioSource.fromFile` decodes the recorded chunk on the device, so the `.m4a` files the recorder
- * writes go in unchanged. The model is downloaded on first use rather than shipped in the APK.
+ * Every call here was written from the AAR's bytecode rather than from sample code, after three EAS
+ * builds failed. The descriptors that mattered:
  *
- * Corrected against the AAR itself rather than against sample code: the class list in
- * `genai-speech-recognition-1.0.0-beta1.aar` puts `AudioSource` in `genai.common.audio` (not in
- * `genai.speechrecognition`, which is where this file originally imported it from - a compile error that
- * failed the first EAS build). `SpeechRecognizerRequest.Builder` exposes `setAudioSource` / `build`.
+ * - `SpeechRecognition.getClient(SpeechRecognizerOptions)` - it takes options, **not** a Context.
+ * - `SpeechRecognizerOptions.Builder().setLocale(Locale)` - so the language tag *is* honoured, which is
+ *   what the JS layer always assumed. (An earlier version of this file claimed the beta had no language
+ *   at all; that was wrong.)
+ * - `SpeechRecognizer.checkStatus()` is a **suspend** function; its `status` is an `Int` compared against
+ *   `FeatureStatus.AVAILABLE` / `DOWNLOADABLE`.
+ * - `SpeechRecognizer.download()` is a function returning a `Flow` of `DownloadStatus`.
+ * - `SpeechRecognizerRequest` is assembled with the `speechRecognizerRequest { audioSource = ... }` DSL.
+ * - `AudioSource` lives in `genai.common.audio`; importing it from `genai.speechrecognition` was the first
+ *   compile error, and the module's `build.gradle` had to declare `compileSdk` before Gradle would
+ *   configure it at all.
  *
- * **Language is not settable on this API.** `RecognitionOptions.Builder` offers only
- * `setEnableWordTiming`; there is no language code, so the beta recognises what it recognises. The JS
- * layer still passes a BCP-47 tag and this module deliberately ignores it, returning `languageKnown=false`
- * so the app does not claim a language it never selected.
- *
- * Still never compiled on the machine this was written on - the dev build is the check.
+ * The audio source holds an open file descriptor, so it is closed in `finally`.
  */
 class GriotSpeechModule : Module() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-  private fun recogniser() = SpeechRecognition.getClient(
-    appContext.reactContext ?: throw IllegalStateException("no React context")
-  )
+  private fun options(languageTag: String?): SpeechRecognizerOptions {
+    val locale =
+      if (languageTag.isNullOrBlank()) Locale.getDefault() else Locale.forLanguageTag(languageTag)
+    return SpeechRecognizerOptions.Builder().setLocale(locale).build()
+  }
+
+  private fun recogniser(languageTag: String? = null) = SpeechRecognition.getClient(options(languageTag))
 
   override fun definition() = ModuleDefinition {
     Name("GriotSpeech")
@@ -48,7 +55,8 @@ class GriotSpeechModule : Module() {
     AsyncFunction("capabilities") { promise: Promise ->
       scope.launch {
         try {
-          val status = recogniser().getFeatureStatus()
+          val result = recogniser().checkStatus()
+          val status = result.status
           promise.resolve(
             mapOf(
               "available" to (status == FeatureStatus.AVAILABLE),
@@ -56,7 +64,7 @@ class GriotSpeechModule : Module() {
               "supportsOnDevice" to true,
               // ML Kit GenAI runs on the device; there is no cloud path to authorise.
               "authorised" to true,
-              "languageKnown" to false
+              "languageKnown" to true
             )
           )
         } catch (error: Throwable) {
@@ -81,7 +89,7 @@ class GriotSpeechModule : Module() {
       scope.launch {
         try {
           var settled = false
-          recogniser().download.collect { status ->
+          recogniser().download().collect { status ->
             when (status) {
               is DownloadStatus.DownloadCompleted -> if (!settled) {
                 settled = true
@@ -106,8 +114,8 @@ class GriotSpeechModule : Module() {
     /**
      * Transcribes a recorded file.
      *
-     * `language` and `onDevice` are accepted for symmetry with iOS. `onDevice` is always honoured because
-     * ML Kit GenAI has no other mode; `language` cannot be honoured, see the class comment.
+     * `onDevice` is accepted for symmetry with iOS and is always honoured: ML Kit GenAI has no other mode.
+     * `language` is a BCP-47 tag and becomes the recogniser's locale.
      */
     AsyncFunction("transcribeFile") { path: String, language: String, onDevice: Boolean, promise: Promise ->
       scope.launch {
@@ -116,15 +124,18 @@ class GriotSpeechModule : Module() {
           return@launch
         }
 
+        var audio: AudioSource? = null
         try {
-          val request = SpeechRecognizerRequest.Builder()
-            .setAudioSource(AudioSource.fromFile(File(path)))
-            .build()
+          audio = AudioSource.fromFile(File(path))
+          // Bound to a non-null local: the DSL expects an AudioSource, and the outer `audio` is nullable
+          // so it can be closed in `finally`.
+          val source = audio
+          val request = speechRecognizerRequest { audioSource = source }
 
           val text = StringBuilder()
           var settled = false
 
-          recogniser().startRecognition(request).collect { response ->
+          recogniser(language).startRecognition(request).collect { response ->
             when (response) {
               is SpeechRecognizerResponse.FinalTextResponse -> {
                 if (text.isNotEmpty()) text.append(' ')
@@ -135,20 +146,24 @@ class GriotSpeechModule : Module() {
                 promise.resolve(
                   mapOf(
                     "text" to text.toString(),
-                    "languageKnown" to false,
-                    "engine" to "mlkit-genai"
+                    "engine" to "mlkit-genai",
+                    "languageKnown" to true
                   )
                 )
               }
               is SpeechRecognizerResponse.ErrorResponse -> if (!settled) {
                 settled = true
-                promise.reject("E_TRANSCRIBE", "Recognition failed", null)
+                val reason = response.e.message ?: "Recognition failed"
+                promise.reject("E_TRANSCRIBE", reason, null)
               }
               else -> Unit
             }
           }
         } catch (error: Throwable) {
           promise.reject("E_TRANSCRIBE", error.message ?: "Transcription failed", error)
+        } finally {
+          // One descriptor per check-in would leak otherwise.
+          audio?.close()
         }
       }
     }
