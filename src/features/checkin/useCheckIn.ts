@@ -119,7 +119,10 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
         let transcript: Awaited<ReturnType<CheckInDeps['transcriber']['transcribe']>>;
         try {
           transcript = await deps.transcriber.transcribe(audio);
-        } catch {
+        } catch (cause) {
+          // Silent failure is what made this look like a transcription bug when it was not; the reason
+          // goes to the log the device can show us.
+          console.warn('checkin: transcription failed', cause);
           // Queued, not dropped: the queue retries the words while the audio already exists.
           deps.jobs.enqueue({ entryId: entry.id, kind: 'transcribe' });
           if (alive.current) setPhase('error');
@@ -150,8 +153,10 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
         // the work is queued from the shared `draftLabel`, which is why the label is in the contract.
         void run;
         setPhase('review');
-      } catch {
-        // Recorder or storage failed before an entry could be written: nothing to save.
+      } catch (cause) {
+        // Recorder or storage failed before an entry could be written: nothing to save. Name the
+        // failure: "try again" with no reason is how a broken microphone hides for a week.
+        console.warn('checkin: recording failed', cause);
         if (alive.current) setPhase('error');
       }
     })();
