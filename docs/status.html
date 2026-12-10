@@ -276,7 +276,7 @@
     <tr>
       <td class="id">T27</td>
       <td class="t">Ambient sheet wiring · one widget
-        <span class="ev"><code>src/app/runtime.ts</code> is the seam: database, migrations, recorder, transcriber and the assembled repositories, built once per process. The check-in sheet runs on <code>useCheckIn</code> against real repositories instead of a fixture with no-op commands, and a dead database is covered by 2 tests (sheet draws, reason stated). Recorder pause is now real: driver told to stop, chunk clock anchored at resume, no rotation while paused, meter reports 0 because the mic is not being read — 4 tests.<br><b>Still open:</b> the home-screen widget needs a native build.</span></td>
+        <span class="ev"><code>src/app/runtime.ts</code> is the seam: database, migrations, recorder, transcriber and the assembled repositories, built once per process; the check-in sheet runs on real repositories, and a dead database is covered by 2 tests (sheet draws, reason stated). Recorder pause is real: driver told to stop, chunk clock anchored at resume, no rotation while paused, meter 0 because the mic is not being read (4 tests).<br><b>Open:</b> on the Pixel the bridge loads and runs, but transcription returns <code>ERROR_TYPE_NO_SPEECH_DETECTED</code> for both WAV and AAC speech; the live-mic path is untested.</span></td>
       <td class="lane">Wiring</td>
       <td><span class="chip c-partial">partial</span></td>
     </tr>
