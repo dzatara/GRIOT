@@ -303,7 +303,7 @@
     <tr>
       <td class="id">T27</td>
       <td class="t">Ambient sheet wiring · one widget
-        <span class="ev"><code>src/app/runtime.ts</code> builds the graph once (database, migrations, recorder, transcriber, repositories) and the check-in sheet runs on it; on the Pixel the probe reports <code>runtime: ok · recorder=true · transcriber=true</code>. Every recorder segment is transcribed and a partial result says how many parts were missed. Recorder pause is real (4 tests). <b>Fixed this round:</b> a failed manifest write left the recorder stuck in <code>already-recording</code> forever - 2 tests. <b>Open:</b> the sheet's Record press is unreliable under adb taps (a long press fired once and logged <code>already-recording</code> from a session left open; after a clean restart the same press does nothing), so record-to-transcript is still unproven end to end.</span>
+        <span class="ev"><code>runtime.ts</code> builds the graph once and the check-in runs on it (<code>runtime: ok · recorder=true · transcriber=true</code> on the Pixel). Every recorder segment is transcribed; a partial result reports how many parts were missed. <b>Fixed by running the real path:</b> relative manifest paths never resolved to a file the recogniser could open; concurrent manifest writes raced on the same <code>.tmp</code>; dismissing the sheet left the microphone open (180 s on device). <b>Measured:</b> record → resolve → recogniser executes; the recogniser answers <code>NO_SPEECH_DETECTED</code> for laptop-speaker audio (peak 9016, RMS 5.8%), so a transcript still needs speech into the phone itself.</span>
       </td>
       <td class="lane">Wiring</td>
       <td><span class="chip c-partial">partial</span></td>
