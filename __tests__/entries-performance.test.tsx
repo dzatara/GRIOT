@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { EntryCardVM, EntriesVM } from '../src/contracts/entries';
@@ -51,7 +51,7 @@ describe('a long list of entries', () => {
     const fourHundred = await draw(400);
 
     // The ratio is the interesting number: it should stay near-linear because nothing is virtualised.
-    console.log(`entries: 40 cards ${forty.toFixed(0)}ms, 400 cards ${fourHundred.toFixed(0)}ms`);
+    console.warn(`entries: 40 cards ${forty.toFixed(0)}ms, 400 cards ${fourHundred.toFixed(0)}ms`);
 
     expect(forty).toBeGreaterThanOrEqual(0);
     // Not a performance target, a tripwire: the current implementation takes well under this, and a
