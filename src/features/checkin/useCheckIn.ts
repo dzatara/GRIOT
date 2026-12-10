@@ -165,6 +165,18 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
     })();
   }, [deps, phase]);
 
+  /**
+   * Closes an open session when the sheet goes away without pressing stop. Fire-and-forget: the user is
+   * leaving, and a failure to stop is worth less than the navigation they asked for - the next start()
+   * surfaces it properly.
+   */
+  const stopCaptureIfRunning = useCallback(() => {
+    if (phase !== 'recording') return;
+    void deps.recorder.stop().catch((cause: unknown) => {
+      console.warn('checkin: could not stop the abandoned recording', cause);
+    });
+  }, [deps, phase]);
+
   const save = useCallback(() => {
     if (entryId.current) deps.entries.setStatus(entryId.current, 'reviewed');
     setPhase('saved');
@@ -198,13 +210,22 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
       stopRecording,
       pauseRecording: () => deps.recorder.pause(),
       resumeRecording: () => deps.recorder.resume(),
-      typeInstead: () => setPhase('error'),
+      typeInstead: () => {
+        stopCaptureIfRunning();
+        setPhase('error');
+      },
       save,
       openFullReview: () => undefined,
-      dismiss: () => setPhase('ready'),
+      dismiss: () => {
+        // Leaving the sheet while recording used to abandon an open microphone: the recorder is one
+        // instance per process, so every later start was refused with 'already-recording' until the app
+        // was killed. On the Pixel that left the mic open for three minutes. Close it here.
+        stopCaptureIfRunning();
+        setPhase('ready');
+      },
       resumeDraft: () => setPhase('review'),
     }),
-    [deps, startRecording, stopRecording, save],
+    [deps, startRecording, stopRecording, save, stopCaptureIfRunning],
   );
 
   return { vm, commands };

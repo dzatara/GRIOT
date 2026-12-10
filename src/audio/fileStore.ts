@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
+import { createWriteQueue } from './serialize';
 import type { ManifestStore } from './types';
 
 /**
@@ -22,19 +23,30 @@ export function createFileStore(subdirectory = 'audio'): ManifestStore {
   };
 
   const target = (sessionId: string) => new File(root, `${sessionId}.json`);
+  // One manifest write at a time per session. Two overlapping writes moved the same temporary file and
+  // the second failed with NoSuchFileException on the Pixel.
+  const queue = createWriteQueue();
 
   return {
-    async write(sessionId, contents) {
-      ensureRoot();
-      const temporary = new File(root, `${sessionId}.json.tmp`);
-      // write() creates the file itself; calling create() first makes it a collision, not a
-      // safety net. A stale temp from a previous crash is the only thing to clear.
-      if (temporary.exists) temporary.delete();
-      temporary.write(contents);
+    write(sessionId, contents) {
+      return queue(sessionId, async () => {
+        ensureRoot();
+        const temporary = new File(root, `${sessionId}.json.tmp`);
+        // write() creates the file itself; calling create() first makes it a collision, not a
+        // safety net. A stale temp from a previous crash is the only thing to clear.
+        if (temporary.exists) temporary.delete();
+        temporary.write(contents);
 
-      const destination = target(sessionId);
-      if (destination.exists) destination.delete();
-      temporary.move(destination);
+        const destination = target(sessionId);
+        if (destination.exists) destination.delete();
+        // The temp file can still vanish under us (an eviction, or the same session written by another
+        // component). Landing the content is what matters; a missing temp is only fatal if nothing landed.
+        try {
+          temporary.move(destination);
+        } catch (cause) {
+          if (!destination.exists) throw cause;
+        }
+      });
     },
 
     async read(sessionId) {

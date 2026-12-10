@@ -10,6 +10,7 @@ import type { ProviderChoice } from '../ai/registry';
 import { ChunkedRecorder } from '../audio/recorder';
 import { createExpoDriver } from '../audio/expoDriver';
 import { createFileStore } from '../audio/fileStore';
+import { toFilesystemPath } from '../audio/paths';
 import type { RecorderManifest } from '../audio/types';
 import { applyMigrations } from '../data/migrate';
 import { openDatabase } from '../data/drivers/sqlite';
@@ -86,7 +87,9 @@ export function bootRuntime(options: RuntimeOptions = {}): Runtime {
     { platform: Platform.OS === 'ios' ? 'ios' : 'android', bridge: loadBridge(), reader: createAudioReader() },
   );
 
-  const recorder = new ChunkedRecorder(createExpoDriver(), { now }, createFileStore(), {
+  const store = createFileStore();
+
+  const recorder = new ChunkedRecorder(createExpoDriver(), { now }, store, {
     chunkMs: 30_000,
     sessionId: `s-${now().toString(36)}`,
   });
@@ -111,10 +114,14 @@ export function bootRuntime(options: RuntimeOptions = {}): Runtime {
       // several files; transcribing only the newest kept the final half-minute and dropped the rest
       // while still reporting a successful save. transcribeSegments keeps what it can and tells the
       // caller exactly how much it could not - see src/ai/transcript.ts.
-      const out = await transcribeSegments(
-        audio.segments.map((segment) => segment.file),
-        { transcriber, language: 'en' },
+      // The manifest holds `<sessionId>/<file>`; the recogniser needs an absolute filesystem path.
+      // Skipping this step is what produced "No such file" for a recording that existed: the bridge was
+      // handed a relative name (or, worse, a file:// URI, which its java.io.File cannot open either).
+      const files = audio.segments.map((segment) =>
+        toFilesystemPath(store.resolve?.(audio.sessionId, segment.file) ?? segment.file),
       );
+
+      const out = await transcribeSegments(files, { transcriber, language: 'en' });
 
       return {
         text: out.text,

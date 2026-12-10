@@ -182,3 +182,44 @@ export async function runtimeProbe(): Promise<string> {
     return `runtime: FAILED · ${cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause)}`;
   }
 }
+
+/**
+ * Records for `seconds` through the app's own recorder port, then transcribes through its own transcriber
+ * port - the same objects the check-in sheet gets, not a special path for diagnostics.
+ *
+ * One tap instead of a sheet's worth of taps: the sheet's touch layer is unreliable under adb input, and a
+ * proof of the audio pipeline should not depend on it. Speak while it runs.
+ */
+export async function recordAndTranscribe(seconds: number): Promise<string> {
+  const { bootRuntime } = await import('../../app/runtime');
+  const logLine: string[] = [];
+  try {
+    const deps = bootRuntime().deps.checkIn('morning');
+    try {
+      await deps.recorder.start();
+    } catch (cause) {
+      // The recorder is one instance per process, shared with the check-in sheet. If a sheet session was
+      // left open (the user dismissed it mid-recording, or a press never landed), every later start is
+      // refused. Close it and try once more, saying so: a stale session is a fact worth showing.
+      const code = (cause as { code?: string }).code;
+      if (code !== 'already-recording') throw cause;
+      const stale = await deps.recorder.stop();
+      logLine.push(`closed a stale session (${stale.segments.length} segment(s), ${stale.segments[0]?.durationMs ?? 0}ms)`);
+      await deps.recorder.start();
+    }
+    logLine.push(`recording ${seconds}s`);
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    const manifest = await deps.recorder.stop();
+    logLine.push(`segments=${manifest.segments.length} first=${manifest.segments[0]?.file ?? 'none'}`);
+
+    const out = await deps.transcriber.transcribe(manifest);
+    logLine.push(`text: ${out.text}`);
+    logLine.push(
+      `parts=${out.segments?.transcribed ?? '?'}/${out.segments?.total ?? '?'} engine=${out.engine}`,
+    );
+    return logLine.join(' · ');
+  } catch (cause) {
+    const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+    return `${logLine.join(' · ')}${logLine.length ? ' | ' : ''}FAILED ${detail}`;
+  }
+}

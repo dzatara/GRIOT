@@ -58,12 +58,16 @@ function harness(overrides: Behaviours = {}) {
   };
 
   const tCalls: { key: string; vars?: Record<string, string | number> }[] = [];
+  let stops = 0;
 
   const hookDeps: CheckInDeps = {
     type: 'morning',
     recorder: {
       start: async () => undefined,
-      stop: async () => MANIFEST,
+      stop: async () => {
+        stops += 1;
+        return MANIFEST;
+      },
       pause: () => undefined,
       resume: () => undefined,
       level: () => 0.42,
@@ -118,7 +122,7 @@ function harness(overrides: Behaviours = {}) {
     todayISO: () => '2026-12-09',
   };
 
-  return { hookDeps, days, entries, items, jobs, tCalls };
+  return { hookDeps, days, entries, items, jobs, tCalls, stops: () => stops };
 }
 
 async function renderCheckIn(behaviours: Behaviours = {}) {
@@ -341,5 +345,24 @@ describe('the mapper is where rows stop being rows', () => {
     await waitFor(() => expect(result.current.vm.phase).toBe('review'));
 
     expect(result.current.vm.partialLabel).toBeUndefined();
+  });
+
+  it('stops the microphone when the sheet is dismissed mid-recording', async () => {
+    const { result, stops } = await renderCheckIn();
+
+    await act(async () => {
+      result.current.commands.startRecording();
+    });
+    expect(result.current.vm.phase).toBe('recording');
+    const before = stops();
+
+    await act(async () => {
+      result.current.commands.dismiss();
+    });
+
+    // A dismissed sheet must not leave the mic open: one recorder per process means every later start
+    // would be refused as 'already-recording'.
+    expect(stops()).toBe(before + 1);
+    expect(result.current.vm.phase).toBe('ready');
   });
 });

@@ -35,6 +35,8 @@ export interface SegmentTranscript {
   failed: number;
   /** Failure codes in the order they happened, deduplicated. Empty when everything worked. */
   reasons: string[];
+  /** The engines' own words for each failure, deduplicated: a code alone cannot be diagnosed. */
+  messages: string[];
 }
 
 export type NoTranscriptCode = 'no-speech' | 'failed';
@@ -43,12 +45,17 @@ export type NoTranscriptCode = 'no-speech' | 'failed';
 export class NoTranscriptError extends Error {
   readonly code: NoTranscriptCode;
   readonly reasons: string[];
+  readonly messages: string[];
 
-  constructor(code: NoTranscriptCode, reasons: string[]) {
-    super(code === 'no-speech' ? 'Nothing was said' : 'Transcription failed');
+  constructor(code: NoTranscriptCode, reasons: string[], messages: string[] = []) {
+    super(
+      messages[0] ??
+        (code === 'no-speech' ? 'Nothing was said' : 'Transcription failed'),
+    );
     this.name = 'NoTranscriptError';
     this.code = code;
     this.reasons = reasons;
+    this.messages = messages;
   }
 }
 
@@ -65,6 +72,7 @@ export async function transcribeSegments(
 
   const texts: string[] = [];
   const reasons: string[] = [];
+  const messages: string[] = [];
   let engine = '';
 
   for (const file of files) {
@@ -84,11 +92,13 @@ export async function transcribeSegments(
     }
 
     if (!reasons.includes(outcome.code)) reasons.push(outcome.code);
+    const said = outcome.message.trim();
+    if (said && !messages.includes(said)) messages.push(said);
   }
 
   if (texts.length === 0) {
     const onlySilence = reasons.length > 0 && reasons.every((reason) => reason === 'empty');
-    throw new NoTranscriptError(onlySilence ? 'no-speech' : 'failed', reasons);
+    throw new NoTranscriptError(onlySilence ? 'no-speech' : 'failed', reasons, messages);
   }
 
   return {
@@ -99,5 +109,6 @@ export async function transcribeSegments(
     transcribed: texts.length,
     failed: files.length - texts.length,
     reasons,
+    messages,
   };
 }

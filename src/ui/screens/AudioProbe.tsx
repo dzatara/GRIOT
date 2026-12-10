@@ -5,6 +5,7 @@ import { recorderSelfTest } from '../../features/diagnostics/recorderTest';
 import {
   downloadSpeechModel,
   probeNative,
+  recordAndTranscribe,
   runtimeProbe,
   sampleCandidates,
   speechCapabilities,
@@ -192,6 +193,14 @@ export function AudioProbe() {
             } catch (error) {
               log(`send error: ${error instanceof Error ? error.message : String(error)}`);
             }
+          }}
+        />
+        <Button
+          label="Record 6s + transcribe"
+          onPress={async () => {
+            // Speak now: this opens the mic through the app's recorder port, stops, and transcribes.
+            log('record+transcribe: starting (speak now)');
+            log(await recordAndTranscribe(6));
           }}
         />
         <Button
