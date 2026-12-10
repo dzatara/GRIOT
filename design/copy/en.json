@@ -152,7 +152,8 @@
     "focus": {
       "title": "Your focus",
       "change": "Change",
-      "blended": "Mixed"
+      "blended": "Mixed",
+      "pattern": "Mostly {{kind}}"
     },
     "language": "Language",
     "appearance": "Appearance",

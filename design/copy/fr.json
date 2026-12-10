@@ -152,7 +152,8 @@
     "focus": {
       "title": "Votre profil",
       "change": "Modifier",
-      "blended": "Mixte"
+      "blended": "Mixte",
+      "pattern": "Surtout {{kind}}"
     },
     "language": "Langue",
     "appearance": "Apparence",
