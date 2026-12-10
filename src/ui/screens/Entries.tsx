@@ -330,6 +330,7 @@ function EntryCardView({
         summary: card.preview,
         count: countLabel,
       })}
+      testID={`entry-card-${card.id}`}
       style={({ pressed }) => [
         styles.card,
         card.isFeature ? styles.feature : null,
