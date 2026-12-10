@@ -70,14 +70,14 @@
 
 <div class="bar">
   <i class="b-done" style="width:73.3%"></i>
-  <i class="b-partial" style="width:3.3%"></i>
+  <i class="b-partial" style="width:6.7%"></i>
   <i class="b-blocked" style="width:10.0%"></i>
 </div>
 <div class="legend">
   <span><b>22</b> done</span>
-  <span><b>1</b> partial</span>
+  <span><b>2</b> partial</span>
   <span><b>3</b> blocked or parked</span>
-  <span><b>4</b> queued</span>
+  <span><b>3</b> queued</span>
 </div>
 
 <table>
@@ -275,9 +275,10 @@
     </tr>
     <tr>
       <td class="id">T27</td>
-      <td class="t">Ambient sheet wiring + one widget</td>
-      <td class="lane">Both</td>
-      <td><span class="chip c-todo">todo</span></td>
+      <td class="t">Ambient sheet wiring · one widget
+        <span class="ev"><code>src/app/runtime.ts</code> is the seam: database, migrations, recorder, transcriber and the assembled repositories, built once per process. The check-in sheet now runs on <code>useCheckIn</code> against real repositories instead of a fixture with no-op commands. A dead database is covered by 2 tests: the sheet still draws and states the reason.<br><b>Still open:</b> (1) the recorder's <code>pause</code>/<code>resume</code>/<code>level</code> are not exposed by <code>ChunkedRecorder</code>, so pausing keeps recording and the waveform reads zero — named, not faked; (2) the home-screen widget needs a native build.</span></td>
+      <td class="lane">Wiring</td>
+      <td><span class="chip c-partial">partial</span></td>
     </tr>
     <tr>
       <td class="id">T28</td>

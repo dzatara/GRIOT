@@ -23,6 +23,7 @@ import { todayEmpty, todayFull } from './src/contracts/fixtures/today';
 import type { ScreenState } from './src/contracts/common';
 import { AppText } from './src/ui/components/AppText';
 import { AudioProbe } from './src/ui/screens/AudioProbe';
+import { LiveCheckIn } from './src/app/LiveCheckIn';
 import { CheckInSheet } from './src/ui/screens/CheckInSheet';
 import { Entries } from './src/ui/screens/Entries';
 import { EntryDetailScreen } from './src/ui/screens/EntryDetail';
@@ -131,7 +132,13 @@ function Body({ screen, phase }: { screen: ScreenName; phase: Phase }) {
     case 'audio':
       return <AudioProbe />;
     case 'checkin':
-      return <CheckInSheet vm={checkinReady} state={state} commands={commands} visible />;
+      // The front door runs against the real graph now. The fixture sheet stays for the loading,
+      // error and empty states this screen has always demonstrated.
+      return phase === 'ready' ? (
+        <LiveCheckIn type="morning" state={state} />
+      ) : (
+        <CheckInSheet vm={checkinReady} state={state} commands={commands} visible />
+      );
     case 'review':
       return <ReviewScreen vm={reviewFull} state={state} commands={commands} />;
     case 'detail':
