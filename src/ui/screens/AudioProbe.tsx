@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { probeNative } from '../../features/diagnostics/probe';
 import { ChunkedRecorder, recoverManifest } from '../../audio/recorder';
 import { createExpoDriver } from '../../audio/expoDriver';
 import { createFileStore } from '../../audio/fileStore';
@@ -25,6 +26,12 @@ export function AudioProbe() {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const log = (entry: string) => setLine((current) => [...current.slice(-7), entry]);
+
+  // The build's whole purpose, measured on launch: does the native module exist in this binary?
+  const [native, setNative] = useState<string>('');
+  useEffect(() => {
+    setNative(probeNative().summary);
+  }, []);
 
   useEffect(
     () => () => {
@@ -119,6 +126,7 @@ export function AudioProbe() {
       <View style={{ height: theme.space[4] }} />
 
       <Card>
+        <AppText variant="caption">native: {native || 'probing…'}</AppText>
         {line.length === 0 ? (
           <AppText variant="body" tone="secondary">
             Press start, speak, press stop.
