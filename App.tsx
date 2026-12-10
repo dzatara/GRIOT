@@ -31,6 +31,7 @@ import { OnboardingScreen } from './src/ui/screens/Onboarding';
 import { ReviewScreen } from './src/ui/screens/Review';
 import { SettingsScreen } from './src/ui/screens/Settings';
 import { TodayScreen } from './src/ui/screens/Today';
+import { I18nProvider, type Locale } from './src/ui/i18n/useT';
 import { ThemeProvider } from './src/ui/theme/useTheme';
 import { useTheme } from './src/ui/theme/useTheme';
 
@@ -147,7 +148,7 @@ function Body({ screen, phase }: { screen: ScreenName; phase: Phase }) {
   }
 }
 
-function Shell() {
+function Shell({ locale, onLocale }: { locale: Locale; onLocale: (next: Locale) => void }) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const [screen, setScreen] = useState<ScreenName>('today');
@@ -155,6 +156,25 @@ function Shell() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg, paddingTop: insets.top }}>
+      {__DEV__ ? (
+        <View style={{ flexDirection: 'row', paddingHorizontal: theme.space[3], gap: theme.space[2] }}>
+          {(['en', 'fr'] as const).map((code) => (
+            <Pressable
+              key={code}
+              onPress={() => onLocale(code)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: locale === code }}
+              accessibilityLabel={`Show ${code.toUpperCase()}`}
+              style={{ minHeight: theme.size.touchTarget, justifyContent: 'center', paddingHorizontal: theme.space[2] }}
+            >
+              <AppText variant="chip" tone={locale === code ? 'accent' : 'tertiary'} uppercase>
+                {code}
+              </AppText>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
       {__DEV__ ? (
         <Bar
           screen={screen}
@@ -172,12 +192,16 @@ function Shell() {
 }
 
 export default function App() {
+  const [locale, setLocale] = useState<Locale>('en');
+
   return (
     <SafeAreaProvider>
+      <I18nProvider locale={locale}>
       <ThemeProvider scheme="system">
         <StatusBar style="auto" />
-        <Shell />
+        <Shell locale={locale} onLocale={setLocale} />
       </ThemeProvider>
+      </I18nProvider>
     </SafeAreaProvider>
   );
 }
