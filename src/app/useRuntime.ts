@@ -21,6 +21,10 @@ export function useRuntime(): { deps: AssembledDeps | null; error: string | null
     try {
       setDeps(bootRuntime().deps);
     } catch (cause) {
+      // A database that will not open is the loudest failure in the app and used to be the quietest
+      // line in the log: the sheet degrades to no-op commands, every button stops responding, and
+      // nothing says why. Name it.
+      console.warn('runtime: boot failed', cause);
       setError(cause instanceof Error ? cause.message : 'Could not open the journal.');
     }
   }, []);

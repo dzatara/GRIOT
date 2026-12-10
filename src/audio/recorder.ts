@@ -86,15 +86,36 @@ export class ChunkedRecorder {
 
     // Written before any audio exists: a crash during the first chunk still leaves a session the
     // recovery path can see, rather than an orphaned file nobody knows about.
-    this.manifest = emptyManifest(this.manifest.sessionId, this.manifest.createdAt);
-    await this.persist();
+    try {
+      this.manifest = emptyManifest(this.manifest.sessionId, this.manifest.createdAt);
+      await this.persist();
+    } catch (cause) {
+      // A session that cannot be written down must not stay "recording": the flag is what every later
+      // start() checks, so leaving it set turned one storage failure into a recorder that refused
+      // every retry with 'already-recording' - a misleading error about the wrong subsystem.
+      this.recording = false;
+      await this.driver.dispose().catch(() => undefined);
+      throw new RecorderError(
+        'driver-failed',
+        cause instanceof Error ? cause.message : 'the session could not be saved',
+      );
+    }
   }
 
   /** Closes the current file and opens the next one. Called by `tick()` or by the host on stop. */
   async rotate(): Promise<void> {
     if (!this.recording) throw new RecorderError('not-recording');
     await this.closeSegment();
-    await this.persist();
+    try {
+      await this.persist();
+    } catch (cause) {
+      this.recording = false;
+      await this.driver.dispose().catch(() => undefined);
+      throw new RecorderError(
+        'driver-failed',
+        cause instanceof Error ? cause.message : 'the session could not be saved',
+      );
+    }
     this.index += 1;
     this.segmentStartedAt = this.clock.now();
 

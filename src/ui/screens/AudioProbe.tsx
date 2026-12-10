@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { recorderSelfTest } from '../../features/diagnostics/recorderTest';
 import {
   downloadSpeechModel,
   probeNative,
+  runtimeProbe,
   sampleCandidates,
   speechCapabilities,
   transcribeSample,
@@ -189,6 +191,26 @@ export function AudioProbe() {
               log(`sent: ${body.length} b64 -> ${response.status} ${await response.text()}`);
             } catch (error) {
               log(`send error: ${error instanceof Error ? error.message : String(error)}`);
+            }
+          }}
+        />
+        <Button
+          label="Runtime boot"
+          variant="secondary"
+          onPress={async () => {
+            log(await runtimeProbe());
+          }}
+        />
+        <Button
+          label="Recorder self-test"
+          variant="secondary"
+          onPress={async () => {
+            // Which of permission / mode / construct / prepare / record / pause / stop actually fails.
+            try {
+              const steps = await recorderSelfTest();
+              for (const step of steps) log(`${step.ok ? 'ok' : 'FAIL'} · ${step.step} · ${step.detail}`);
+            } catch (error) {
+              log(`self-test crashed: ${error instanceof Error ? error.message : String(error)}`);
             }
           }}
         />

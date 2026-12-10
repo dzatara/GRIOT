@@ -90,7 +90,10 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
     setPhase('recording');
     startedAt.current = deps.now();
     setElapsedLabel('00:00');
-    void deps.recorder.start().catch(() => {
+    void deps.recorder.start().catch((cause: unknown) => {
+      // The start path fails before there is any audio to lose, so the only trace was a generic
+      // "try again" on screen. Say what happened.
+      console.warn('checkin: recorder start failed', cause);
       if (alive.current) setPhase('error');
     });
   }, [deps]);

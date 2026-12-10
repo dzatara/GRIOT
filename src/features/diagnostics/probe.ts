@@ -161,3 +161,24 @@ export async function transcribeSample(language = 'en-US'): Promise<{ text: stri
   }
   throw new Error(`no sample in ${Paths.document.uri}`);
 }
+
+/**
+ * Boots the real graph and reports what it found.
+ *
+ * The check-in sheet falls back to a fixture with no-op commands when the database will not open, and
+ * that fallback is indistinguishable from a working screen until every button turns out to be inert.
+ * This answers the question the screen cannot: does the graph exist, and does it hold data?
+ */
+export async function runtimeProbe(): Promise<string> {
+  const { bootRuntime } = await import('../../app/runtime');
+  try {
+    const booted = bootRuntime();
+    const checkIn = booted.deps.checkIn('morning');
+    // Touch each port the check-in needs: a graph that boots but cannot record or transcribe is still
+    // a broken front door, and the probe should say which part is missing rather than "ok".
+    const has = { recorder: Boolean(checkIn.recorder), transcriber: Boolean(checkIn.transcriber) };
+    return `runtime: ok · recorder=${String(has.recorder)} · transcriber=${String(has.transcriber)}`;
+  } catch (cause) {
+    return `runtime: FAILED · ${cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause)}`;
+  }
+}
