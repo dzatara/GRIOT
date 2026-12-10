@@ -120,9 +120,13 @@ export async function runOrganiseJobs(options: OrganiseWorkerOptions): Promise<R
     if (useCloud) {
       const outcome = await options.chain.organise(input);
       result = outcome.result;
-      // Every cloud call is logged, successful or not — the log is what proves a request left.
-      if (result.engine !== 'basic') {
-        options.aiLog.record({ entryId: entry.id, provider: result.engine, charsSent: input.text.length, at: now });
+
+      // Every remote *attempt* is logged, not just the winner. A cloud call that failed still left the
+      // device, and the activity screen is the record of what left — logging only successes would
+      // under-report exactly the case a privacy-conscious user cares about.
+      for (const attempt of outcome.attempts) {
+        if (attempt.engine === 'basic') continue;
+        options.aiLog.record({ entryId: entry.id, provider: attempt.engine, charsSent: input.text.length, at: now });
       }
     } else {
       result = preview;
