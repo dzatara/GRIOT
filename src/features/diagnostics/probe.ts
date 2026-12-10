@@ -1,5 +1,6 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import * as Print from 'expo-print';
+import { File, Paths } from 'expo-file-system';
 
 /**
  * What the native build can actually do — asked at runtime, not assumed from the config.
@@ -92,4 +93,52 @@ export async function probeNative(): Promise<NativeProbeResult> {
       ...(reason ? [`reason ${reason}`] : []),
     ].join(' · '),
   };
+}
+
+/**
+ * Transcribes one audio file through the native bridge, for the dev probe only.
+ *
+ * Takes a `file://` URI or a plain path: `expo-file-system` hands back URIs, while the Kotlin side opens a
+ * `java.io.File`, and silently passing a URI there produces "No such file" for a file that plainly exists.
+ * The scheme is stripped here rather than in Kotlin so the same rule applies to both platforms.
+ */
+export async function transcribeWithNative(uriOrPath: string, language = 'en-US'): Promise<string> {
+  const speech = loadSpeech();
+  if (!speech || typeof speech.transcribeFile !== 'function') {
+    throw new Error('native speech module is not available');
+  }
+  const result = await speech.transcribeFile(toFilesystemPath(uriOrPath), language, true);
+  return result.text;
+}
+
+function toFilesystemPath(value: string): string {
+  if (!value.startsWith('file://')) return value;
+  // decodeURIComponent because a documents path can contain spaces, and `file:///a%20b` is not a path.
+  return decodeURIComponent(value.slice('file://'.length));
+}
+
+/**
+ * Transcribes `sample.m4a` from the app's documents directory.
+ *
+ * Exists so the bridge can be exercised without speaking into the phone: the file is pushed over adb, and a
+ * transcript proves the Kotlin actually decoded audio rather than merely loading.
+ */
+export function sampleCandidates(): string {
+  // Printed by the probe so "which file did it actually open" is never a guess.
+  return ['sample.wav', 'sample.m4a']
+    .map((name) => `${name}=${new File(Paths.document, name).exists ? 'yes' : 'no'}`)
+    .join(' · ');
+}
+
+export async function transcribeSample(language = 'en-US'): Promise<{ text: string; path: string }> {
+  // WAV first: ML Kit's decoder is pickier about container/codec combinations than about sample rate, and
+  // a 16 kHz mono PCM file is the one format every recogniser on both platforms accepts without argument.
+  for (const name of ['sample.wav', 'sample.m4a']) {
+    const file = new File(Paths.document, name);
+    if (!file.exists) continue;
+    const path = toFilesystemPath(file.uri);
+    const text = await transcribeWithNative(path, language);
+    return { text, path };
+  }
+  throw new Error(`no sample in ${Paths.document.uri}`);
 }

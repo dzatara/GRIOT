@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { probeNative } from '../../features/diagnostics/probe';
+import {
+  probeNative,
+  sampleCandidates,
+  transcribeSample,
+  transcribeWithNative,
+} from '../../features/diagnostics/probe';
 import { ChunkedRecorder, recoverManifest } from '../../audio/recorder';
 import { createExpoDriver } from '../../audio/expoDriver';
 import { createFileStore } from '../../audio/fileStore';
@@ -182,6 +187,48 @@ export function AudioProbe() {
               log(`sent: ${body.length} b64 -> ${response.status} ${await response.text()}`);
             } catch (error) {
               log(`send error: ${error instanceof Error ? error.message : String(error)}`);
+            }
+          }}
+        />
+        <Button
+          label="Transcribe last segment"
+          variant="secondary"
+          onPress={async () => {
+            // The path that matters: audio the app itself recorded, through the app's own store, decoded on
+            // the device. A pushed sample file proves the decoder; this proves the pipeline.
+            try {
+              const manifest = recorder.current?.manifestSnapshot;
+              const newest = manifest?.segments[manifest.segments.length - 1];
+              if (!newest) {
+                log('segment: none recorded yet');
+                return;
+              }
+              const uri = createFileStore().resolve?.(sessionId, newest.file) ?? '';
+              log(`segment: ${newest.file} (${newest.durationMs}ms)`);
+              const text = await transcribeWithNative(uri);
+              log(`text: ${text.slice(0, 240)}`);
+              log(text.trim() ? 'transcribe: PASS (non-empty)' : 'transcribe: EMPTY');
+            } catch (error) {
+              log(`segment transcribe error: ${error instanceof Error ? error.message : String(error)}`);
+            }
+          }}
+        />
+        <Button
+          label="Transcribe sample"
+          variant="secondary"
+          onPress={async () => {
+            // The one question the build cannot answer by itself: does the Kotlin actually turn audio into
+            // words? `sample.m4a` is pushed into the app's documents directory over adb, so this needs no
+            // speaking into the phone.
+            try {
+              log(`samples: ${sampleCandidates()}`);
+              log('transcribe: asking the native bridge…');
+              const { text, path } = await transcribeSample();
+              log(`transcribe: ${path}`);
+              log(`text: ${text.slice(0, 200)}`);
+              log(text.trim() ? 'transcribe: PASS (non-empty transcript)' : 'transcribe: EMPTY (silence or failure)');
+            } catch (error) {
+              log(`transcribe error: ${error instanceof Error ? error.message : String(error)}`);
             }
           }}
         />
