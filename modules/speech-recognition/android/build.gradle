@@ -11,12 +11,21 @@ applyKotlinExpoModulesCorePlugin()
 useCoreDependencies()
 useExpoPublishing()
 
+// Expo's autolinking refuses a module that does not state its compileSdk, and the failure arrives as
+// "Gradle build failed with unknown error" - the reason only appears in the RUN_GRADLEW log file.
+def safeExtGet(prop, fallback) {
+  rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
+}
+
 android {
   namespace "expo.modules.griotspeech"
+  // Follow the app rather than pinning a number: a library compiled against a different SDK than the app
+  // produces warnings today and breakage later.
+  compileSdkVersion safeExtGet('compileSdkVersion', 36)
   defaultConfig {
     // Match the ML Kit AAR's own minSdk (26), read from its manifest. Declaring a higher minSdk here
     // than the app uses fails the manifest merger, which is what killed the first EAS build.
-    minSdkVersion 26
+    minSdkVersion safeExtGet('minSdkVersion', 26)
     versionCode 1
     versionName "0.1.0"
   }
