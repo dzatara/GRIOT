@@ -9,6 +9,7 @@ import com.google.mlkit.genai.common.audio.AudioSource
 import com.google.mlkit.genai.speechrecognition.SpeechRecognition
 import com.google.mlkit.genai.speechrecognition.SpeechRecognizerOptions
 import com.google.mlkit.genai.speechrecognition.SpeechRecognizerResponse
+import com.google.mlkit.genai.speechrecognition.speechRecognizerOptions
 import com.google.mlkit.genai.speechrecognition.speechRecognizerRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,9 +25,11 @@ import java.util.Locale
  * builds failed. The descriptors that mattered:
  *
  * - `SpeechRecognition.getClient(SpeechRecognizerOptions)` - it takes options, **not** a Context.
- * - `SpeechRecognizerOptions.Builder().setLocale(Locale)` - so the language tag *is* honoured, which is
- *   what the JS layer always assumed. (An earlier version of this file claimed the beta had no language
- *   at all; that was wrong.)
+ * - `SpeechRecognizerOptions` carries a `Locale`, so the language tag *is* honoured, which is what the JS
+ *   layer always assumed. (An earlier version of this file claimed the beta had no language at all; that
+ *   was wrong.) It is set through the `speechRecognizerOptions { locale = ... }` DSL: the Java accessors
+ *   `getLocale`/`setLocale` collapse into one Kotlin synthetic property, so calling `setLocale(...)` as a
+ *   function is an unresolved reference. The same rule hid `setAudioSource` before it.
  * - `SpeechRecognizer.checkStatus()` is a **suspend** function; its `status` is an `Int` compared against
  *   `FeatureStatus.AVAILABLE` / `DOWNLOADABLE`.
  * - `SpeechRecognizer.download()` is a function returning a `Flow` of `DownloadStatus`.
@@ -41,9 +44,12 @@ class GriotSpeechModule : Module() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
   private fun options(languageTag: String?): SpeechRecognizerOptions {
-    val locale =
+    val resolved =
       if (languageTag.isNullOrBlank()) Locale.getDefault() else Locale.forLanguageTag(languageTag)
-    return SpeechRecognizerOptions.Builder().setLocale(locale).build()
+    // Property assignment, not setLocale(...): Kotlin merges the Java getter/setter pair into a property
+    // and hides the individual accessors. `resolved` is a distinct name because `locale` would read as the
+    // receiver's own property on the right-hand side.
+    return speechRecognizerOptions { locale = resolved }
   }
 
   private fun recogniser(languageTag: String? = null) = SpeechRecognition.getClient(options(languageTag))
@@ -55,8 +61,9 @@ class GriotSpeechModule : Module() {
     AsyncFunction("capabilities") { promise: Promise ->
       scope.launch {
         try {
-          val result = recogniser().checkStatus()
-          val status = result.status
+          // checkStatus() is `suspend fun checkStatus(): Int` - the FeatureStatus value itself, not a
+          // wrapper object, so there is no `.status` to read.
+          val status = recogniser().checkStatus()
           promise.resolve(
             mapOf(
               "available" to (status == FeatureStatus.AVAILABLE),
