@@ -29,7 +29,8 @@ android {
     versionCode 1
     versionName "0.1.0"
   }
-  lintOptions {
+  // `lintOptions` is the deprecated AGP spelling; `lint` is the current block name.
+  lint {
     abortOnError false
   }
   compileOptions {
