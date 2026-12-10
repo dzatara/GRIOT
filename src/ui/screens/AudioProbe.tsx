@@ -30,7 +30,9 @@ export function AudioProbe() {
   // The build's whole purpose, measured on launch: does the native module exist in this binary?
   const [native, setNative] = useState<string>('');
   useEffect(() => {
-    setNative(probeNative().summary);
+    // Async because the module's own capability question is a platform round trip; the sync half
+    // (presence) still answers immediately, so the line is never empty.
+    void probeNative().then((report) => setNative(report.summary));
   }, []);
 
   useEffect(

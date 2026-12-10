@@ -69,13 +69,13 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:73.3%"></i>
-  <i class="b-partial" style="width:6.7%"></i>
+  <i class="b-done" style="width:76.7%"></i>
+  <i class="b-partial" style="width:3.3%"></i>
   <i class="b-blocked" style="width:10.0%"></i>
 </div>
 <div class="legend">
-  <span><b>22</b> done</span>
-  <span><b>2</b> partial</span>
+  <span><b>23</b> done</span>
+  <span><b>1</b> partial</span>
   <span><b>3</b> blocked or parked</span>
   <span><b>3</b> queued</span>
 </div>
@@ -179,9 +179,9 @@
     <tr>
       <td class="id">T13</td>
       <td class="t">Speech-to-text service
-        <span class="ev">Chain: your API → the phone's own recogniser → Gemini (optional). <b>Corrected:</b> Android <i>can</i> transcribe a recorded file — ML Kit GenAI, on-device, free, .m4a, en+fr, 31+. So no API key is needed and no model is bundled. Settings lists all four options. 200 tests.</span></td>
+        <span class="ev">Chain: your API → the phone's own recogniser → Gemini (optional). <b>Corrected:</b> Android <i>can</i> transcribe a recorded file — ML Kit GenAI, on-device, free, .m4a, en+fr, 31+. So no API key is needed and no model is bundled. Settings lists all four options. 200 tests.<br><b>Verified on device 10 Dec:</b> dev build <code>006d695e</code> installed on Pixel 7, probe screen reads <code>native: speech loaded · on-device yes · print ready</code>. The first reading said <code>speech absent</code> — that was the probe's own bug: it tested for <code>isAvailable()</code>, a method the module never had, so no build could ever pass it. Presence is now the test for presence.</span></td>
       <td class="lane">Logic</td>
-      <td><span class="chip c-partial">partial</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T14</td>

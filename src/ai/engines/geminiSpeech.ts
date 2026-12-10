@@ -39,7 +39,6 @@ function toBase64(bytes: Uint8Array): string {
   for (let index = 0; index < bytes.length; index += 1) {
     binary += String.fromCharCode(bytes[index]!);
   }
-  // eslint-disable-next-line no-undef
   return typeof btoa === 'function' ? btoa(binary) : '';
 }
 
