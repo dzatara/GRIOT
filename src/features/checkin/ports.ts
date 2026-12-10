@@ -17,7 +17,16 @@ export interface RecorderPort {
 }
 
 export interface TranscriberPort {
-  transcribe(audio: RecorderManifest): Promise<{ text: string; engine: string; language?: string }>;
+  /**
+   * Transcribes a whole recorded session. `segments` reports how much of it produced words: a partial
+   * transcript is real, and the caller must be able to say so rather than implying full coverage.
+   */
+  transcribe(audio: RecorderManifest): Promise<{
+    text: string;
+    engine: string;
+    language?: string;
+    segments?: { total: number; transcribed: number; failed: number };
+  }>;
 }
 
 export interface OrganisePort {

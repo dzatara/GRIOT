@@ -31,7 +31,7 @@ export interface CheckInDeps {
   items: ItemsRepo;
   jobs: JobsRepo;
   /** Copy lookup: the key comes from design/copy, never a hard-coded English string. */
-  t: (key: string) => string;
+  t: (key: string, vars?: Record<string, string | number>) => string;
   now: () => number;
   todayISO: () => string;
 }
@@ -59,6 +59,8 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
   const [level, setLevel] = useState(0);
   const [elapsedLabel, setElapsedLabel] = useState('00:00');
   const [items, setItems] = useState<CheckInItemVM[]>([]);
+  // Set only when the recogniser returned words for some of the recording and not all of it.
+  const [partialLabel, setPartialLabel] = useState<string | undefined>(undefined);
 
   const startedAt = useRef(0);
   const entryId = useRef<string | null>(null);
@@ -84,6 +86,7 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
 
   const startRecording = useCallback(() => {
     setItems([]);
+    setPartialLabel(undefined);
     setPhase('recording');
     startedAt.current = deps.now();
     setElapsedLabel('00:00');
@@ -113,7 +116,7 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
         });
         entryId.current = entry.id;
 
-        let transcript: { text: string };
+        let transcript: Awaited<ReturnType<CheckInDeps['transcriber']['transcribe']>>;
         try {
           transcript = await deps.transcriber.transcribe(audio);
         } catch {
@@ -124,6 +127,15 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
         }
 
         deps.entries.setTranscript(entry.id, { text: transcript.text, source: 'speech' });
+
+        // A partial transcript is real and must not pass as a whole one: the words that were recovered
+        // are saved above, and the count of what was missed goes on screen.
+        const parts = transcript.segments;
+        setPartialLabel(
+          parts && parts.failed > 0
+            ? deps.t('checkin.transcriptPartial', { failed: parts.failed, total: parts.total })
+            : undefined,
+        );
         deps.jobs.enqueue({ entryId: entry.id, kind: 'organise' });
 
         // Organise now, while the user is looking at the sheet. If it cannot happen (offline, cap,
@@ -166,9 +178,10 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
       level,
       elapsedLabel,
       items,
+      partialLabel,
       canSave: phase === 'review' && items.length > 0,
     }),
-    [deps, phase, level, elapsedLabel, items],
+    [deps, phase, level, elapsedLabel, items, partialLabel],
   );
 
   const commands = useMemo<CheckInCommands>(

@@ -84,7 +84,8 @@
       "sheet": "Check-in sheet",
       "waveform": "Recording level",
       "dismiss": "Dismiss check-in"
-    }
+    },
+    "transcriptPartial": "{{failed}} of {{total}} parts of this recording could not be transcribed. Your words are saved, and the audio is kept."
   },
   "review": {
     "title": "Review",

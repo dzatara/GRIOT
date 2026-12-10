@@ -84,7 +84,8 @@
       "sheet": "Fenêtre de point",
       "waveform": "Niveau d'enregistrement",
       "dismiss": "Fermer le point"
-    }
+    },
+    "transcriptPartial": "{{failed}} parties sur {{total}} de cet enregistrement n'ont pas pu être transcrites. Vos paroles sont enregistrées et l'audio est conservé."
   },
   "review": {
     "title": "Vérifier",

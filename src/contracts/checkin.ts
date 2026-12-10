@@ -27,6 +27,11 @@ export interface CheckInVM {
   elapsedLabel: string;
   /** Up to four items shown in the quick review step. */
   items: CheckInItemVM[];
+  /**
+   * Set when part of the recording could not be transcribed, so the screen can say the transcript is
+   * partial instead of letting a gap pass as a complete entry.
+   */
+  partialLabel?: string;
   canSave: boolean;
 }
 

@@ -4,6 +4,7 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 
 import type { AudioReader } from '../ai/engines/remoteSpeech';
 import type { NativeSpeechBridge } from '../ai/engines/nativePlatformSpeech';
+import { transcribeSegments } from '../ai/transcript';
 import { createTranscriber } from '../ai/transcriber';
 import type { ProviderChoice } from '../ai/registry';
 import { ChunkedRecorder } from '../audio/recorder';
@@ -106,16 +107,20 @@ export function bootRuntime(options: RuntimeOptions = {}): Runtime {
 
   const transcriberPort: TranscriberPort = {
     transcribe: async (audio: RecorderManifest) => {
-      const segment = audio.segments[audio.segments.length - 1];
-      if (!segment) throw new Error('no audio to transcribe');
-
-      const outcome = await transcriber.transcribe({ file: segment.file, language: 'en' });
-      if (!outcome.ok) throw new Error(`transcription refused: ${outcome.code}`);
+      // Every segment, not the last one. The recorder closes a file each chunk, so a long check-in is
+      // several files; transcribing only the newest kept the final half-minute and dropped the rest
+      // while still reporting a successful save. transcribeSegments keeps what it can and tells the
+      // caller exactly how much it could not - see src/ai/transcript.ts.
+      const out = await transcribeSegments(
+        audio.segments.map((segment) => segment.file),
+        { transcriber, language: 'en' },
+      );
 
       return {
-        text: outcome.result.text,
-        engine: outcome.result.engine,
-        language: outcome.result.language,
+        text: out.text,
+        engine: out.engine,
+        language: out.language,
+        segments: { total: out.total, transcribed: out.transcribed, failed: out.failed },
       };
     },
   };

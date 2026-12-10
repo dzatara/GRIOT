@@ -86,6 +86,13 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
 
           {vm.phase === 'review' ? (
             <View style={styles.stack}>
+              {vm.partialLabel ? (
+                // Not an error and not a success: part of the recording produced no words. Saying so
+                // beats letting a gap pass as a complete entry.
+                <AppText variant="caption" tone="secondary" accessibilityLiveRegion="polite">
+                  {vm.partialLabel}
+                </AppText>
+              ) : null}
               {vm.items.map((item) => (
                 <View key={item.id} style={styles.item}>
                   <AppText variant="caption" tone="secondary">

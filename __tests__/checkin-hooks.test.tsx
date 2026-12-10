@@ -29,6 +29,8 @@ const MANIFEST: RecorderManifest = {
 interface Behaviours {
   transcript?: string;
   transcribeFails?: boolean;
+  /** Simulates a session the recogniser only partly understood. */
+  partial?: { failed: number; total: number };
   offline?: boolean;
   organised?: boolean;
 }
@@ -49,10 +51,13 @@ function harness(overrides: Behaviours = {}) {
   const behaviour: Required<Behaviours> = {
     transcript: 'Call Kofi at 9.',
     transcribeFails: false,
+    partial: { failed: 0, total: 1 },
     offline: false,
     organised: true,
     ...overrides,
   };
+
+  const tCalls: { key: string; vars?: Record<string, string | number> }[] = [];
 
   const hookDeps: CheckInDeps = {
     type: 'morning',
@@ -66,7 +71,19 @@ function harness(overrides: Behaviours = {}) {
     transcriber: {
       transcribe: async () => {
         if (behaviour.transcribeFails) throw new Error('provider');
-        return { text: behaviour.transcript, engine: 'device:mlkit' };
+        return {
+          text: behaviour.transcript,
+          engine: 'device:mlkit',
+          ...(behaviour.partial
+            ? {
+                segments: {
+                  total: behaviour.partial.total,
+                  failed: behaviour.partial.failed,
+                  transcribed: behaviour.partial.total - behaviour.partial.failed,
+                },
+              }
+            : {}),
+        };
       },
     },
     organiser: {
@@ -91,12 +108,17 @@ function harness(overrides: Behaviours = {}) {
     entries,
     items,
     jobs,
-    t: (key) => key,
+    // Records what the hook asked the copy layer for: the numbers belong in the call, and the
+    // sentence itself lives in design/copy where the i18n tests cover it.
+    t: (key: string, vars?: Record<string, string | number>) => {
+      tCalls.push({ key, vars });
+      return key;
+    },
     now: deps.now,
     todayISO: () => '2026-12-09',
   };
 
-  return { hookDeps, days, entries, items, jobs };
+  return { hookDeps, days, entries, items, jobs, tCalls };
 }
 
 async function renderCheckIn(behaviours: Behaviours = {}) {
@@ -110,6 +132,7 @@ async function renderCheckIn(behaviours: Behaviours = {}) {
 const CONTRACT_KEYS = [
   'canSave',
   'draftLabel',
+  'partialLabel',
   'elapsedLabel',
   'items',
   'level',
@@ -161,6 +184,9 @@ describe('the check-in flow', () => {
     });
     expect(result.current.vm.phase).toBe('recording');
 
+    await act(async () => {
+      result.current.commands.startRecording();
+    });
     await act(async () => result.current.commands.stopRecording());
     await waitFor(() => expect(result.current.vm.phase).toBe('review'));
 
@@ -183,6 +209,9 @@ describe('the check-in flow', () => {
     await act(async () => {
       result.current.commands.startRecording();
     });
+    await act(async () => {
+      result.current.commands.startRecording();
+    });
     await act(async () => result.current.commands.stopRecording());
     await waitFor(() => expect(result.current.vm.phase).toBe('error'));
 
@@ -198,6 +227,9 @@ describe('the check-in flow', () => {
   it('says the work is queued when offline instead of pretending it is done', async () => {
     const { result, jobs, entries, day } = await renderCheckIn({ offline: true });
 
+    await act(async () => {
+      result.current.commands.startRecording();
+    });
     await act(async () => {
       result.current.commands.startRecording();
     });
@@ -218,6 +250,9 @@ describe('the check-in flow', () => {
   it('marks the entry reviewed only when the user saves', async () => {
     const { result, entries, day } = await renderCheckIn();
 
+    await act(async () => {
+      result.current.commands.startRecording();
+    });
     await act(async () => {
       result.current.commands.startRecording();
     });
@@ -275,5 +310,36 @@ describe('the mapper is where rows stop being rows', () => {
     // The row's own fields do not travel.
     expect(mapped[0]).not.toHaveProperty('status');
     expect(mapped[0]).not.toHaveProperty('data');
+  });
+
+  it('says the transcript is partial when part of the recording produced no words', async () => {
+    const { result, tCalls } = await renderCheckIn({ partial: { failed: 2, total: 3 } });
+
+    await act(async () => {
+      result.current.commands.startRecording();
+    });
+    await act(async () => result.current.commands.stopRecording());
+    await waitFor(() => expect(result.current.vm.phase).toBe('review'));
+
+    // The words that were recovered are saved...
+    expect(result.current.vm.items.length).toBeGreaterThan(0);
+    // ...and the gap is on screen rather than passing as a complete entry.
+    expect(result.current.vm.partialLabel).toBe('checkin.transcriptPartial');
+    expect(tCalls).toContainEqual({
+      key: 'checkin.transcriptPartial',
+      vars: { failed: 2, total: 3 },
+    });
+  });
+
+  it('shows no partial label when the whole recording was transcribed', async () => {
+    const { result } = await renderCheckIn({ partial: { failed: 0, total: 3 } });
+
+    await act(async () => {
+      result.current.commands.startRecording();
+    });
+    await act(async () => result.current.commands.stopRecording());
+    await waitFor(() => expect(result.current.vm.phase).toBe('review'));
+
+    expect(result.current.vm.partialLabel).toBeUndefined();
   });
 });
