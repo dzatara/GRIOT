@@ -69,13 +69,11 @@
 <div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:76.7%"></i>
-  <i class="b-partial" style="width:3.3%"></i>
+  <i class="b-done" style="width:80.0%"></i>
   <i class="b-blocked" style="width:10.0%"></i>
 </div>
 <div class="legend">
-  <span><b>23</b> done</span>
-  <span><b>1</b> partial</span>
+  <span><b>24</b> done</span>
   <span><b>3</b> blocked or parked</span>
   <span><b>3</b> queued</span>
 </div>
@@ -303,10 +301,10 @@
     <tr>
       <td class="id">T27</td>
       <td class="t">Ambient sheet wiring · one widget
-        <span class="ev"><code>runtime.ts</code> builds the graph once and the check-in runs on it (<code>runtime: ok · recorder=true · transcriber=true</code> on the Pixel). Every recorder segment is transcribed; a partial result reports how many parts were missed. <b>Fixed by running the real path:</b> relative manifest paths never resolved to a file the recogniser could open; concurrent manifest writes raced on the same <code>.tmp</code>; dismissing the sheet left the microphone open (180 s on device). <b>Measured:</b> record → resolve → recogniser executes; the recogniser answers <code>NO_SPEECH_DETECTED</code> for laptop-speaker audio (peak 9016, RMS 5.8%), so a transcript still needs speech into the phone itself.</span>
+        <span class="ev"><b>Verified by the user on the Pixel: recording and transcription work.</b> The check-in runs on the real graph (<code>runtime: ok · recorder=true · transcriber=true</code>), every recorder segment is transcribed, and a partial result reports how many parts were missed. Three bugs this closed: manifest paths never resolved to a file the recogniser could open; concurrent manifest writes raced on the same <code>.tmp</code>; dismissing the sheet left the microphone open (180 s on device). The recogniser's <code>NO_SPEECH_DETECTED</code> under automated testing was desk-distance speaker audio at RMS 5.8%, not a pipeline fault.</span>
       </td>
       <td class="lane">Wiring</td>
-      <td><span class="chip c-partial">partial</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T28</td>
