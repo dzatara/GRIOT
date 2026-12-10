@@ -14,7 +14,7 @@ import { InlineError } from '../components/InlineError';
 import { PromptCard } from '../components/PromptCard';
 import { RecordButton } from '../components/RecordButton';
 import { Skeleton } from '../components/Skeleton';
-import { Waveform } from '../components/Waveform';
+import { RecordingField } from '../components/RecordingField';
 
 export interface CheckInSheetProps {
   vm: CheckInVM;
@@ -116,7 +116,9 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
                   vm.phase === 'recording' ? vm.stopLabel : vm.recordLabel
                 }
               />
-              {vm.phase === 'recording' ? <Waveform level={vm.level} /> : null}
+              {vm.phase === 'recording' ? (
+                <RecordingField level={vm.level} />
+              ) : null}
               {vm.phase === 'saved' ? (
                 <Card>
                   <AppText variant="body" tone="secondary">

@@ -80,6 +80,12 @@ export default tseslint.config(
     },
   },
   {
+    // Jest's setup file runs before the module system is in play and must stay CommonJS, exactly like the
+    // Metro and Babel configs.
+    files: ['jest.setup.js'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     // Metro and Babel configs are CommonJS by requirement, not by preference.
     files: ['*.config.js', 'babel.config.js', 'metro.config.js'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
