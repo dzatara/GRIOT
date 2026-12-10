@@ -121,7 +121,8 @@
       "title": "Quand voulez-vous faire le point ?",
       "morning": "Matin",
       "evening": "Soir",
-      "quiet": "Heures calmes"
+      "quiet": "Heures calmes",
+      "body": "Le matin et le soir, aux heures de votre choix. Chaque rappel est une seule question, à laquelle vous répondez en parlant."
     },
     "ai": {
       "title": "Quelle place pour l'IA ?",
@@ -146,8 +147,15 @@
     "permissions": {
       "title": "Une dernière chose",
       "body": "GRIOT a besoin du microphone pour vous entendre et des notifications pour vous rappeler. Le système demande les deux, et vous pouvez refuser.",
-      "cta": "Autoriser et enregistrer 20 secondes"
-    }
+      "cta": "Autoriser et enregistrer 20 secondes",
+      "microphone": "Microphone",
+      "notifications": "Notifications",
+      "note": "Vous pouvez modifier ces deux réglages plus tard dans les Réglages."
+    },
+    "next": "Suivant",
+    "back": "Retour",
+    "skip": "Passer pour l'instant",
+    "finish": "Commencer le journal"
   },
   "settings": {
     "focus": {

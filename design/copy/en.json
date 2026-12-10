@@ -121,7 +121,8 @@
       "title": "When should we check in?",
       "morning": "Morning",
       "evening": "Evening",
-      "quiet": "Quiet hours"
+      "quiet": "Quiet hours",
+      "body": "Morning and evening, at times you choose. Each one is a single question, and you can answer by speaking."
     },
     "ai": {
       "title": "How much AI do you want?",
@@ -146,8 +147,15 @@
     "permissions": {
       "title": "One more thing",
       "body": "GRIOT needs the microphone to hear you and notifications to remind you. Both are asked for by the system, and you can say no to either.",
-      "cta": "Allow and record 20 seconds"
-    }
+      "cta": "Allow and record 20 seconds",
+      "microphone": "Microphone",
+      "notifications": "Notifications",
+      "note": "You can change either of these later in Settings."
+    },
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip for now",
+    "finish": "Start journaling"
   },
   "settings": {
     "focus": {

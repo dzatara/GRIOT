@@ -23,6 +23,8 @@ import { todayEmpty, todayFull } from './src/contracts/fixtures/today';
 import type { ScreenState } from './src/contracts/common';
 import { AppText } from './src/ui/components/AppText';
 import { AudioProbe } from './src/ui/screens/AudioProbe';
+import { FirstRun, needsFirstRun } from './src/app/FirstRun';
+import { useRuntime } from './src/app/useRuntime';
 import { LiveCheckIn } from './src/app/LiveCheckIn';
 import { CheckInSheet } from './src/ui/screens/CheckInSheet';
 import { Entries } from './src/ui/screens/Entries';
@@ -160,6 +162,9 @@ function Shell({ locale, onLocale }: { locale: Locale; onLocale: (next: Locale) 
   const theme = useTheme();
   const [screen, setScreen] = useState<ScreenName>('today');
   const [phase, setPhase] = useState<Phase>('ready');
+  // The gate is state, not a one-time read: finishing onboarding has to open it in this same session.
+  const [finishedFirstRun, setFinishedFirstRun] = useState(false);
+  const { deps } = useRuntime();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg, paddingTop: insets.top }}>
@@ -192,7 +197,12 @@ function Shell({ locale, onLocale }: { locale: Locale; onLocale: (next: Locale) 
         />
       ) : null}
       <View style={{ flex: 1, paddingBottom: insets.bottom }}>
-        <Body screen={__DEV__ ? screen : 'today'} phase={phase} />
+        {needsFirstRun(deps) && deps && !finishedFirstRun ? (
+          // A fresh install meets the flow before anything else: four screens, once, never in navigation.
+          <FirstRun deps={deps} onDone={() => setFinishedFirstRun(true)} />
+        ) : (
+          <Body screen={__DEV__ ? screen : 'today'} phase={phase} />
+        )}
       </View>
     </View>
   );

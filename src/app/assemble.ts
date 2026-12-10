@@ -35,6 +35,8 @@ export interface AssembledDeps {
   runQueue(): Promise<{ offline: boolean }>;
   /** The AI activity screen's rows. */
   activity(limit?: number): AiLogEntry[];
+  /** Settings rows: the first-run gate and the user's chosen AI level both live here. */
+  settings: ReturnType<typeof createSettingsRepo>;
 }
 
 export interface AssemblyOptions {
@@ -131,6 +133,7 @@ export function assemble(options: AssemblyOptions): AssembledDeps {
   };
 
   return {
+    settings,
     checkIn: (type) => ({
       type,
       recorder: options.recorder,
