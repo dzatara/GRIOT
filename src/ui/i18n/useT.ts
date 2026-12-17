@@ -1,20 +1,8 @@
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
 
-import en from '../../../design/copy/en.json';
-import fr from '../../../design/copy/fr.json';
+import { setActiveLocale, translate, type Locale } from './translate';
 
-export type Locale = 'en' | 'fr';
-
-const packs = { en, fr } as const;
-
-function lookup(pack: unknown, key: string): string | undefined {
-  return key.split('.').reduce<unknown>((acc, part) => {
-    if (acc && typeof acc === 'object' && part in (acc as Record<string, unknown>)) {
-      return (acc as Record<string, unknown>)[part];
-    }
-    return undefined;
-  }, pack) as string | undefined;
-}
+export type { Locale };
 
 /**
  * The locale the app is showing.
@@ -26,6 +14,8 @@ function lookup(pack: unknown, key: string): string | undefined {
 const LocaleContext = createContext<Locale>('en');
 
 export function I18nProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
+  // Non-React callers - the runtime graph the check-in sheet is built from - read this instead of a hook.
+  setActiveLocale(locale);
   return createElement(LocaleContext.Provider, { value: locale }, children);
 }
 
@@ -42,17 +32,9 @@ export function useLocale(): Locale {
 export function useT(explicit?: Locale) {
   const current = useLocale();
   const locale = explicit ?? current;
-  return useMemo(() => translate(locale), [locale]);
+  return useMemo(
+    () => (key: string, vars?: Record<string, string | number>) => translate(locale, key, vars),
+    [locale],
+  );
 }
 
-function translate(locale: Locale) {
-  const pack = packs[locale];
-  return (key: string, vars?: Record<string, string | number>): string => {
-    const raw = lookup(pack, key);
-    if (typeof raw !== 'string') {
-      throw new Error(`Missing translation key: ${key}`);
-    }
-    if (!vars) return raw;
-    return raw.replace(/\{\{(\w+)\}\}/g, (_m, name: string) => String(vars[name] ?? ''));
-  };
-}

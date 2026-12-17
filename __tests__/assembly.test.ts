@@ -44,6 +44,7 @@ function setup(overrides: Partial<AssemblyOptions> = {}, state = { calls: 0 }) {
       pause: () => undefined,
       resume: () => undefined,
       level: () => 0.4,
+    tick: async () => undefined,
     },
     transcriber: { transcribe: async () => ({ text: TEXT, engine: 'device:mlkit' }) },
     isOnline: () => true,

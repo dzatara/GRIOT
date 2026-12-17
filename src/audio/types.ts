@@ -100,6 +100,12 @@ export interface RecorderOptions {
   sessionId: string;
   /** Turns a driver path into a bare file name. Defaults to the last path segment. */
   toFileName?: (path: string) => string;
+  /**
+   * Told when a manifest write fails. The audio segments are already on disk at that point, so this is a
+   * metadata fault, not a lost recording - but it must not be silent, and it must not become an unhandled
+   * promise rejection in the middle of someone's check-in.
+   */
+  onPersistFailure?: (cause: unknown) => void;
 }
 
 export const DEFAULT_CHUNK_MS = 30_000;

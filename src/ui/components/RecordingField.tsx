@@ -1,35 +1,82 @@
-import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
-import { Canvas, Path, Skia } from '@shopify/react-native-skia';
-import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { useT } from '../i18n/useT';
 import { useTheme } from '../theme/useTheme';
-import { createField, FIELD, projectField, type FieldPoint, type ProjectedDot } from '../motion/recordingField';
+import { createField, FIELD, presence, type FieldPoint } from '../motion/recordingField';
 
 /**
- * The recording field: points on a sphere, turning, each dot on its own beat, growing with the voice and
- * red while the voice is present.
+ * The recording field, drawn with React Native's own views.
  *
- * Why it is shaped this way:
+ * Why not Skia: it is the better renderer and it was the earlier choice, but it drags Reanimated and
+ * Worklets behind it - three native libraries whose C++ compile does not fit the free build tier. A field
+ * that never reaches the phone is worth less than a humbler one that does. This version needs no new native
+ * module, so it runs on the dev client already installed.
  *
- * - **One loop, on the UI thread.** `useFrameCallback` advances a clock; everything else is derived from it
- *   inside `useDerivedValue`. Nothing calls `setState` per frame, so a busy JS thread - parsing a
- *   transcript, writing to SQLite - cannot stutter the thing the person is watching while they talk.
- * - **Six paths, not 190 components.** Dots are added to a few `SkPath`s per frame; the screen renders a
- *   fixed six nodes whatever the dot count. Depth is carried by size and by two opacity bands.
- * - **The maths is the tested module, not a copy.** `projectField` carries `'worklet'` directives so the
- *   same function that the tests pin runs on the UI thread.
+ * How it stays smooth without a GPU canvas:
+ *
+ * - **Every dot's arc is precomputed once.** One rotation at the field's speed is sampled into a table of
+ *   positions; each dot interpolates along that table from a single shared clock. The animation runs on the
+ *   native driver, so the JS thread stays free while the app records and parses a transcript.
+ * - **One clock, 190 interpolations.** No per-frame `setValue`, no re-render while it turns.
+ * - **Depth as two layers.** Near dots sit in a brighter layer than far ones; that, plus per-dot size, is
+ *   the 3D cue. Per-dot alpha would need a re-render every frame, which is what this avoids.
+ * - **Colour is state, not animation.** Red while capturing, blue when quiet: one re-render per crossing.
  */
 
-const NEAR = 0.55;
-const OPACITY = { far: 0.34, near: 0.82 };
+const SAMPLE_FPS = 30;
+const SPEED = 0.55; // radians per second: the rate the model is tested against
+const CYCLE_SECONDS = (Math.PI * 2) / SPEED;
+const TILT = -0.28;
+
+/** One rotation, sampled: the table every dot interpolates along. */
+function buildTable(points: readonly FieldPoint[], size: number) {
+  const frames = Math.round(CYCLE_SECONDS * SAMPLE_FPS);
+  const centre = size / 2;
+  const baseRadius = size * FIELD.baseRadius;
+  const cosTilt = Math.cos(TILT);
+  const sinTilt = Math.sin(TILT);
+
+  const xs: number[][] = [];
+  const ys: number[][] = [];
+  const depths: number[][] = [];
+
+  for (let index = 0; index < points.length; index += 1) {
+    const point = points[index] as FieldPoint;
+    const rowX: number[] = [];
+    const rowY: number[] = [];
+    const rowDepth: number[] = [];
+
+    for (let frame = 0; frame <= frames; frame += 1) {
+      const seconds = frame / SAMPLE_FPS;
+      // Each dot turns at its own rate and drifts on its own beat, so the cloud shears as it rotates.
+      const angle = seconds * SPEED * point.spin + point.drift * seconds;
+
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const x1 = point.x * cos - point.z * sin;
+      const z1 = point.x * sin + point.z * cos;
+      const y1 = point.y * cosTilt - z1 * sinTilt;
+      const z2 = point.y * sinTilt + z1 * cosTilt;
+      const radius = point.jitter * baseRadius;
+
+      rowX.push(centre + x1 * radius);
+      rowY.push(centre + y1 * radius);
+      rowDepth.push((z2 + 2) / 3);
+    }
+
+    xs.push(rowX);
+    ys.push(rowY);
+    depths.push(rowDepth);
+  }
+
+  return { frames, xs, ys, depths };
+}
 
 export interface RecordingFieldProps {
-  /** 0..1, straight from the recorder. Updates a few times a second; smoothed here per frame. */
+  /** 0..1, from the recorder. */
   level: number;
   paused?: boolean;
-  /** Square edge, in points. */
   size?: number;
 }
 
@@ -37,72 +84,104 @@ export function RecordingField({ level, paused = false, size = 220 }: RecordingF
   const theme = useTheme();
   const t = useT();
 
-  // Seeded, so the field is the same every time the sheet opens rather than reshuffling per mount.
-  const points = useMemo<FieldPoint[]>(() => createField(7, FIELD.points), []);
+  const points = useMemo(() => createField(7, FIELD.points), []);
+  const table = useMemo(() => buildTable(points, size), [points, size]);
 
-  const clock = useSharedValue(0);
-  const target = useSharedValue(0);
-  const pausedFlag = useSharedValue(paused ? 1 : 0);
-  const smoothed = useSharedValue(0);
+  const clock = useRef(new Animated.Value(0)).current;
+  const presenceValue = useRef(new Animated.Value(0)).current;
+  const dim = useRef(new Animated.Value(1)).current;
+  const loop = useRef<Animated.CompositeAnimation | null>(null);
+
+  // Red while the voice is present, blue once the room is quiet - a state, so crossing it costs one render.
+  const [capturing, setCapturing] = useState(false);
 
   useEffect(() => {
-    target.value = Math.max(0, Math.min(1, level));
-  }, [level, target]);
+    const animation = Animated.loop(
+      Animated.timing(clock, {
+        toValue: table.frames,
+        duration: CYCLE_SECONDS * 1000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    loop.current = animation;
+    animation.start();
+
+    return () => {
+      animation.stop();
+      loop.current = null;
+    };
+  }, [clock, table.frames]);
 
   useEffect(() => {
-    pausedFlag.value = paused ? 1 : 0;
-  }, [paused, pausedFlag]);
+    if (!paused) return;
+    loop.current?.stop();
+    Animated.timing(dim, { toValue: 0.3, duration: 220, useNativeDriver: true }).start();
+    setCapturing(false);
+  }, [paused, dim]);
 
-  useFrameCallback((frame) => {
-    'worklet';
-    clock.value = (frame.timeSinceFirstFrame ?? 0) / 1000;
+  useEffect(() => {
+    const clamped = Math.max(0, Math.min(1, level));
+
+    Animated.timing(presenceValue, {
+      toValue: clamped,
+      duration: 160,
+      useNativeDriver: true,
+    }).start();
+
+    if (!paused) setCapturing(presence(clamped) >= 0.5);
+  }, [level, paused, presenceValue]);
+
+  // The cloud grows with the voice: one transform for all 190 dots, driven natively.
+  const cloudScale = presenceValue.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1 + FIELD.scaleGain],
   });
 
-  const shapes = useDerivedValue(() => {
-    'worklet';
-    const isPaused = pausedFlag.value === 1;
-    const wanted = isPaused ? 0 : target.value;
+  const dots = useMemo(() => {
+    const colour = capturing ? theme.color.recording : theme.color.accent;
 
-    // Asymmetric smoothing, same constants as the model: quick to swell, slow to settle.
-    const rate = wanted > smoothed.value ? FIELD.smoothing.attack : FIELD.smoothing.release;
-    smoothed.value += (wanted - smoothed.value) * rate;
+    return points.map((point, index) => {
+      const xs = table.xs[index] ?? [];
+      const ys = table.ys[index] ?? [];
+      const depths = table.depths[index] ?? [];
+      const meanDepth = depths.length
+        ? depths.reduce((total, depth) => total + depth, 0) / depths.length
+        : 0.5;
+      const diameter =
+        FIELD.dotSize.far + meanDepth * (FIELD.dotSize.near - FIELD.dotSize.far);
+      const inputRange = xs.map((_, frame) => frame);
 
-    const dots: ProjectedDot[] = projectField(points, {
-      width: size,
-      height: size,
-      time: clock.value,
-      yaw: clock.value * 0.55,
-      tilt: -0.28,
-      level: smoothed.value,
-      paused: isPaused,
+      return {
+        key: `${index}`,
+        near: meanDepth > 0.5,
+        style: {
+          position: 'absolute' as const,
+          width: diameter * 2,
+          height: diameter * 2,
+          borderRadius: diameter,
+          backgroundColor: colour,
+        },
+        transform: [
+          {
+            translateX: clock.interpolate({
+              inputRange,
+              outputRange: xs.map((x) => x - diameter),
+            }),
+          },
+          {
+            translateY: clock.interpolate({
+              inputRange,
+              outputRange: ys.map((y) => y - diameter),
+            }),
+          },
+        ],
+      };
     });
+  }, [points, table, clock, capturing, theme.color.accent, theme.color.recording]);
 
-    // Skia v2 builds paths through a builder; SkPath itself is immutable now.
-    const farQuiet = Skia.PathBuilder.Make();
-    const nearQuiet = Skia.PathBuilder.Make();
-    const farLoud = Skia.PathBuilder.Make();
-    const nearLoud = Skia.PathBuilder.Make();
-
-    for (let index = 0; index < dots.length; index += 1) {
-      const dot = dots[index] as ProjectedDot;
-      const near = dot.depth > NEAR;
-      const loud = dot.presence > 0.5;
-      const path = loud ? (near ? nearLoud : farLoud) : near ? nearQuiet : farQuiet;
-      path.addCircle(dot.x, dot.y, Math.max(0.6, dot.radius));
-    }
-
-    return {
-      farQuiet: farQuiet.detach(),
-      nearQuiet: nearQuiet.detach(),
-      farLoud: farLoud.detach(),
-      nearLoud: nearLoud.detach(),
-    };
-  }, [points, size, clock, target, pausedFlag, smoothed]);
-
-  const farQuiet = useDerivedValue(() => shapes.value.farQuiet);
-  const nearQuiet = useDerivedValue(() => shapes.value.nearQuiet);
-  const farLoud = useDerivedValue(() => shapes.value.farLoud);
-  const nearLoud = useDerivedValue(() => shapes.value.nearLoud);
+  const nearDots = dots.filter((dot) => dot.near);
+  const farDots = dots.filter((dot) => !dot.near);
 
   return (
     <View
@@ -111,13 +190,20 @@ export function RecordingField({ level, paused = false, size = 220 }: RecordingF
       accessibilityLabel={paused ? t('checkin.paused') : t('checkin.a11y.waveform')}
       style={{ width: size, height: size, alignSelf: 'center' }}
     >
-      <Canvas style={{ width: size, height: size }}>
-        {/* Far dots first: without this a far dot can paint over a near one and the sphere flattens. */}
-        <Path path={farQuiet} color={theme.color.accent} opacity={OPACITY.far} />
-        <Path path={farLoud} color={theme.color.recording} opacity={OPACITY.far} />
-        <Path path={nearQuiet} color={theme.color.accent} opacity={OPACITY.near} />
-        <Path path={nearLoud} color={theme.color.recording} opacity={OPACITY.near} />
-      </Canvas>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: dim }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale: cloudScale }] }]}>
+          {/* Far dots first, then near: that ordering is what makes the cloud read as a sphere. */}
+          {farDots.map((dot) => (
+            <Animated.View
+              key={dot.key}
+              style={[dot.style, { opacity: 0.55, transform: dot.transform }]}
+            />
+          ))}
+          {nearDots.map((dot) => (
+            <Animated.View key={dot.key} style={[dot.style, { transform: dot.transform }]} />
+          ))}
+        </Animated.View>
+      </Animated.View>
     </View>
   );
 }

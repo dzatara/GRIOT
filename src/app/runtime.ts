@@ -17,6 +17,7 @@ import { openDatabase } from '../data/drivers/sqlite';
 import { createSettingsRepo } from '../data/repositories/settings';
 import type { RecorderPort, TranscriberPort } from '../features/checkin/ports';
 import { assemble, type AssembledDeps } from './assemble';
+import { translateSafely } from '../ui/i18n/translate';
 
 /**
  * The seam: the one file that knows which implementations exist.
@@ -106,6 +107,8 @@ export function bootRuntime(options: RuntimeOptions = {}): Runtime {
       void recorder.resume();
     },
     level: () => recorder.status().level,
+    // The recorder has no timer: the sheet's interval drives rotation through this.
+    tick: () => recorder.tick(),
   };
 
   const transcriberPort: TranscriberPort = {
@@ -135,7 +138,7 @@ export function bootRuntime(options: RuntimeOptions = {}): Runtime {
   const deps = assemble({
     db,
     // The copy lookup is supplied by the UI layer; assemble only needs it for a couple of labels.
-    t: (key: string) => key,
+    t: (key: string, vars?: Record<string, string | number>) => translateSafely(key, vars),
     locale: 'en',
     now,
     todayISO,

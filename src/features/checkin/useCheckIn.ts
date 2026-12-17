@@ -80,6 +80,14 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
     const tick = setInterval(() => {
       setLevel(deps.recorder.level());
       setElapsedLabel(formatElapsed(deps.now() - startedAt.current));
+
+      // Nobody was calling this, so the recorder never rotated: a twenty-minute check-in stayed one file,
+      // which is exactly the crash it chunks to avoid. The rejection is real (the recorder refuses to
+      // pretend a session it cannot write is running), so the timer - not the recorder - has to catch it.
+      void deps.recorder.tick().catch((cause: unknown) => {
+        console.warn('checkin: chunk rotation failed', cause);
+        if (alive.current) setPhase('error');
+      });
     }, 200);
     return () => clearInterval(tick);
   }, [phase, deps]);

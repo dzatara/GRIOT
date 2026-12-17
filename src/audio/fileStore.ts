@@ -12,6 +12,15 @@ import type { ManifestStore } from './types';
  * Writes go to a temporary name and are moved into place, so a crash mid-write cannot leave a
  * half-written manifest that recovery would have to reject as corrupt.
  */
+/**
+ * One queue for the whole module, not one per store.
+ *
+ * The earlier version created the queue inside the factory, which looked safe and was not: the recorder
+ * builds a store and so does the recovery path, giving two queues that cannot see each other. The Pixel
+ * then reported `NoSuchFileException: s-….json.tmp` - the same bug the queue was added to fix.
+ */
+const manifestQueue = createWriteQueue();
+
 export function createFileStore(subdirectory = 'audio'): ManifestStore {
   const root = new Directory(Paths.document, subdirectory);
 
@@ -23,9 +32,8 @@ export function createFileStore(subdirectory = 'audio'): ManifestStore {
   };
 
   const target = (sessionId: string) => new File(root, `${sessionId}.json`);
-  // One manifest write at a time per session. Two overlapping writes moved the same temporary file and
-  // the second failed with NoSuchFileException on the Pixel.
-  const queue = createWriteQueue();
+  // One manifest write at a time per session, across every store built from this module.
+  const queue = manifestQueue;
 
   return {
     write(sessionId, contents) {
@@ -43,9 +51,17 @@ export function createFileStore(subdirectory = 'audio'): ManifestStore {
         // component). Landing the content is what matters; a missing temp is only fatal if nothing landed.
         try {
           temporary.move(destination);
-        } catch (cause) {
-          if (!destination.exists) throw cause;
+          return;
+        } catch {
+          if (destination.exists) return;
         }
+
+        // On this device `move` rejects often enough to matter - the Pixel left closed manifests behind
+        // as .json.tmp - so the content is written straight to the destination instead. It is a hair less
+        // atomic, and the reader already validates the JSON, so a torn file is rejected rather than
+        // trusted. Losing the manifest is the worse failure by far.
+        destination.write(contents);
+        if (temporary.exists) temporary.delete();
       });
     },
 

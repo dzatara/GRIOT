@@ -35,6 +35,8 @@ export class ChunkedRecorder {
   private readonly store: ManifestStore;
   private readonly chunkMs: number;
   private readonly toFileName: (path: string) => string;
+  /** Called when a manifest write fails; the audio is already safe, the metadata is not. */
+  private readonly onPersistFailure?: (cause: unknown) => void;
 
   private manifest: RecorderManifest;
   private segmentStartedAt = 0;
@@ -53,6 +55,7 @@ export class ChunkedRecorder {
     this.store = store;
     this.chunkMs = options.chunkMs > 0 ? options.chunkMs : DEFAULT_CHUNK_MS;
     this.toFileName = options.toFileName ?? defaultToFileName;
+    this.onPersistFailure = options.onPersistFailure;
     this.manifest = emptyManifest(options.sessionId, clock.now());
   }
 
@@ -167,7 +170,12 @@ export class ChunkedRecorder {
   async tick(): Promise<void> {
     if (!this.recording || this.paused) return;
     const elapsed = this.clock.now() - this.segmentStartedAt;
-    if (elapsed >= this.chunkMs) await this.rotate();
+    if (elapsed < this.chunkMs) return;
+
+    // Deliberately not caught here: a rotation that cannot be written must end the session, and the
+    // caller owns that decision. The host's timer is responsible for catching it - an unhandled rejection
+    // over a live recording was the device symptom, and swallowing it here would hide the fault instead.
+    await this.rotate();
   }
 
   status(): RecorderStatus {

@@ -59,6 +59,7 @@ function harness(overrides: Behaviours = {}) {
 
   const tCalls: { key: string; vars?: Record<string, string | number> }[] = [];
   let stops = 0;
+  let ticks = 0;
 
   const hookDeps: CheckInDeps = {
     type: 'morning',
@@ -71,6 +72,9 @@ function harness(overrides: Behaviours = {}) {
       pause: () => undefined,
       resume: () => undefined,
       level: () => 0.42,
+      tick: async () => {
+        ticks += 1;
+      },
     },
     transcriber: {
       transcribe: async () => {
@@ -122,7 +126,7 @@ function harness(overrides: Behaviours = {}) {
     todayISO: () => '2026-12-09',
   };
 
-  return { hookDeps, days, entries, items, jobs, tCalls, stops: () => stops };
+  return { hookDeps, days, entries, items, jobs, tCalls, stops: () => stops, ticks: () => ticks };
 }
 
 async function renderCheckIn(behaviours: Behaviours = {}) {
@@ -364,5 +368,26 @@ describe('the mapper is where rows stop being rows', () => {
     // would be refused as 'already-recording'.
     expect(stops()).toBe(before + 1);
     expect(result.current.vm.phase).toBe('ready');
+  });
+
+  it('drives the recorder while recording, so a long check-in is chunked', async () => {
+    jest.useFakeTimers();
+    try {
+      const { result, ticks } = await renderCheckIn();
+      await act(async () => {
+        result.current.commands.startRecording();
+      });
+
+      const before = ticks();
+      await act(async () => {
+        jest.advanceTimersByTime(1_000);
+      });
+
+      // The recorder owns no timer. Before this was wired, a twenty-minute check-in stayed one file and
+      // a crash at minute nineteen lost all of it - the failure the chunker exists to prevent.
+      expect(ticks()).toBeGreaterThan(before);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

@@ -14,6 +14,11 @@ export interface RecorderPort {
   resume(): void;
   /** 0..1, from the microphone. Zero means the microphone is off, not that the room is quiet. */
   level(): number;
+  /**
+   * Advances the chunker. The recorder owns no timer of its own, so whoever is recording has to call this:
+   * without it, rotation never happens and a long check-in stays a single file.
+   */
+  tick(): Promise<void>;
 }
 
 export interface TranscriberPort {

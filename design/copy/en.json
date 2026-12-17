@@ -62,13 +62,16 @@
   },
   "checkin": {
     "morning": {
-      "prompt": "What's today's plan?"
+      "prompt": "What's today's plan?",
+      "title": "Morning check-in"
     },
     "evening": {
-      "prompt": "How did the day go?"
+      "prompt": "How did the day go?",
+      "title": "Evening check-in"
     },
     "quick": {
-      "prompt": "What is on your mind?"
+      "prompt": "What is on your mind?",
+      "title": "Quick check-in"
     },
     "record": "Record",
     "stop": "Stop",
@@ -85,7 +88,8 @@
       "waveform": "Recording level",
       "dismiss": "Dismiss check-in"
     },
-    "transcriptPartial": "{{failed}} of {{total}} parts of this recording could not be transcribed. Your words are saved, and the audio is kept."
+    "transcriptPartial": "{{failed}} of {{total}} parts of this recording could not be transcribed. Your words are saved, and the audio is kept.",
+    "draft": "Draft kept"
   },
   "review": {
     "title": "Review",
