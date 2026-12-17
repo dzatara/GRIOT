@@ -24,6 +24,11 @@ import type { ScreenState } from './src/contracts/common';
 import { AppText } from './src/ui/components/AppText';
 import { AudioProbe } from './src/ui/screens/AudioProbe';
 import { FirstRun, needsFirstRun } from './src/app/FirstRun';
+import { ErrorBoundary } from './src/app/ErrorBoundary';
+import { crashLog, installCrashHandler } from './src/app/crashRecording';
+
+// Before the first render: a fault during boot is exactly the one with no trace otherwise.
+installCrashHandler();
 import { useRuntime } from './src/app/useRuntime';
 import { LiveCheckIn } from './src/app/LiveCheckIn';
 import { CheckInSheet } from './src/ui/screens/CheckInSheet';
@@ -216,7 +221,11 @@ export default function App() {
       <I18nProvider locale={locale}>
       <ThemeProvider scheme="system">
         <StatusBar style="auto" />
-        <Shell locale={locale} onLocale={setLocale} />
+        {/* Inside both providers so the fallback gets the theme and the copy; outside Shell so a fault in
+            any screen lands here rather than on a red screen. */}
+        <ErrorBoundary onError={(error, info) => void crashLog.record(error, info.source)}>
+          <Shell locale={locale} onLocale={setLocale} />
+        </ErrorBoundary>
       </ThemeProvider>
       </I18nProvider>
     </SafeAreaProvider>

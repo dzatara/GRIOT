@@ -11,7 +11,9 @@
     "back": "Retour",
     "close": "Fermer",
     "search": "Rechercher",
-    "loading": "Chargement"
+    "loading": "Chargement",
+    "errorTitle": "Une erreur est survenue",
+    "errorBody": "L'application a rencontré une erreur inattendue. Vos enregistrements restent sur cet appareil. Réessayez ou relancez l'application."
   },
   "kind": {
     "task": "Tâche",

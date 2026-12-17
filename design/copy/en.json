@@ -11,7 +11,9 @@
     "back": "Back",
     "close": "Close",
     "search": "Search",
-    "loading": "Loading"
+    "loading": "Loading",
+    "errorTitle": "Something went wrong",
+    "errorBody": "The app hit an unexpected error. Your recordings are still on this device. Try again, or restart the app."
   },
   "kind": {
     "task": "Task",
