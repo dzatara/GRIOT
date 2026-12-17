@@ -6,7 +6,7 @@ import type { DaysRepo } from '../../data/repositories/days';
 import type { EntriesRepo } from '../../data/repositories/entries';
 import type { ItemsRepo } from '../../data/repositories/items';
 import type { SearchRepo } from '../../data/repositories/search';
-import type { EntryRecord } from '../../data/records';
+import type { ItemRecord, EntryRecord } from '../../data/records';
 
 /**
  * Entries: the masonry, the calendar and search over one page at a time.
@@ -37,6 +37,40 @@ export interface EntriesDeps {
 export interface UseEntries {
   vm: EntriesVM;
   commands: EntriesCommands;
+}
+
+/**
+ * The card's subtext (T35): the tags of what is inside the day, including the media it carries.
+ *
+ * Item kinds come first and in order of how often they appear, because a day of six tasks and one thought
+ * is a day of tasks. Media is named by type - "Audio", "2 photos" - and only when the entry actually has
+ * it. Nothing here is generated: every label is a fact about a record.
+ */
+function buildTags(
+  items: readonly ItemRecord[],
+  entries: readonly { audioPath: string | null }[],
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string[] {
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
+
+  const kinds = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([kind]) => t(`kind.${kind}`));
+
+  const tags: string[] = [];
+  if (entries.some((entry) => Boolean(entry.audioPath))) tags.push(t('tag.audio'));
+
+  // Photos arrive with T34; the shape is here so the card lights up when they do.
+  const media = (items as readonly { mediaKind?: 'photo' | 'video' }[]).flatMap((item) =>
+    item.mediaKind ? [item.mediaKind] : [],
+  );
+  if (media.length > 0) tags.push(t('tag.media', { count: media.length }));
+
+  // Four is what fits on one line at caption size; the rest is a count, not a silent truncation.
+  const all = [...kinds, ...tags];
+  if (all.length <= 4) return all;
+  return [...all.slice(0, 3), `+${all.length - 3}`];
 }
 
 const MONTHS: Record<'en' | 'fr', string[]> = {
@@ -89,7 +123,7 @@ export function useEntries(deps: EntriesDeps): UseEntries {
         createdTimeLabel: new Date(first.createdAt).toISOString().slice(11, 16),
         // The entry's own words, never a generated summary.
         preview: (first.transcript ?? first.rawText ?? '').split('\n')[0]!.slice(0, 160),
-        kindLabels: items.slice(0, 2).map((item) => deps.t(`kind.${item.kind}`)),
+        tagLabels: buildTags(items, rows, deps.t),
         hasAudio: rows.some((entry) => Boolean(entry.audioPath)),
         itemCount: items.length,
         media: [],

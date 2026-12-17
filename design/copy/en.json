@@ -224,5 +224,9 @@
   "nav": {
     "today": "Today",
     "entries": "Entries"
+  },
+  "tag": {
+    "audio": "Audio",
+    "media": "{count} media"
   }
 }

@@ -383,18 +383,15 @@ function EntryCardView({
 
       <MediaBlock items={card.media} overflow={card.moreMedia} styles={styles} />
 
-      {card.kindLabels.length > 0 || card.hasAudio ? (
+      {/* The card's subtext: what is actually inside this day — its item kinds and the media it carries.
+          It used to be two capped kinds plus an audio dot; the review asked for the contents themselves. */}
+      {card.tagLabels.length > 0 ? (
         <View style={styles.cardFoot}>
-          {card.kindLabels.slice(0, 2).map((label) => (
+          {card.tagLabels.map((label) => (
             <View key={label} style={styles.kindChip}>
               <Text style={styles.kindChipText}>{label}</Text>
             </View>
           ))}
-          {card.hasAudio ? (
-            <View style={styles.audioDot}>
-              <View style={styles.audioCore} />
-            </View>
-          ) : null}
           <Text style={styles.countLabel}>{countLabel}</Text>
         </View>
       ) : null}

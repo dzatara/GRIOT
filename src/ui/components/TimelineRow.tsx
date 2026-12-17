@@ -111,10 +111,22 @@ export function TimelineRow({
           }}
           style={styles.row}
         >
+          {/* The left rail, defined at last: a time when the item has one, a quiet dot when it does not,
+              and the duration under the time for anything that carries one. An empty column looked like a
+              broken row; a dot says "this one belongs to no hour" without pretending to be a time. */}
           <View style={styles.timeRail}>
-            <AppText variant="caption" tone="secondary">
-              {item.startLabel ?? ''}
-            </AppText>
+            {item.startLabel ? (
+              <AppText variant="caption" tone="secondary">
+                {item.startLabel}
+              </AppText>
+            ) : (
+              <View style={styles.noTime} />
+            )}
+            {item.durationLabel ? (
+              <AppText variant="caption" tone="tertiary">
+                {item.durationLabel}
+              </AppText>
+            ) : null}
           </View>
 
           <View style={styles.body}>
@@ -202,7 +214,15 @@ function makeStyles(theme: Theme) {
       // Opaque, or the labels behind show through the row as it slides.
       backgroundColor: color.bg,
     },
-    timeRail: { width: space[8] },
+    // 64pt holds "09:00" at caption size with room for the duration beneath it.
+    timeRail: { width: space[8], gap: space[1] },
+    noTime: {
+      width: space[2],
+      height: space[2],
+      borderRadius: space[2] / 2,
+      backgroundColor: color.hairline,
+      marginTop: space[1],
+    },
     body: { flex: 1, gap: space[1] },
     done: { color: color.textSecondary, textDecorationLine: 'line-through' },
     mark: { width: size.icon, height: size.icon, alignItems: 'center', justifyContent: 'center' },

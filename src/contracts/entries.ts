@@ -23,8 +23,12 @@ export interface EntryCardVM {
   createdTimeLabel: string;
   /** One entry's own words, single line. Never a generated summary. */
   preview: string;
-  /** Up to two kind labels for the footer chips. */
-  kindLabels: string[];
+  /**
+   * The card's subtext: what is inside this day, as tags. Item kinds first, then the media it carries
+   * (audio, photo, video), deduplicated and capped for the space available. Derived from the entry's own
+   * records - never a generated summary.
+   */
+  tagLabels: string[];
   hasAudio: boolean;
   itemCount: number;
   media: MediaRefVM[];

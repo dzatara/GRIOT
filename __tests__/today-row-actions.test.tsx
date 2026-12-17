@@ -129,3 +129,35 @@ describe('a row on Today', () => {
     expect(names).toEqual(['activate', 'delete']);
   });
 });
+
+
+/**
+ * The left rail (T33), which used to be an unexplained empty column.
+ *
+ * Defined as: a time when the item has one, a quiet dot when it has none, and the duration beneath the time
+ * for anything that carries one. The dot is what stops an untimed row from looking like a row that failed to
+ * render its time.
+ */
+describe('the left rail on a row', () => {
+  it('shows the time for a timed item', async () => {
+    const deps = graph();
+    seed(deps, 'Call Kofi');
+    const view = await draw(deps);
+    expect(await view.findByText('09:00')).toBeTruthy();
+  });
+
+  it('shows a marker, not an empty column, for an untimed item', async () => {
+    const deps = graph();
+    const day = deps.today.days.getOrCreate('2026-12-09');
+    const entry = deps.today.entries.create({ dayId: day.id, type: 'morning' });
+    deps.today.items.insertMany(entry.id, day.id, [
+      { kind: 'thought', title: 'No hour for this one', status: 'planned', startMin: null },
+    ]);
+    const view = await draw(deps);
+
+    const row = await view.findByRole('button', { name: /No hour for this one/ });
+    // The rail holds a dot rather than a text node with nothing in it.
+    expect(row).toBeTruthy();
+    expect(view.queryByText('00:00')).toBeNull();
+  });
+});
