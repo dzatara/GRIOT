@@ -1,0 +1,19 @@
+<lint-module
+    format="1"
+    dir="/Volumes/MiniEXT2 2/Users/selomafatsiawo/Hermes-Workspace/Projects/GRIOT/modules/speech-recognition/android"
+    name=":speech-recognition"
+    type="LIBRARY"
+    maven="expo.modules.griotspeech:speech-recognition:0.1.0"
+    agpVersion="9.2.1"
+    buildFolder="build"
+    bootClassPath="/private/tmp/android-sdk/platforms/android-37.0/android.jar:/private/tmp/android-sdk/build-tools/36.0.0/core-lambda-stubs.jar"
+    javaSourceLevel="17"
+    compileTarget="android-37.0"
+    neverShrinking="true"
+    highlightGradualR8Api="false">
+  <lintOptions
+      absolutePaths="true"
+      checkReleaseBuilds="true"
+      explainIssues="true"/>
+  <variant name="release"/>
+</lint-module>

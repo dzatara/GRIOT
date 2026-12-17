@@ -1,6 +1,7 @@
 # T29 — beta build, crash reporting, release
 
-**Status:** crash reporting done · beta build and release blocked on two decisions below.
+**Status:** crash reporting done · beta APK built and installed · recording unreachable in a release build
+because the shell is development-only (T23).
 
 ## 1. Crash reporting — done, vendor-free
 
@@ -49,6 +50,28 @@ Options, with what each actually costs:
 
 Nothing else about the app blocks a build: 391 tests, `tsc` clean, no native modules added since the last
 successful APK except none.
+
+## 2a. What was actually built — local SDK, installed on the device
+
+- SDK at `/tmp/android-sdk` (3.1 GB): space-free path, because Google's `sdkmanager` assembles its java
+  command with `eval` and this home has a space in it. Root volume had 28 GB free; `/tmp` is wiped on
+  reboot, and `scripts/build-beta-apk.sh` re-creates what is needed.
+- **Plain Gradle release** built in 8m42s (24 MB). It would not install over the existing app:
+  `INSTALL_FAILED_UPDATE_INCOMPATIBLE` — local debug signature against EAS's. Forcing it would have meant
+  uninstalling, which deletes the journal on the phone. Refused.
+- **`eas build --local --profile preview`** produced `griot-beta.apk` (24.3 MB), signed with the project's
+  EAS keystore. Installed over the existing app: `lastUpdateTime` moved to today, and the app opened on
+  Today without onboarding — the stored settings survived, so the journal on the device is intact.
+- Boots standalone: no dev launcher, no Metro (`assets/index.android.bundle` is in the APK).
+
+### The problem this surfaced, which is not a build problem
+
+In the release build, **the Record button does nothing.** `App.tsx` is a development shell: an array of
+screen names behind `__DEV__` exists only to look at screens, and the real navigation tree was never built
+(docs/backlog.md, "Navigation pass"). With `__DEV__` false there is no route to the check-in sheet, so the
+beta APK cannot record. The build works; the app is not yet usable.
+
+That makes T23 a beta blocker, not just a store blocker.
 
 ## 3. Release checklist — the parts that do not need a decision
 

@@ -1,0 +1,9 @@
+expo.modules.griotspeech.speech-recognition-pngs-0 /Volumes/MiniEXT2 2/Users/selomafatsiawo/Hermes-Workspace/Projects/GRIOT/modules/speech-recognition/android/build/generated/res/pngs/release
+expo.modules.griotspeech.speech-recognition-updated_navigation_xml-1 /Volumes/MiniEXT2 2/Users/selomafatsiawo/Hermes-Workspace/Projects/GRIOT/modules/speech-recognition/android/build/generated/updated_navigation_xml/release
+expo.modules.griotspeech.speech-recognition-mergeReleaseResources-2 /Volumes/MiniEXT2 2/Users/selomafatsiawo/Hermes-Workspace/Projects/GRIOT/modules/speech-recognition/android/build/intermediates/incremental/release/mergeReleaseResources/merged.dir
+expo.modules.griotspeech.speech-recognition-mergeReleaseResources-3 /Volumes/MiniEXT2 2/Users/selomafatsiawo/Hermes-Workspace/Projects/GRIOT/modules/speech-recognition/android/build/intermediates/incremental/release/mergeReleaseResources/stripped.dir
+expo.modules.griotspeech.speech-recognition-release-4 /Volumes/MiniEXT2 2/Users/selomafatsiawo/Hermes-Workspace/Projects/GRIOT/modules/speech-recognition/android/build/intermediates/merged_res/release/mergeReleaseResources
+expo.modules.griotspeech.speech-recognition-release-5 /Volumes/MiniEXT2 2/Users/selomafatsiawo/Hermes-Workspace/Projects/GRIOT/modules/speech-recognition/android/build/intermediates/packaged_res/release/packageReleaseResources
+expo.modules.griotspeech.speech-recognition-main-6 /Volumes/MiniEXT2 2/Users/selomafatsiawo/Hermes-Workspace/Projects/GRIOT/modules/speech-recognition/android/src/main/res
+expo.modules.griotspeech.speech-recognition-release-7 /Volumes/MiniEXT2 2/Users/selomafatsiawo/Hermes-Workspace/Projects/GRIOT/modules/speech-recognition/android/src/release/res
+gradleHome-0 /Volumes/MiniEXT2 2/Users/selomafatsiawo/.gradle

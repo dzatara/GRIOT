@@ -1,0 +1,36 @@
+{
+    "logs": [
+        {
+            "outputFile": "expo.modules.griotspeech.speech-recognition-mergeReleaseResources-29:/values-v16/values-v16.xml",
+            "map": [
+                {
+                    "source": "/Volumes/MiniEXT2 2/Users/selomafatsiawo/.gradle/caches/9.4.1/transforms/54438e123a6588e5a1f85a169d5dd246/transformed/appcompat-1.7.0/res/values-v16/values-v16.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "5",
+                        "endColumns": "12",
+                        "endOffsets": "223"
+                    }
+                }
+            ]
+        },
+        {
+            "outputFile": "expo.modules.griotspeech.speech-recognition-release-31:/values-v16/values-v16.xml",
+            "map": [
+                {
+                    "source": "/Volumes/MiniEXT2 2/Users/selomafatsiawo/.gradle/caches/9.4.1/transforms/54438e123a6588e5a1f85a169d5dd246/transformed/appcompat-1.7.0/res/values-v16/values-v16.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "5",
+                        "endColumns": "12",
+                        "endOffsets": "223"
+                    }
+                }
+            ]
+        }
+    ]
+}
