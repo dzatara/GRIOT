@@ -13,6 +13,8 @@ import { useTheme, type Theme } from '../ui/theme/useTheme';
 import type { AssembledDeps } from './assemble';
 import { LiveCheckIn } from './LiveCheckIn';
 import { LiveEntryDetail } from './LiveEntryDetail';
+import { useSettingsSheet } from '../features/settings/useSettingsSheet';
+import { SettingsSheet } from '../ui/components/SettingsSheet';
 import type { EntryPlayer } from '../audio/player';
 
 /**
@@ -39,10 +41,22 @@ const READY: ScreenState = { status: 'ready' };
 export function Root({
   deps,
   player,
+  onLocale,
+  onShareCrashLog,
+  locale,
 }: {
   deps: AssembledDeps;
   /** From the app, which owns the native layer; keeps this module importable by tests. */
   player?: EntryPlayer;
+  /** The app owns the locale; the settings sheet reports a choice, it does not hold one. */
+  onLocale?: (next: 'en' | 'fr') => void;
+  /** Sharing the crash log is the whole delivery mechanism on-device (P5). */
+  onShareCrashLog?: () => void;
+  /**
+   * The live locale. The graph's own locale is fixed at boot, so without this the sheet would read the
+   * language it started in and a second tap would send the same choice again - a one-way switch.
+   */
+  locale?: 'en' | 'fr';
 }) {
   const theme = useTheme();
   const t = useT();
@@ -53,6 +67,7 @@ export function Root({
   const [checkIn, setCheckIn] = useState<CheckInType | null>(null);
   // A pushed screen, not a tab: opening an entry covers the tabs and returns to them on back.
   const [openEntryId, setOpenEntryId] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // The shell owns what happens when a screen asks for the sheet; the hook stays unaware of navigation.
   const todayDeps = useMemo(
@@ -145,7 +160,26 @@ export function Root({
             </Pressable>
           );
         })}
+        {/* The way into settings. A gear rather than a third tab: settings is somewhere you visit. */}
+        <Pressable
+          onPress={() => setSettingsOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.open')}
+          style={styles.tab}
+        >
+          <AppText variant="bodyStrong">⚙</AppText>
+        </Pressable>
       </View>
+
+      {settingsOpen ? (
+        <SettingsOverlay
+          deps={deps}
+          locale={locale}
+          onLocale={onLocale}
+          onShareCrashLog={onShareCrashLog}
+          onClose={() => setSettingsOpen(false)}
+        />
+      ) : null}
 
       {checkIn ? (
         // The sheet sits above the tab bar: dismissing it returns to the tab that opened it.
@@ -189,4 +223,52 @@ function makeStyles(theme: Theme) {
     },
     tabSelected: { backgroundColor: color.accentSoft },
   });
+}
+
+/**
+ * Settings, with its dependencies gathered here so the hook stays free of the graph.
+ *
+ * The persona line is computed from the last two weeks of items: a focus is a present-tense claim, and the
+ * data for it already exists in the journal.
+ */
+function SettingsOverlay({
+  deps,
+  locale,
+  onLocale,
+  onShareCrashLog,
+  onClose,
+}: {
+  deps: AssembledDeps;
+  locale?: 'en' | 'fr';
+  onLocale?: (next: 'en' | 'fr') => void;
+  onShareCrashLog?: () => void;
+  onClose: () => void;
+}) {
+  const { vm, commands } = useSettingsSheet(
+    {
+      settings: deps.settings,
+      t: deps.entryDetail.t,
+      locale: locale ?? deps.entryDetail.locale,
+      onLocale: onLocale ?? (() => undefined),
+      // The graph's clock, not the wall clock: the persona's recency weighting must agree with the
+      // timestamps the items were written with.
+      now: deps.today.now,
+      focusItems: () => {
+        // Two weeks of days, their entries, their items - the repositories expose exactly this and nothing
+        // wider, so the line cannot quietly become a lifetime average.
+        const days = deps.entryDetail.days.recent(14);
+        return days.flatMap((day) =>
+          deps.entryDetail.entries.listByDay(day.id).flatMap((entry) =>
+            deps.entryDetail.items
+              .listByEntry(entry.id)
+              .map((item) => ({ kind: item.kind, createdAt: item.createdAt })),
+          ),
+        );
+      },
+      onShareCrashLog: onShareCrashLog ?? (() => undefined),
+    },
+    onClose,
+  );
+
+  return <SettingsSheet vm={vm} commands={commands} visible />;
 }

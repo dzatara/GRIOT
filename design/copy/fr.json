@@ -15,7 +15,9 @@
     "errorTitle": "Une erreur est survenue",
     "errorBody": "L'application a rencontré une erreur inattendue. Vos enregistrements restent sur cet appareil. Réessayez ou relancez l'application.",
     "sendReport": "Envoyer le journal d'erreurs",
-    "sendReportHint": "Ouvre le partage avec le journal en texte. Rien n'est téléversé."
+    "sendReportHint": "Ouvre le partage avec le journal en texte. Rien n'est téléversé.",
+    "on": "Activé",
+    "off": "Désactivé"
   },
   "kind": {
     "task": "Tâche",
@@ -181,14 +183,24 @@
       "blended": "Mixte",
       "pattern": "Surtout {{kind}}"
     },
-    "language": "Langue",
     "appearance": "Apparence",
     "engine": {
       "title": "Moteur de transcription"
     },
     "activity": {
       "chars": "{{count}} caractères"
-    }
+    },
+    "title": "Réglages",
+    "persona": "Votre focus",
+    "private": "Garder les entrées hors du cloud",
+    "crashLog": "Journal d'erreurs",
+    "open": "Réglages",
+    "languageLabel": "Langue",
+    "language": {
+      "en": "English",
+      "fr": "Français"
+    },
+    "crashLogAction": "Partager"
   },
   "entries": {
     "title": "Entrées",
@@ -246,5 +258,9 @@
       "title": "Cette entrée n'a pas de mots",
       "body": "L'enregistrement existe, mais rien n'en a été écrit."
     }
+  },
+  "persona": {
+    "empty": "Pas encore assez",
+    "mixed": "Mixte"
   }
 }

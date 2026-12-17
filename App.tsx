@@ -198,7 +198,13 @@ function Shell({
     if (needsFirstRun(deps) && !finishedFirstRun) {
       return <FirstRun deps={deps} onDone={() => setFinishedFirstRun(true)} />;
     }
-    return <Root deps={deps} player={player} />;
+    return <Root
+        deps={deps}
+        player={player}
+        onLocale={onLocale}
+        locale={locale}
+        onShareCrashLog={() => void shareCrashReport()}
+      />;
   }
 
   return (

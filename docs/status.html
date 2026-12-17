@@ -69,15 +69,15 @@
 <div class="meta" style="margin-bottom:2px">updated 17 Dec 2026 · 43 tasks · build under review: <b>v0.0</b> (app version 0.1.0) · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:81.4%"></i>
-  <i class="b-partial" style="width:2.3%"></i>
-  <i class="b-blocked" style="width:7.0%"></i>
-<i class="b-next" style="width:9.3%"></i></div>
+  <i class="b-done" style="width:80.0%"></i>
+  <i class="b-partial" style="width:2.2%"></i>
+  <i class="b-blocked" style="width:6.7%"></i>
+<i class="b-next" style="width:11.1%"></i></div>
 <div class="legend">
-  <span><b>35</b> done</span>
+  <span><b>36</b> done</span>
   <span><b>1</b> partial</span>
   <span><b>3</b> blocked or parked</span>
-  <span><b>4</b> from the v0.0 review</span>
+  <span><b>5</b> from the v0.0 review</span>
 </div>
 
 <p class="meta" style="margin:14px 0 2px">T30&#8211;T42 come from Selom&#8217;s first hands-on review of the v0.0 build, 17 Dec 2026.
@@ -389,10 +389,10 @@ one schema migration for T32+T42 &#183; T34 last, alone with its native rebuild.
     <tr>
       <td class="id">T37</td>
       <td class="t">A way into profile, persona and app settings <b>&#183; decided: gear + flyout</b>
-        <span class="ev">&#8220;currently no button/icon for profile and persona settings as well as general app settings etc. Will a flyout menu solve this?&#8221; The shell has no route to Settings. Decide gear-plus-flyout versus a third tab, then build on the settings repository that exists.</span>
+        <span class="ev">&#8220;currently no button/icon for profile and persona settings as well as general app settings etc. Will a flyout menu solve this?&#8221; The shell has no route to Settings. Decide gear-plus-flyout versus a third tab, then build on the settings repository that exists. <b>Done:</b> a gear at the end of the tab bar opens a settings sheet with the persona line (computed from the last two weeks of items), the language switch, "Keep entries off the cloud", and the crash-log handover. <b>Seen on the Pixel:</b> the sheet opens, and the language row flips English → Français → English in both directions. That last part was a bug first: the sheet read the boot-time locale, so a second tap sent the same choice again - the device caught it, the test now covers it with a harness that actually holds the locale.</span>
       </td>
       <td class="lane">UI</td>
-      <td><span class="chip c-todo">todo</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T38</td>
@@ -433,6 +433,22 @@ one schema migration for T32+T42 &#183; T34 last, alone with its native rebuild.
       </td>
       <td class="lane">Function</td>
       <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T43</td>
+      <td class="t">Choose where transcription runs, in settings
+        <span class="ev">Left out of T37 on purpose. The provider list needs each engine's real availability for this build and key (the contract already separates <code>available</code> from <code>selected</code> for exactly this reason), and a radio list of options that cannot run is a lie with a selection dot. Wire the registry, then the list.</span>
+      </td>
+      <td class="lane">Function</td>
+      <td class="chip chip-gap"><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T44</td>
+      <td class="t">Delete everything, with a confirmation that means it
+        <span class="ev">Left out of T37 on purpose: destructive, and it deserves its own two-step confirmation rather than a row at the bottom of a sheet. Needs a wipe across every table plus the files directory, a typed confirmation, and a test that proves it leaves nothing behind.</span>
+      </td>
+      <td class="lane">Function</td>
+      <td class="chip chip-gap"><span class="chip c-todo">todo</span></td>
     </tr>
   </tbody>
 </table>

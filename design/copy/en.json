@@ -15,7 +15,9 @@
     "errorTitle": "Something went wrong",
     "errorBody": "The app hit an unexpected error. Your recordings are still on this device. Try again, or restart the app.",
     "sendReport": "Send the crash log",
-    "sendReportHint": "Opens the share sheet with the log as text. Nothing is uploaded."
+    "sendReportHint": "Opens the share sheet with the log as text. Nothing is uploaded.",
+    "on": "On",
+    "off": "Off"
   },
   "kind": {
     "task": "Task",
@@ -181,14 +183,24 @@
       "blended": "Mixed",
       "pattern": "Mostly {{kind}}"
     },
-    "language": "Language",
     "appearance": "Appearance",
     "engine": {
       "title": "Transcription engine"
     },
     "activity": {
       "chars": "{{count}} characters"
-    }
+    },
+    "title": "Settings",
+    "persona": "Your focus",
+    "private": "Keep entries off the cloud",
+    "crashLog": "Crash log",
+    "open": "Settings",
+    "languageLabel": "Language",
+    "language": {
+      "en": "English",
+      "fr": "Français"
+    },
+    "crashLogAction": "Share"
   },
   "entries": {
     "title": "Entries",
@@ -246,5 +258,9 @@
       "title": "This entry has no words",
       "body": "The recording exists, but nothing was written from it."
     }
+  },
+  "persona": {
+    "empty": "Not enough yet",
+    "mixed": "Mixed"
   }
 }
