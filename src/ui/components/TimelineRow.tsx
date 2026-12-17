@@ -110,7 +110,9 @@ export function TimelineRow({
             if (action === 'activate') onComplete();
             if (action === 'delete') onDelete();
           }}
-          style={styles.row}
+          // A reminder is tinted rather than stamped with an icon: the colour reads at a glance and does
+          // not put a glyph in the middle of the title.
+          style={[styles.row, item.reminder ? styles.reminderRow : null]}
         >
           {/* The left rail, defined at last: a time when the item has one, a quiet dot when it does not,
               and the duration under the time for anything that carries one. An empty column looked like a
@@ -121,7 +123,15 @@ export function TimelineRow({
                 {item.startLabel}
               </AppText>
             ) : (
-              <View style={styles.noTime} />
+              // A status light, not a dot: it carries the state (planned, partly, done, skipped) where the
+              // time would be, so an untimed row still says where it stands. The old 8pt hairline dot was
+              // invisible in practice - a marker nobody can see is not a marker.
+              <View
+                style={[
+                  styles.statusLight,
+                  { backgroundColor: statusLightColour(item, theme) },
+                ]}
+              />
             )}
             {item.durationLabel ? (
               <AppText variant="caption" tone="tertiary">
@@ -134,11 +144,6 @@ export function TimelineRow({
             <View style={styles.titleRow}>
               {/* A reminder looks like a task and is one; the bell is the difference between "call Mum"
                   and "call Mum, I asked to be reminded". */}
-              {item.reminder ? (
-                <AppText variant="caption" tone="accent">
-                  🔔
-                </AppText>
-              ) : null}
               <AppText variant="body" style={[styles.titleText, item.complete ? styles.done : undefined]}>
                 {item.title}
               </AppText>
@@ -150,6 +155,15 @@ export function TimelineRow({
       </Animated.View>
     </View>
   );
+}
+
+/** The light's colour: what the row's state is, at a glance, where a time would otherwise sit. */
+function statusLightColour(item: TimelineItemVM, theme: Theme): string {
+  if (item.status === 'done') return theme.color.accent;
+  if (item.status === 'partial') return theme.color.accent;
+  if (item.status === 'skipped') return theme.color.textTertiary;
+  // Planned and untimed: the quieter end of the palette, still clearly a thing rather than a gap.
+  return theme.color.textSecondary;
 }
 
 /**
@@ -225,13 +239,14 @@ function makeStyles(theme: Theme) {
       backgroundColor: color.bg,
     },
     // 64pt holds "09:00" at caption size with room for the duration beneath it.
+    reminderRow: { backgroundColor: color.attentionSoft },
     timeRail: { width: space[8], gap: space[1] },
-    noTime: {
-      width: space[2],
-      height: space[2],
-      borderRadius: space[2] / 2,
-      backgroundColor: color.hairline,
+    statusLight: {
+      width: space[3],
+      height: space[3],
+      borderRadius: space[3] / 2,
       marginTop: space[1],
+      marginLeft: space[1],
     },
     body: { flex: 1, gap: space[1] },
     titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[1] },

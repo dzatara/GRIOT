@@ -8,6 +8,7 @@ import { Root } from '../src/app/Root';
 import { applyMigrations } from '../src/data/migrate';
 import { I18nProvider } from '../src/ui/i18n/useT';
 import { ThemeProvider } from '../src/ui/theme/useTheme';
+import { tokens } from '../src/ui/tokens.generated';
 
 /**
  * The row's two verbs from the v0.0 review (T30): complete, and delete.
@@ -179,11 +180,15 @@ describe('a reminder on Today', () => {
 
     const view = await draw(deps);
 
-    // The bell is drawn and the row says so, because a reminder that looks like every other task is a
-    // promise the app broke quietly.
-    await waitFor(() => expect(view.getByText('🔔')).toBeTruthy());
-    // The row's own copy comes from the real translator, so it says the word, not the key.
-    expect(view.getByRole('button', { name: /reminder/ })).toBeTruthy();
+    // The row is tinted and says so, because a reminder that looks like every other task is a promise the
+    // app broke quietly.
+    const row = await view.findByRole('button', { name: /reminder/ });
+    const style = ([] as unknown[]).concat(row.props.style as never) as { backgroundColor?: string }[];
+    const flat = style.reduce<{ backgroundColor?: string }>(
+      (acc, layer) => ({ ...acc, ...(layer ?? {}) }),
+      {},
+    );
+    expect(flat.backgroundColor).toBe(tokens.color.light.attentionSoft);
   });
 });
 

@@ -17,7 +17,9 @@ export const tokens = {
       "recording": "#E5484D",
       "recordingSoft": "#FDEDEE",
       "scrim": "#0F0F10",
-      "sheet": "#FFFFFF"
+      "sheet": "#FFFFFF",
+      "attention": "#B4720A",
+      "attentionSoft": "#FDF2E0"
     },
     "dark": {
       "bg": "#0F0F10",
@@ -32,7 +34,9 @@ export const tokens = {
       "recording": "#F2686D",
       "recordingSoft": "#2A1618",
       "scrim": "#000000",
-      "sheet": "#1A1A1C"
+      "sheet": "#1A1A1C",
+      "attention": "#F0B45E",
+      "attentionSoft": "#2A2114"
     }
   },
   "space": {
