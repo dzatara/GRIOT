@@ -32,6 +32,7 @@ installCrashHandler();
 import { useRuntime } from './src/app/useRuntime';
 import { LiveCheckIn } from './src/app/LiveCheckIn';
 import { Root } from './src/app/Root';
+import { shareCrashReport } from './src/app/shareCrash';
 import { CheckInSheet } from './src/ui/screens/CheckInSheet';
 import { Entries } from './src/ui/screens/Entries';
 import { EntryDetailScreen } from './src/ui/screens/EntryDetail';
@@ -242,7 +243,10 @@ export default function App() {
         <StatusBar style="auto" />
         {/* Inside both providers so the fallback gets the theme and the copy; outside Shell so a fault in
             any screen lands here rather than on a red screen. */}
-        <ErrorBoundary onError={(error, info) => void crashLog.record(error, info.source)}>
+        <ErrorBoundary
+          onError={(error, info) => void crashLog.record(error, info.source)}
+          onShareReport={() => void shareCrashReport()}
+        >
           <Shell locale={locale} onLocale={setLocale} />
         </ErrorBoundary>
       </ThemeProvider>

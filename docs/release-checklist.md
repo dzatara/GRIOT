@@ -16,6 +16,25 @@ because the shell is development-only (T23).
 
 **Not built:** sending those records anywhere. That is the vendor decision below.
 
+## 1a. Crash records — decided 17 Dec 2026: on-device only
+
+Selom's answer to the question of where crash records go: **on-device, nothing uploaded.** The build keeps a
+ring of the last 20 faults, writes them to `crash-log.json`, and the error screen now offers a **Send the
+crash log** action that hands the JSON to whatever the user picks in the share sheet (core RN `Share` — no
+dependency, no permission, no network).
+
+That last part is what makes the decision real. Until it existed the file was written and unreachable: the
+app's directory is private, and the comment claiming it could be "exported from Settings" pointed at a screen
+that is not built (T37). "Exported as JSON" was half true.
+
+**Beta process:** when a tester reports a problem, ask them to open the app so the error screen appears, or
+reproduce, then press *Send the crash log* and send it. The JSON carries the last 20 faults with timestamps,
+messages and stacks, and no journal content.
+
+**If this changes later:** a hosted reporter would need a DSN in the build, a network path at the moment the
+app is failing, and a data-safety declaration naming the third party. Option 3 ("both") was on the table and
+declined for now.
+
 ## 2. Beta build — GitHub Actions written, blocked by the account
 
 The workflow is in place (`.github/workflows/android-beta.yml`): prebuild, then `./gradlew assembleRelease`,

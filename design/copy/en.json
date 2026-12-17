@@ -13,7 +13,9 @@
     "search": "Search",
     "loading": "Loading",
     "errorTitle": "Something went wrong",
-    "errorBody": "The app hit an unexpected error. Your recordings are still on this device. Try again, or restart the app."
+    "errorBody": "The app hit an unexpected error. Your recordings are still on this device. Try again, or restart the app.",
+    "sendReport": "Send the crash log",
+    "sendReportHint": "Opens the share sheet with the log as text. Nothing is uploaded."
   },
   "kind": {
     "task": "Task",

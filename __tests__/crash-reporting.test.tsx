@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 import { ErrorBoundary } from '../src/app/ErrorBoundary';
 import { createCrashLog, parseCrashLog } from '../src/features/diagnostics/crashLog';
 import { ThemeProvider } from '../src/ui/theme/useTheme';
+import { I18nProvider } from '../src/ui/i18n/useT';
 
 /**
  * The net under the app, and the record it leaves.
@@ -168,5 +169,45 @@ describe('the error boundary', () => {
     fireEvent.press(view.getByRole('button', { name: 'Retry' }));
 
     await waitFor(() => expect(view.getByText('recovered')).toBeTruthy());
+  });
+});
+
+
+/**
+ * The handover, which is the whole delivery mechanism once nothing is uploaded.
+ *
+ * "Exported as JSON" was only half true: the log was written to the app's private directory and no screen
+ * ever offered it to anyone. These pin that the fallback offers it and calls through.
+ */
+describe('sending the crash log', () => {
+  it('offers the action and calls it when pressed', async () => {
+    const onShare = jest.fn();
+    const view = await render(
+      <ThemeProvider scheme="light">
+        <I18nProvider locale="en">
+          <ErrorBoundary onShareReport={onShare}>
+            <Boom />
+          </ErrorBoundary>
+        </I18nProvider>
+      </ThemeProvider>,
+    );
+
+    const button = await view.findByLabelText('Send the crash log');
+    fireEvent.press(button);
+    expect(onShare).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer it when the app passes no handler', async () => {
+    const view = await render(
+      <ThemeProvider scheme="light">
+        <I18nProvider locale="en">
+          <ErrorBoundary>
+            <Boom />
+          </ErrorBoundary>
+        </I18nProvider>
+      </ThemeProvider>,
+    );
+    await view.findByLabelText('Retry');
+    expect(view.queryByLabelText('Send the crash log')).toBeNull();
   });
 });
