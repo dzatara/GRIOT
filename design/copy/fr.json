@@ -91,7 +91,10 @@
       "dismiss": "Fermer le point"
     },
     "transcriptPartial": "{{failed}} parties sur {{total}} de cet enregistrement n'ont pas pu être transcrites. Vos paroles sont enregistrées et l'audio est conservé.",
-    "draft": "Brouillon conservé"
+    "draft": "Brouillon conservé",
+    "swipeForText": "Glissez vers le haut pour écrire",
+    "typedPlaceholder": "Écrivez ce que vous avez en tête",
+    "submitText": "Garder"
   },
   "review": {
     "title": "Vérifier",

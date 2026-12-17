@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { TextInput, View } from 'react-native';
 
 import type { CheckInCommands, CheckInVM } from '../../contracts/checkin';
 import type { ScreenState } from '../../contracts/common';
@@ -15,6 +15,7 @@ import { PromptCard } from '../components/PromptCard';
 import { RecordButton } from '../components/RecordButton';
 import { Skeleton } from '../components/Skeleton';
 import { RecordingField } from '../components/RecordingField';
+import { CheckInTypeInstead } from '../components/CheckInTypeInstead';
 
 export interface CheckInSheetProps {
   vm: CheckInVM;
@@ -36,7 +37,15 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
 
   const styles = useMemo(
     () => ({
-      controls: { alignItems: 'center' as const, gap: theme.space[3], marginTop: theme.space[5] },
+      // The sheet is taller than its contents, so the controls take the slack and sit at its foot,
+      // where a thumb already is. This is what the review asked for: not a bigger button, a nearer one.
+      controls: {
+        flex: 1,
+        alignItems: 'center' as const,
+        justifyContent: 'flex-end' as const,
+        gap: theme.space[3],
+        marginTop: theme.space[5],
+      },
       meta: { flexDirection: 'row' as const, justifyContent: 'space-between' as const },
       item: {
         flexDirection: 'row' as const,
@@ -45,6 +54,8 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
         paddingVertical: theme.space[2],
       },
       stack: { gap: theme.space[3] },
+      // Thumb reach: the primary action lives at the foot of the sheet, not mid-screen.
+      foot: { alignItems: 'center' as const, gap: theme.space[2], paddingTop: theme.space[4] },
     }),
     [theme],
   );
@@ -52,7 +63,13 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
   const loading = state.status === 'loading' || vm.phase === 'processing';
 
   return (
-    <AppSheet visible={visible} onDismiss={commands.dismiss} title={vm.sheetTitle} showTitle={false}>
+    <AppSheet
+      visible={visible}
+      onDismiss={commands.dismiss}
+      title={vm.sheetTitle}
+      showTitle={false}
+      onPullUp={vm.phase === 'ready' ? commands.typeInstead : undefined}
+    >
       {vm.phase === 'recording' ? (
         // The sheet already shows its title; repeating it here printed it twice. Only the timer
         // belongs in this row.
@@ -84,6 +101,10 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
         <>
           <PromptCard type={vm.type} prompt={vm.prompt} />
 
+          {vm.phase === 'typing' ? (
+            <TypedEditor vm={vm} onSubmit={commands.submitText} />
+          ) : null}
+
           {vm.phase === 'review' ? (
             <View style={styles.stack}>
               {vm.partialLabel ? (
@@ -108,14 +129,10 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
               <Button label={t('checkin.openFull')} onPress={commands.openFullReview} variant="ghost" />
             </View>
           ) : (
+            // The field sits above the control, and the control sits at the foot of the sheet where a
+            // thumb reaches without shifting the phone. The order is the requirement: swapping these
+            // two is what puts the primary action in the bottom third of the screen.
             <View style={styles.controls}>
-              <RecordButton
-                state={vm.phase === 'recording' ? 'recording' : 'idle'}
-                onPress={vm.phase === 'recording' ? commands.stopRecording : commands.startRecording}
-                accessibilityLabel={
-                  vm.phase === 'recording' ? vm.stopLabel : vm.recordLabel
-                }
-              />
               {vm.phase === 'recording' ? (
                 <RecordingField level={vm.level} />
               ) : null}
@@ -126,11 +143,65 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
                   </AppText>
                 </Card>
               ) : null}
-              <Button label={vm.typeInsteadLabel} onPress={commands.typeInstead} variant="ghost" />
+              <View style={styles.foot}>
+                {vm.phase === 'ready' ? (
+                  // Above the record button on purpose. Android claims upward swipes that start in its
+                  // bottom gesture band, so a swipe handle placed at the very foot of the screen is dead -
+                  // taps survive there, drags do not. The primary action keeps the bottom; the gesture
+                  // sits one row up, where a drag is actually delivered to the app.
+                  <CheckInTypeInstead
+                    label={vm.typeInsteadLabel}
+                    hint={t('checkin.swipeForText')}
+                    onTrigger={commands.typeInstead}
+                  />
+                ) : null}
+                <RecordButton
+                  state={vm.phase === 'recording' ? 'recording' : 'idle'}
+                  onPress={vm.phase === 'recording' ? commands.stopRecording : commands.startRecording}
+                  accessibilityLabel={
+                    vm.phase === 'recording' ? vm.stopLabel : vm.recordLabel
+                  }
+                />
+              </View>
             </View>
           )}
         </>
       )}
     </AppSheet>
+  );
+}
+
+/**
+ * The typed check-in: the same entry, without a microphone.
+ *
+ * Kept in this file because it shares the sheet's vocabulary and has no other caller. The submit button is
+ * disabled while the box is empty rather than failing on press - an entry of no words is not an entry.
+ */
+function TypedEditor({ vm, onSubmit }: { vm: CheckInVM; onSubmit: (text: string) => void }) {
+  const theme = useTheme();
+  const [text, setText] = useState('');
+  return (
+    <View style={{ gap: theme.space[3] }}>
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        placeholder={vm.typedPlaceholder}
+        placeholderTextColor={theme.color.textTertiary}
+        multiline
+        autoFocus
+        textAlignVertical="top"
+        accessibilityLabel={vm.typedPlaceholder}
+        style={{
+          minHeight: theme.size.touchTarget * 2,
+          borderRadius: theme.radius.md,
+          borderWidth: theme.size.hairline,
+          borderColor: theme.color.hairline,
+          padding: theme.space[3],
+          color: theme.color.text,
+          fontSize: theme.type.body.size,
+        }}
+      />
+      <Button label={vm.submitLabel} onPress={() => onSubmit(text)} disabled={!text.trim()} />
+    </View>
   );
 }

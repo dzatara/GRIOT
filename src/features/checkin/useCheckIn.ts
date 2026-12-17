@@ -174,6 +174,41 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
   }, [deps, phase]);
 
   /**
+   * Typed check-ins take the same road as spoken ones: an entry is written, the text is stored as the
+   * transcript with its own source, and the same organise pass turns it into items. Only the microphone is
+   * missing, which is the point - the journal should not care how the words arrived.
+   */
+  const submitText = useCallback(
+    (text: string) => {
+      const words = text.trim();
+      if (!words) return;
+      setPhase('processing');
+
+      void (async () => {
+        try {
+          const day = deps.days.getOrCreate(deps.todayISO());
+          const entry = deps.entries.create({ dayId: day.id, type: deps.type, audioPath: undefined });
+          entryId.current = entry.id;
+          deps.entries.setTranscript(entry.id, { text: words, source: 'typed' });
+          deps.jobs.enqueue({ entryId: entry.id, kind: 'organise' });
+
+          const run = await deps.organiser.runOnce();
+          void run;
+          const organised = deps.items.listByEntry(entry.id);
+          if (!alive.current) return;
+          setItems(toCheckInItems(organised, deps.t));
+          setPartialLabel(undefined);
+          setPhase('review');
+        } catch (cause) {
+          console.warn('checkin: typed entry failed', cause);
+          if (alive.current) setPhase('error');
+        }
+      })();
+    },
+    [deps],
+  );
+
+  /**
    * Closes an open session when the sheet goes away without pressing stop. Fire-and-forget: the user is
    * leaving, and a failure to stop is worth less than the navigation they asked for - the next start()
    * surfaces it properly.
@@ -198,6 +233,8 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
       recordLabel: deps.t('checkin.record'),
       stopLabel: deps.t('checkin.stop'),
       typeInsteadLabel: deps.t('checkin.typeInstead'),
+      typedPlaceholder: deps.t('checkin.typedPlaceholder'),
+      submitLabel: deps.t('checkin.submitText'),
       processingLabel: deps.t('checkin.processing'),
       savedLabel: deps.t('checkin.saved'),
       draftLabel: deps.t('checkin.draft'),
@@ -219,9 +256,12 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
       pauseRecording: () => deps.recorder.pause(),
       resumeRecording: () => deps.recorder.resume(),
       typeInstead: () => {
+        // Typing is a real path to an entry, not an apology for a failed one. It used to stop capture and
+        // put the sheet into its error state, which made the honest choice look like a breakdown.
         stopCaptureIfRunning();
-        setPhase('error');
+        setPhase('typing');
       },
+      submitText,
       save,
       openFullReview: () => undefined,
       dismiss: () => {

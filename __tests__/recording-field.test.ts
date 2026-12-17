@@ -5,7 +5,9 @@ import {
   presence,
   projectField,
   scaleFor,
+  scatterFor,
   type FieldParams,
+  type FieldPoint,
 } from '../src/ui/motion/recordingField';
 
 /**
@@ -179,5 +181,66 @@ describe('the frame', () => {
     const moves = a.map((dot, index) => Math.abs((b[index]?.x ?? dot.x) - dot.x));
     const distinct = new Set(moves.map((move) => move.toFixed(2)));
     expect(distinct.size).toBeGreaterThan(5);
+  });
+});
+
+
+/**
+ * The scatter law, which is the one thing about this field that cannot be judged from a still frame.
+ *
+ * The review asked for dots pushed outward and bounced back "restrained by an invisible central force".
+ * These pin the three properties that make that true rather than decorative: it starts at rest, it
+ * overshoots (a bounce, not a slide), and it is capped so the cloud never escapes its frame.
+ */
+describe('the scatter', () => {
+  const dot = (gain = 1): FieldPoint => ({
+    x: 0, y: 0, z: 0, phase: 0, spin: 1, jitter: 1, gain, drift: 0, size: 1,
+  });
+  const sample = (level: number, point: FieldPoint, steps = 200) =>
+    Array.from({ length: steps }, (_, i) => scatterFor(level, point, i / steps));
+
+  it('starts at rest and only moves once the voice is there', () => {
+    expect(scatterFor(1, dot(), 0)).toBe(0);
+    expect(sample(0, dot()).every((v) => v === 0)).toBe(true);
+  });
+
+  it('overshoots the steady push, so the return reads as a bounce', () => {
+    const values = sample(1, dot());
+    const steady = FIELD.spring.push;
+    expect(Math.max(...values)).toBeGreaterThan(steady);
+  });
+
+  it('is caged: no dot travels further than push plus its bounce, whatever its gain', () => {
+    const cap = FIELD.spring.push * (1 + FIELD.spring.bounce);
+    for (const gain of [0.5, 1, 1.7]) {
+      const values = sample(1, dot(gain));
+      expect(Math.max(...values)).toBeLessThanOrEqual(gain * cap + 1e-9);
+      expect(Math.min(...values)).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('gives each dot its own beat rather than one spring for the cloud', () => {
+    const a = sample(1, { ...dot(), spin: 0.7, phase: 0 });
+    const b = sample(1, { ...dot(), spin: 1.5, phase: 2 });
+    const different = a.filter((v, i) => Math.abs(v - (b[i] ?? 0)) > 1e-6).length;
+    expect(different).toBeGreaterThan(a.length * 0.9);
+  });
+});
+
+describe('the size the review asked for', () => {
+  it('is a third smaller than it was', () => {
+    // 0.3 -> 0.2 radius, 2.8/1.1 -> 1.9/0.75 dots: two thirds of the previous drawing.
+    expect(FIELD.baseRadius).toBeCloseTo(0.2, 5);
+    expect(FIELD.baseRadius / 0.3).toBeCloseTo(2 / 3, 2);
+    expect(FIELD.dotSize.near / 2.8).toBeLessThanOrEqual(0.68);
+  });
+
+  it('randomises particle sizes, not just their positions', () => {
+    const points = createField(11, 120);
+    for (const p of points) {
+      expect(p.size).toBeGreaterThanOrEqual(FIELD.randomness.size[0]);
+      expect(p.size).toBeLessThanOrEqual(FIELD.randomness.size[1]);
+    }
+    expect(new Set(points.map((p) => p.size)).size).toBeGreaterThan(100);
   });
 });

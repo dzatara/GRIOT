@@ -1,6 +1,6 @@
 import type { CheckInType } from './common';
 
-export type CheckInPhase = 'ready' | 'recording' | 'processing' | 'review' | 'saved' | 'error';
+export type CheckInPhase = 'ready' | 'recording' | 'processing' | 'typing' | 'review' | 'saved' | 'error';
 
 export interface CheckInItemVM {
   id: string;
@@ -17,6 +17,8 @@ export interface CheckInVM {
   recordLabel: string;
   stopLabel: string;
   typeInsteadLabel: string;
+  typedPlaceholder: string;
+  submitLabel: string;
   processingLabel: string;
   savedLabel: string;
   draftLabel: string;
@@ -41,6 +43,8 @@ export interface CheckInCommands {
   pauseRecording(): void;
   resumeRecording(): void;
   typeInstead(): void;
+  /** Files a typed check-in. The words are the entry; there is no audio behind them. */
+  submitText(text: string): void;
   save(): void;
   openFullReview(): void;
   dismiss(): void;

@@ -154,6 +154,8 @@ const CONTRACT_KEYS = [
   'stopLabel',
   'type',
   'typeInsteadLabel',
+  'typedPlaceholder',
+  'submitLabel',
 ].sort();
 
 const COMMAND_KEYS = [
@@ -166,6 +168,7 @@ const COMMAND_KEYS = [
   'startRecording',
   'stopRecording',
   'typeInstead',
+  'submitText',
 ].sort();
 
 describe('the hook hands the screen a contract, not a database row', () => {

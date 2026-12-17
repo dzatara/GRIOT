@@ -32,6 +32,8 @@ export interface FieldPoint {
   jitter: number;
   /** Its own sensitivity to the voice: 0.5–1.7. */
   gain: number;
+  /** Its own drawn size: 0.7–1.35. Sizes are random, not a function of depth alone. */
+  size: number;
   /** Slow independent drift, radians per second at 60fps. */
   drift: number;
 }
@@ -61,16 +63,22 @@ export interface FieldParams {
 export const FIELD = {
   points: 190,
   scaleGain: 0.22,
-  baseRadius: 0.3,
+  baseRadius: 0.2,
   focal: 0.42,
-  dotSize: { near: 2.8, far: 1.1 },
+  dotSize: { near: 1.9, far: 0.75 },
   levelGainOnSize: 0.5,
   haloFrom: 0.78,
   swellGain: 0.05,
+  /**
+   * The scatter law. A dot is pushed outward by the voice and pulled back by a force it cannot see:
+   * `push` caps how far it may go, `decay` how fast the pull wins, `frequency` how many bounces fit in
+   * one of its own cycles, and `bounce` how far past rest it swings on the way back.
+   */
+  spring: { push: 0.28, decay: 2.4, frequency: 1.6, bounce: 0.3 },
   smoothing: { attack: 0.35, release: 0.06 },
   /** Below quietLevel the field is blue; above loudLevel it is red; between, it blends. */
   presence: { quiet: 0.06, loud: 0.2 },
-  randomness: { spin: [0.7, 1.5], jitter: [0.82, 1.18], gain: [0.5, 1.7], drift: [-0.35, 0.35] },
+  randomness: { spin: [0.7, 1.5], jitter: [0.82, 1.18], gain: [0.5, 1.7], drift: [-0.35, 0.35], size: [0.7, 1.35] },
 } as const;
 
 /** mulberry32: small, fast, and reproducible - a test can rebuild the same field from the same seed. */
@@ -94,6 +102,7 @@ export function createField(seed = 1, count: number = FIELD.points): FieldPoint[
   const [jitterLow, jitterHigh] = FIELD.randomness.jitter;
   const [gainLow, gainHigh] = FIELD.randomness.gain;
   const [driftLow, driftHigh] = FIELD.randomness.drift;
+  const [sizeLow, sizeHigh] = FIELD.randomness.size;
 
   for (let index = 0; index < count; index += 1) {
     const y = 1 - (index / Math.max(1, count - 1)) * 2;
@@ -109,6 +118,7 @@ export function createField(seed = 1, count: number = FIELD.points): FieldPoint[
       jitter: jitterLow + next() * (jitterHigh - jitterLow),
       gain: gainLow + next() * (gainHigh - gainLow),
       drift: driftLow + next() * (driftHigh - driftLow),
+      size: sizeLow + next() * (sizeHigh - sizeLow),
     });
   }
 
@@ -156,6 +166,31 @@ export function presence(level: number): number {
   return (clamped - quiet) / (loud - quiet);
 }
 
+/**
+ * How far this dot is pushed from rest on this frame, in units of the cloud's radius.
+ *
+ * The voice pushes outward; a force the dot cannot see pulls it back. The envelope means the pull always
+ * wins in the end - a dot may overshoot rest by `bounce` but can never travel further than `push`, so the
+ * cloud scatters without dissolving. Each dot runs the cycle on its own clock, which is what makes the
+ * scatter read as organic rather than as one spring shared by the whole cloud.
+ */
+export function scatterFor(level: number, point: FieldPoint, time: number): number {
+  'worklet';
+  const { push, decay, frequency, bounce } = FIELD.spring;
+  const drive = Math.max(0, Math.min(1, level)) * point.gain;
+  if (drive <= 0) return 0;
+  // Its own beat, wrapped so the bounce repeats while the voice holds.
+  const beat = (time * point.spin + point.phase) % 1;
+  // A damped spring, not a fade-in: the dot overshoots its resting displacement and swings back through
+  // it, which is what reads as a bounce. Clamped to `1 + bounce`, so however hard the voice pushes, the
+  // dot stays inside the frame it is drawn in.
+  const omega = Math.PI * 2 * frequency;
+  const response =
+    1 - Math.exp(-decay * beat) * (Math.cos(omega * beat) + (decay / omega) * Math.sin(omega * beat));
+  const caged = Math.min(Math.max(response, 0), 1 + bounce);
+  return drive * push * caged;
+}
+
 /** Projects the cloud for one frame, sorted far to near. */
 export function projectField(points: readonly FieldPoint[], params: FieldParams): ProjectedDot[] {
   'worklet';
@@ -183,7 +218,9 @@ export function projectField(points: readonly FieldPoint[], params: FieldParams)
     const sinYaw = Math.sin(pointYaw);
 
     const swell = Math.sin(point.phase + yaw * 6) * level * FIELD.swellGain * point.gain;
-    const radius = point.jitter * (1 + swell) * baseRadius * scale;
+    // Outward push, then the bounce back: the scatter is radial, so the cloud keeps its shape while it moves.
+    const scatter = scatterFor(level, point, time);
+    const radius = point.jitter * (1 + swell + scatter) * baseRadius * scale;
 
     const x1 = point.x * cosYaw - point.z * sinYaw;
     const z1 = point.x * sinYaw + point.z * cosYaw;
@@ -199,7 +236,8 @@ export function projectField(points: readonly FieldPoint[], params: FieldParams)
       radius:
         (FIELD.dotSize.far + depth * (FIELD.dotSize.near - FIELD.dotSize.far)) *
         (1 + level * FIELD.levelGainOnSize * point.gain) *
-        point.jitter,
+        point.jitter *
+        point.size,
       alpha: paused ? 0.18 : 0.18 + depth * 0.62,
       depth,
       presence: paused ? 0 : Math.max(0, Math.min(1, basePresence * point.gain)),

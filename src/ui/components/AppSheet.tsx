@@ -20,8 +20,16 @@ export interface AppSheetProps {
   heightRatio?: number;
   /** Set false when the sheet's own content already names it; the title stays the a11y name. */
   showTitle?: boolean;
+  /**
+   * A deliberate pull upward inside the sheet. The check-in sheet uses it to reveal the keyboard editor:
+   * the sheet has no room for another control, and a gesture is what the review asked for. It lives here
+   * because this responder is the only one that reliably receives drags inside the sheet on the device.
+   */
+  onPullUp?: () => void;
 }
 
+/** How far a drag must travel before it counts as a deliberate pull, up or down. */
+const PULL_DISTANCE = 40;
 const DISMISS_DISTANCE = 90;
 
 /**
@@ -40,6 +48,7 @@ export function AppSheet({
   children,
   heightRatio = 0.62,
   showTitle = true,
+  onPullUp,
 }: AppSheetProps) {
   const theme = useTheme();
   const translateY = useRef(new Animated.Value(0)).current;
@@ -59,6 +68,14 @@ export function AppSheet({
           if (gesture.dy > 0) translateY.setValue(gesture.dy);
         },
         onPanResponderRelease: (_event, gesture) => {
+          // A pull upward is not a dismissal; when the sheet offers one, it runs here. This responder is
+          // the only one that reliably receives drags inside the sheet - a child PanResponder under the
+          // sheet's own did not, on the device.
+          if (gesture.dy <= -PULL_DISTANCE && onPullUp) {
+            onPullUp();
+            translateY.setValue(0);
+            return;
+          }
           if (gesture.dy > DISMISS_DISTANCE) {
             onDismiss();
             translateY.setValue(0);
@@ -76,7 +93,7 @@ export function AppSheet({
           }).start();
         },
       }),
-    [onDismiss, theme.motion.spring.damping, theme.motion.spring.stiffness, translateY],
+    [onDismiss, onPullUp, theme.motion.spring.damping, theme.motion.spring.stiffness, translateY],
   );
 
   if (!visible) return null;

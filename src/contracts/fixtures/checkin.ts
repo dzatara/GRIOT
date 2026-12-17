@@ -6,6 +6,8 @@ export const checkinReady: CheckInVM = {
   prompt: "What's today's plan?",
   recordLabel: 'Record',
   stopLabel: 'Stop',
+  typedPlaceholder: 'Write what is on your mind',
+  submitLabel: 'Keep it',
   typeInsteadLabel: 'Type instead',
   processingLabel: 'Organising',
   savedLabel: 'Saved',
