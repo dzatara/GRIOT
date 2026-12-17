@@ -77,7 +77,14 @@ That makes T23 a beta blocker, not just a store blocker.
 
 - [x] Version and build number read from `app.json` (EAS `autoIncrement` on production).
 - [x] Crash capture in place before the first external build — a beta you cannot debug is not a beta.
-- [ ] Store listing: icon, adaptive icon, screenshots — **copy drafted** in `docs/store-listing.md` (EN + FR), assets outstanding.
+- [x] Store listing copy: `docs/store-listing.md` (EN + FR).
+- [x] Screenshots: four, 1010×1796 (9:16), captured from the release APK on the Pixel — Today, the check-in
+      sheet idle, the field mid-recording, Entries. In `store-assets/`.
+- [x] Feature graphic: 1024×500, built from the design tokens in `store-assets/feature-graphic.html` and
+      rendered at 2x then downscaled: `store-assets/feature-graphic.png`.
+- [ ] **Re-shoot before publishing:** every capture carries a third-party accessibility bubble at the left
+      edge (a system overlay from another app on this phone, not part of GRIOT). It is small but it reads as
+      a glitch. Cleanest fix is a capture on a device without that service enabled.
 - [x] Data-safety declaration: `docs/data-safety.md`, written from the code with a file named for every claim.
 - [ ] A beta channel and a tester list (internal testing track or EAS internal distribution).
 - [ ] A first-run smoke script on a clean install: onboarding → check-in → transcript → save → relaunch.
