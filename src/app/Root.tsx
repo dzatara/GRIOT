@@ -12,6 +12,8 @@ import { TodayScreen } from '../ui/screens/Today';
 import { useTheme, type Theme } from '../ui/theme/useTheme';
 import type { AssembledDeps } from './assemble';
 import { LiveCheckIn } from './LiveCheckIn';
+import { LiveEntryDetail } from './LiveEntryDetail';
+import type { EntryPlayer } from '../audio/player';
 
 /**
  * The product's navigation, as opposed to the development screen switcher.
@@ -34,7 +36,14 @@ type Tab = 'today' | 'entries';
 
 const READY: ScreenState = { status: 'ready' };
 
-export function Root({ deps }: { deps: AssembledDeps }) {
+export function Root({
+  deps,
+  player,
+}: {
+  deps: AssembledDeps;
+  /** From the app, which owns the native layer; keeps this module importable by tests. */
+  player?: EntryPlayer;
+}) {
   const theme = useTheme();
   const t = useT();
   const styles = makeStyles(theme);
@@ -42,6 +51,8 @@ export function Root({ deps }: { deps: AssembledDeps }) {
 
   const [tab, setTab] = useState<Tab>('today');
   const [checkIn, setCheckIn] = useState<CheckInType | null>(null);
+  // A pushed screen, not a tab: opening an entry covers the tabs and returns to them on back.
+  const [openEntryId, setOpenEntryId] = useState<string | null>(null);
 
   // The shell owns what happens when a screen asks for the sheet; the hook stays unaware of navigation.
   const todayDeps = useMemo(
@@ -50,7 +61,7 @@ export function Root({ deps }: { deps: AssembledDeps }) {
       onStartCheckIn: (type: CheckInType) => setCheckIn(type),
       // Entry detail has no live view-model yet, so tapping a row does nothing rather than opening a
       // fixture that would show someone else's day.
-      onOpenEntry: () => undefined,
+      onOpenEntry: (entryId: string) => setOpenEntryId(entryId),
     }),
     [deps.today],
   );
@@ -58,7 +69,12 @@ export function Root({ deps }: { deps: AssembledDeps }) {
   const entriesDeps = useMemo(
     () => ({
       ...deps.entries,
-      onOpenDay: () => undefined,
+      // The card is a day, the detail is an entry: open the newest entry of that day, which is the one
+      // the card's preview was taken from.
+      onOpenDay: (dayId: string) => {
+        const newest = deps.entryDetail.entries.listByDay(dayId)[0];
+        if (newest) setOpenEntryId(newest.id);
+      },
       onOpenMedia: () => undefined,
       onExport: () => undefined,
       onStartRecording: () => setCheckIn('quick'),
@@ -77,7 +93,26 @@ export function Root({ deps }: { deps: AssembledDeps }) {
         style={styles.body}
         importantForAccessibility={checkIn ? 'no-hide-descendants' : 'auto'}
       >
-        {tab === 'today' ? (
+        {openEntryId ? (
+          <View style={styles.detail}>
+            {/* A pushed screen needs a way back that is not the Android back button. The detail's own
+                controls are about the entry; this one is about where you are. */}
+            <Pressable
+              onPress={() => setOpenEntryId(null)}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              style={styles.back}
+            >
+              <AppText variant="bodyStrong">{`< ${t('common.back')}`}</AppText>
+            </Pressable>
+            <LiveEntryDetail
+              entryId={openEntryId}
+              deps={deps}
+              player={player}
+              onBack={() => setOpenEntryId(null)}
+            />
+          </View>
+        ) : tab === 'today' ? (
           <TodayScreen vm={today.vm} state={READY} commands={today.commands} />
         ) : (
           <Entries vm={entries.vm} cmd={entries.commands} />
@@ -134,6 +169,8 @@ function makeStyles(theme: Theme) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: color.bg },
     body: { flex: 1 },
+    detail: { flex: 1 },
+    back: { minHeight: 44, justifyContent: 'center', paddingHorizontal: theme.space[3] },
     tabBar: {
       flexDirection: 'row',
       borderTopWidth: size.hairline,

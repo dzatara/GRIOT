@@ -230,5 +230,21 @@
   "tag": {
     "audio": "Audio",
     "media": "{count} media"
+  },
+  "detail": {
+    "transcript": "What was said",
+    "items": "Taken from it",
+    "media": "Media",
+    "tags": "Tags",
+    "play": "Play the recording",
+    "pause": "Pause",
+    "export": "Share as text",
+    "delete": "Delete this entry",
+    "recording": "Recording",
+    "pending": "The words are still being transcribed.",
+    "empty": {
+      "title": "This entry has no words",
+      "body": "The recording exists, but nothing was written from it."
+    }
   }
 }

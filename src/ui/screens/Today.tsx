@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { ScreenState } from '../../contracts/common';
 import type { TodayCommands, TodayVM, TimelineItemVM } from '../../contracts/today';
@@ -154,7 +154,15 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
                     reads as information. */}
                 <Card padded={false}>
                   {vm.activities.map((activity) => (
-                    <View key={activity.id} style={styles.activity}>
+                    <Pressable
+                      key={activity.id}
+                      style={styles.activity}
+                      onPress={() => commands.openEntry(activity.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${activity.typeLabel}, ${activity.timeLabel}: ${
+                        activity.pending ? t('today.activityPending') : activity.preview
+                      }`}
+                    >
                       <AppText variant="caption" tone="secondary" style={styles.activityTime}>
                         {activity.timeLabel}
                       </AppText>
@@ -166,7 +174,7 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
                           {activity.typeLabel}
                         </AppText>
                       </View>
-                    </View>
+                    </Pressable>
                   ))}
                 </Card>
               </View>

@@ -9,7 +9,7 @@
  * header otherwise renders underneath the system clock.
  */
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,6 +31,7 @@ import { crashLog, installCrashHandler } from './src/app/crashRecording';
 installCrashHandler();
 import { useRuntime } from './src/app/useRuntime';
 import { LiveCheckIn } from './src/app/LiveCheckIn';
+import { createEntryPlayer, type EntryPlayer } from './src/audio/player';
 import { Root } from './src/app/Root';
 import { shareCrashReport } from './src/app/shareCrash';
 import { CheckInSheet } from './src/ui/screens/CheckInSheet';
@@ -171,7 +172,16 @@ function DevCheckIn({ state }: { state: ScreenState }) {
   return <LiveCheckIn type="morning" state={state} deps={deps} />;
 }
 
-function Shell({ locale, onLocale }: { locale: Locale; onLocale: (next: Locale) => void }) {
+function Shell({
+  locale,
+  onLocale,
+  player,
+}: {
+  locale: Locale;
+  onLocale: (next: Locale) => void;
+  /** The native player, created once in App and handed down. */
+  player: EntryPlayer;
+}) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const [screen, setScreen] = useState<ScreenName>('today');
@@ -188,7 +198,7 @@ function Shell({ locale, onLocale }: { locale: Locale; onLocale: (next: Locale) 
     if (needsFirstRun(deps) && !finishedFirstRun) {
       return <FirstRun deps={deps} onDone={() => setFinishedFirstRun(true)} />;
     }
-    return <Root deps={deps} />;
+    return <Root deps={deps} player={player} />;
   }
 
   return (
@@ -235,6 +245,8 @@ function Shell({ locale, onLocale }: { locale: Locale; onLocale: (next: Locale) 
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>('en');
+  // The one place the native player is created; Root and the detail screen only see the port.
+  const player = useMemo(() => createEntryPlayer(() => {}), []);
 
   return (
     <SafeAreaProvider>
@@ -247,7 +259,7 @@ export default function App() {
           onError={(error, info) => void crashLog.record(error, info.source)}
           onShareReport={() => void shareCrashReport()}
         >
-          <Shell locale={locale} onLocale={setLocale} />
+          <Shell locale={locale} onLocale={setLocale} player={player} />
         </ErrorBoundary>
       </ThemeProvider>
       </I18nProvider>

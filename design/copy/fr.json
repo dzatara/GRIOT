@@ -230,5 +230,21 @@
   "tag": {
     "audio": "Audio",
     "media": "{count} médias"
+  },
+  "detail": {
+    "transcript": "Ce qui a été dit",
+    "items": "Ce qui en a été tiré",
+    "media": "Médias",
+    "tags": "Étiquettes",
+    "play": "Écouter l'enregistrement",
+    "pause": "Pause",
+    "export": "Partager en texte",
+    "delete": "Supprimer cette entrée",
+    "recording": "Enregistrement",
+    "pending": "Les mots sont encore en cours de transcription.",
+    "empty": {
+      "title": "Cette entrée n'a pas de mots",
+      "body": "L'enregistrement existe, mais rien n'en a été écrit."
+    }
   }
 }

@@ -31,6 +31,18 @@ export interface AssembledDeps {
   checkIn(type: CheckInType): CheckInDeps;
   today: TodayDeps;
   entries: EntriesDeps;
+  /**
+   * The detail screen's read (T36): one entry, the items derived from it, and its day. Exposed as the
+   * repositories plus the translator, because the hook takes them as dependencies rather than importing the
+   * graph itself.
+   */
+  entryDetail: {
+    entries: ReturnType<typeof createEntriesRepo>;
+    items: ReturnType<typeof createItemsRepo>;
+    days: ReturnType<typeof createDaysRepo>;
+    t: TodayDeps['t'];
+    locale: TodayDeps['locale'];
+  };
   /** Runs the queue once; the check-in flow calls this while the user is looking at the sheet. */
   runQueue(): Promise<{ offline: boolean }>;
   /** The AI activity screen's rows. */
@@ -134,6 +146,7 @@ export function assemble(options: AssemblyOptions): AssembledDeps {
 
   return {
     settings,
+    entryDetail: { entries, items, days, t: options.t, locale: options.locale },
     checkIn: (type) => ({
       type,
       recorder: options.recorder,
