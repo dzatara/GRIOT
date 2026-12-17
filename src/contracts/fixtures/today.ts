@@ -6,6 +6,8 @@ export const todayEmpty: TodayVM = {
   plan: [],
   log: [],
   anytime: [],
+  activities: [],
+  activitiesLabel: 'Also today',
   nextCheckIn: { type: 'morning', timeLabel: '08:00' },
   emptyTitle: 'Nothing yet today',
   emptyBody: 'Your next check-in is at 08:00.',
@@ -29,6 +31,8 @@ export const todayFull: TodayVM = {
   anytime: [
     { id: 'a1', title: 'Email the accountant', kind: 'task', kindLabel: 'Task', status: 'planned', statusLabel: 'Planned', lowConfidence: false, complete: false },
   ],
+  activities: [],
+  activitiesLabel: 'Also today',
   nextCheckIn: { type: 'evening', timeLabel: '20:30' },
   emptyTitle: 'Nothing yet today',
   emptyBody: 'Your next check-in is at 20:30.',

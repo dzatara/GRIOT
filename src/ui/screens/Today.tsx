@@ -40,12 +40,29 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
       section: { marginBottom: theme.space[5] },
       sectionTitle: { marginBottom: theme.space[2] },
       skeleton: { gap: theme.space[2] },
+      // A record beneath its own items: time in the same rail as the tasks, words beside it.
+      activity: {
+        flexDirection: 'row' as const,
+        gap: theme.space[3],
+        paddingVertical: theme.space[3],
+        paddingHorizontal: theme.space[3],
+        borderBottomWidth: theme.size.hairline,
+        borderBottomColor: theme.color.hairline,
+      },
+      activityTime: { width: theme.space[8] },
+      activityBody: { flex: 1, gap: theme.space[1] },
       fab: { position: 'absolute' as const, right: theme.space[5], bottom: theme.space[7] },
     }),
     [theme],
   );
 
-  const isEmpty = vm.plan.length === 0 && vm.log.length === 0 && vm.anytime.length === 0;
+  // A day with no items is not an empty day: a check-in that produced nothing still happened, so the
+  // records count towards "there is something to show".
+  const isEmpty =
+    vm.plan.length === 0 &&
+    vm.log.length === 0 &&
+    vm.anytime.length === 0 &&
+    vm.activities.length === 0;
 
   const list = (items: TimelineItemVM[]) => (
     <Card padded={false}>
@@ -123,6 +140,35 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
                   </AppText>
                 </View>
                 {list(vm.anytime)}
+              </View>
+            ) : null}
+            {vm.activities.length > 0 ? (
+              <View style={styles.section}>
+                <View style={styles.sectionTitle}>
+                  <AppText variant="chip" tone="tertiary" uppercase>
+                    {vm.activitiesLabel}
+                  </AppText>
+                </View>
+                {/* The day's records themselves, beneath what they produced. Not pressable yet: entry
+                    detail is T36, and a row that looks tappable and does nothing is worse than a row that
+                    reads as information. */}
+                <Card padded={false}>
+                  {vm.activities.map((activity) => (
+                    <View key={activity.id} style={styles.activity}>
+                      <AppText variant="caption" tone="secondary" style={styles.activityTime}>
+                        {activity.timeLabel}
+                      </AppText>
+                      <View style={styles.activityBody}>
+                        <AppText variant="body" numberOfLines={2}>
+                          {activity.pending ? t('today.activityPending') : activity.preview}
+                        </AppText>
+                        <AppText variant="caption" tone="tertiary">
+                          {activity.typeLabel}
+                        </AppText>
+                      </View>
+                    </View>
+                  ))}
+                </Card>
               </View>
             ) : null}
           </>

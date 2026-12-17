@@ -66,7 +66,9 @@
     "swipeComplete": "Glissez à droite pour marquer comme fait",
     "swipeDelete": "Glissez à gauche pour supprimer",
     "a11yComplete": "Marquer comme fait",
-    "a11yDelete": "Supprimer"
+    "a11yDelete": "Supprimer",
+    "activities": "Aussi aujourd'hui",
+    "activityPending": "Mots pas encore transcrits"
   },
   "checkin": {
     "morning": {

@@ -66,7 +66,9 @@
     "swipeComplete": "Swipe right to mark it done",
     "swipeDelete": "Swipe left to delete",
     "a11yComplete": "Mark done",
-    "a11yDelete": "Delete"
+    "a11yDelete": "Delete",
+    "activities": "Also today",
+    "activityPending": "Words not transcribed yet"
   },
   "checkin": {
     "morning": {

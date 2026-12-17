@@ -18,12 +18,34 @@ export interface NextCheckInVM {
   timeLabel: string;
 }
 
+/**
+ * One check-in of the day, as a row beneath the tasks.
+ *
+ * Distinct from TimelineItemVM on purpose: an item is something the day contained (a task, an idea), an
+ * activity is the record itself - the recording or typed note it came from. A check-in that produced no
+ * items still happened, and Today has to show that it did.
+ */
+export interface TodayActivityVM {
+  id: string;
+  /** When it was recorded, e.g. '20:27'. */
+  timeLabel: string;
+  /** Its own first line, never a generated summary. Empty when the entry has no words yet. */
+  preview: string;
+  /** 'Morning check-in', 'Quick check-in'. */
+  typeLabel: string;
+  /** True when the words are still pending (queued transcription), so the row can say so. */
+  pending: boolean;
+}
+
 export interface TodayVM {
   dateLabel: string;
   greeting: string;
   plan: TimelineItemVM[];
   log: TimelineItemVM[];
   anytime: TimelineItemVM[];
+  /** The day's check-ins, newest first. Empty when the day has none. */
+  activities: TodayActivityVM[];
+  activitiesLabel: string;
   nextCheckIn?: NextCheckInVM;
   emptyTitle: string;
   emptyBody: string;

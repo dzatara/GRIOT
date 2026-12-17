@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { ItemStatus } from '../../contracts/common';
-import type { NextCheckInVM, TimelineItemVM, TodayCommands, TodayVM } from '../../contracts/today';
+import type {
+  NextCheckInVM,
+  TimelineItemVM,
+  TodayActivityVM,
+  TodayCommands,
+  TodayVM,
+} from '../../contracts/today';
 import type { EntriesRepo } from '../../data/repositories/entries';
 import type { ItemsRepo } from '../../data/repositories/items';
 import type { DaysRepo } from '../../data/repositories/days';
@@ -43,6 +49,19 @@ const LOW_CONFIDENCE = 0.6;
 
 /** "Next check-in 18:00" — shown only when there is one worth pointing at. */
 const NEXT_CHECK_IN_HOURS = { morning: 7, evening: 19 } as const;
+
+/**
+ * A record's time as the user's own clock reads it.
+ *
+ * `formatTime` above works in minutes from midnight because item times are stored that way; an entry is
+ * stored as an epoch, and dividing it by 86_400_000 gives UTC minutes. On this test device the timezone is
+ * GMT, which hides the difference - on a phone in Lagos or London in summer the row would show the wrong
+ * hour. Local getters, not arithmetic on the epoch.
+ */
+function localClock(epochMs: number): string {
+  const at = new Date(epochMs);
+  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+}
 
 function formatTime(minutes: number): string {
   const hours = Math.floor(minutes / 60);
@@ -103,6 +122,22 @@ export function useToday(deps: TodayDeps): UseToday {
       else logRows.push(...rows);
     }
 
+    // The day's records, newest first. An entry whose words are still queued says so rather than
+    // appearing blank; an entry that produced nothing still happened and still gets a row.
+    const activities: TodayActivityVM[] = [...entries]
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((entry) => {
+        const words = (entry.transcript ?? entry.rawText ?? '').trim();
+        const firstLine = words.split('\n')[0] ?? '';
+        return {
+          id: entry.id,
+          timeLabel: localClock(entry.createdAt),
+          preview: firstLine.slice(0, 140),
+          typeLabel: deps.t(`checkin.${entry.type}.title`),
+          pending: words.length === 0,
+        };
+      });
+
     const toVM = (row: ItemRecord): TimelineItemVM => ({
       id: row.id,
       title: row.title,
@@ -130,11 +165,11 @@ export function useToday(deps: TodayDeps): UseToday {
       }),
     };
 
-    return { planRows, logRows, toVM, timed, hour, next };
+    return { planRows, logRows, toVM, timed, hour, next, activities };
   }, [deps, nonce]);
 
   const vm = useMemo<TodayVM>(() => {
-    const { planRows, logRows, toVM, timed, hour, next } = snapshot;
+    const { planRows, logRows, toVM, timed, hour, next, activities } = snapshot;
 
     const plan = planRows.filter(timed).sort((a, b) => (a.startMin ?? 0) - (b.startMin ?? 0)).map(toVM);
     const log = logRows.filter(timed).sort((a, b) => (a.startMin ?? 0) - (b.startMin ?? 0)).map(toVM);
@@ -153,6 +188,8 @@ export function useToday(deps: TodayDeps): UseToday {
       plan,
       log,
       anytime,
+      activities,
+      activitiesLabel: deps.t('today.activities'),
       nextCheckIn: plan.length === 0 && log.length === 0 ? undefined : next,
       emptyTitle: deps.t('today.empty.title'),
       emptyBody: deps.t('today.empty.body'),

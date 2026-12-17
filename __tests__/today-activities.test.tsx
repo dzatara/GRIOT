@@ -1,0 +1,114 @@
+import { DatabaseSync } from 'node:sqlite';
+
+import { render, waitFor } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { assemble, type AssembledDeps } from '../src/app/assemble';
+import { Root } from '../src/app/Root';
+import { applyMigrations } from '../src/data/migrate';
+import { I18nProvider } from '../src/ui/i18n/useT';
+import { ThemeProvider } from '../src/ui/theme/useTheme';
+
+/**
+ * The day's records beneath its tasks (T31).
+ *
+ * The review: "Below tasks must be other entry of activities for that day. Today will reflect detail for
+ * the current day's entries." Before this, Today showed only items, so a check-in that produced no items -
+ * a musing, a ramble - left no trace at all. The two sections answer different questions: what the day
+ * contained, and what was recorded.
+ */
+
+const noop = () => {};
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
+function graph(): AssembledDeps {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  applyMigrations(db);
+
+  return assemble({
+    db,
+    t: (key) => key,
+    locale: 'en',
+    now: () => 1_700_000_000_000,
+    todayISO: () => '2026-12-09',
+    recorder: {
+      start: async () => undefined,
+      stop: async () => ({ version: 1, sessionId: 's1', createdAt: 0, closed: true, segments: [] }),
+      pause: noop,
+      resume: noop,
+      level: () => 0,
+      tick: async () => undefined,
+    },
+    transcriber: { transcribe: async () => ({ text: '', engine: 'device:mlkit' }) },
+    isOnline: () => true,
+    level: 'assisted',
+    excludedKinds: [],
+    onOpenDay: noop,
+    onOpenMedia: noop,
+    onExport: noop,
+    onStartRecording: noop,
+  });
+}
+
+async function draw(deps: AssembledDeps) {
+  return render(
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <ThemeProvider scheme="light">
+        <I18nProvider locale="en">
+          <Root deps={deps} />
+        </I18nProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>,
+  );
+}
+
+describe('the day\'s records under the tasks', () => {
+  it('shows a check-in that produced no items at all', async () => {
+    const deps = graph();
+    const day = deps.today.days.getOrCreate('2026-12-09');
+    const entry = deps.today.entries.create({ dayId: day.id, type: 'quick' });
+    deps.today.entries.setTranscript(entry.id, {
+      text: 'Just thinking out loud about the week, nothing to do yet',
+      source: 'typed',
+    });
+
+    const view = await draw(deps);
+
+    // The words appear even though no item was extracted from them.
+    await waitFor(() =>
+      expect(view.getByText('Just thinking out loud about the week, nothing to do yet')).toBeTruthy(),
+    );
+    expect(view.getByText('checkin.quick.title')).toBeTruthy();
+  });
+
+  it('shows the record alongside the items it produced', async () => {
+    const deps = graph();
+    const day = deps.today.days.getOrCreate('2026-12-09');
+    const entry = deps.today.entries.create({ dayId: day.id, type: 'morning' });
+    deps.today.entries.setTranscript(entry.id, { text: 'Plan: call Kofi', source: 'speech' });
+    deps.today.items.insertMany(entry.id, day.id, [
+      { kind: 'task', title: 'Call Kofi', status: 'planned' },
+    ]);
+
+    const view = await draw(deps);
+
+    await waitFor(() => expect(view.getByText('Call Kofi')).toBeTruthy());
+    // Both the item and the record it came from are on the screen.
+    expect(view.getByText('Plan: call Kofi')).toBeTruthy();
+    expect(view.getByText('today.activities')).toBeTruthy();
+  });
+
+  it('says the words are pending rather than showing a blank record', async () => {
+    const deps = graph();
+    const day = deps.today.days.getOrCreate('2026-12-09');
+    // An entry with audio but no transcript yet: the recording happened, the words are queued.
+    deps.today.entries.create({ dayId: day.id, type: 'evening', audioPath: 'files/audio/s-x.m4a' });
+
+    const view = await draw(deps);
+    await waitFor(() => expect(view.getByText('Words not transcribed yet')).toBeTruthy());
+  });
+});
