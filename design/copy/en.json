@@ -48,7 +48,7 @@
       "title": "Log"
     },
     "anytime": {
-      "title": "No set time"
+      "title": "Today's tasks"
     },
     "empty": {
       "title": "Nothing yet today",
@@ -71,7 +71,10 @@
     "a11yDelete": "Delete",
     "activities": "Also today",
     "activityPending": "Words not transcribed yet",
-    "reminder": "reminder"
+    "reminder": "reminder",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "openEntry": "Open the entry"
   },
   "checkin": {
     "morning": {

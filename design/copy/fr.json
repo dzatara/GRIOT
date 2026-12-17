@@ -48,7 +48,7 @@
       "title": "Journal"
     },
     "anytime": {
-      "title": "Sans heure fixe"
+      "title": "Tâches du jour"
     },
     "empty": {
       "title": "Rien pour l'instant aujourd'hui",
@@ -71,7 +71,10 @@
     "a11yDelete": "Supprimer",
     "activities": "Aussi aujourd'hui",
     "activityPending": "Mots pas encore transcrits",
-    "reminder": "rappel"
+    "reminder": "rappel",
+    "expand": "Déplier",
+    "collapse": "Replier",
+    "openEntry": "Ouvrir l'entrée"
   },
   "checkin": {
     "morning": {

@@ -145,6 +145,7 @@ export function useToday(deps: TodayDeps): UseToday {
           id: entry.id,
           timeLabel: localClock(entry.createdAt),
           preview: firstLine.slice(0, 140),
+          body: words,
           typeLabel: deps.t(`checkin.${entry.type}.title`),
           pending: words.length === 0,
         };

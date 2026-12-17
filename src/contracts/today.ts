@@ -33,6 +33,12 @@ export interface TodayActivityVM {
   timeLabel: string;
   /** Its own first line, never a generated summary. Empty when the entry has no words yet. */
   preview: string;
+  /**
+   * Everything the entry says. Journal entries are long, and the row is an accordion: the preview is what
+   * shows while collapsed, and this is what opens. Truncating here would be a storage decision made in a
+   * view-model, which is the wrong place for it.
+   */
+  body: string;
   /** 'Morning check-in', 'Quick check-in'. */
   typeLabel: string;
   /** True when the words are still pending (queued transcription), so the row can say so. */

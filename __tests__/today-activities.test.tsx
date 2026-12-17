@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { assemble, type AssembledDeps } from '../src/app/assemble';
@@ -110,5 +110,42 @@ describe('the day\'s records under the tasks', () => {
 
     const view = await draw(deps);
     await waitFor(() => expect(view.getByText('Words not transcribed yet')).toBeTruthy());
+  });
+});
+
+describe('the accordion', () => {
+  const LONG = `${'The day started early with the service, then errands, then a long conversation about the studio. '.repeat(6)}And it ended late.`;
+
+  it('collapses to two lines and opens to the whole entry on tap', async () => {
+    const deps = graph();
+    const day = deps.today.days.getOrCreate('2026-12-09');
+    const entry = deps.today.entries.create({ dayId: day.id, type: 'quick' });
+    deps.today.entries.setTranscript(entry.id, { text: LONG, source: 'typed' });
+
+    const view = await draw(deps);
+
+    const row = await view.findByRole('button', { name: new RegExp(LONG.slice(0, 40)) });
+    // Collapsed: the text node is clamped, which is what numberOfLines does.
+    expect(row.props.accessibilityState?.expanded).toBe(false);
+
+    fireEvent.press(row);
+    await waitFor(() => expect(view.getByLabelText('Open the entry')).toBeTruthy());
+    // Open: the row advertises itself as expanded, and the entry screen is one deliberate step away.
+    expect(view.getByRole('button', { name: new RegExp(LONG.slice(0, 40)) }).props.accessibilityState?.expanded).toBe(true);
+  });
+
+  it('keeps a long entry whole in the database and in the view-model', async () => {
+    const deps = graph();
+    const day = deps.today.days.getOrCreate('2026-12-09');
+    const entry = deps.today.entries.create({ dayId: day.id, type: 'quick' });
+    deps.today.entries.setTranscript(entry.id, { text: LONG, source: 'typed' });
+
+    // Stored text is not truncated: SQLite TEXT has no length limit, and nothing in the write path slices it.
+    expect(deps.today.entries.byId(entry.id)?.transcript).toHaveLength(LONG.length);
+
+    const view = await draw(deps);
+    const row = await view.findByRole('button', { name: new RegExp(LONG.slice(0, 40)) });
+    // The accessible name carries the whole entry, which is what the accordion opens to.
+    expect(String(row.props.accessibilityLabel).length).toBeGreaterThanOrEqual(LONG.length);
   });
 });

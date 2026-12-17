@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import type { ScreenState } from '../../contracts/common';
@@ -34,6 +34,8 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
   const theme = useTheme();
   const t = useT();
 
+  const [expanded, setExpanded] = useState<string | null>(null);
+
   const styles = useMemo(
     () => ({
       header: { marginBottom: theme.space[4], gap: theme.space[1] },
@@ -49,7 +51,14 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
         borderBottomWidth: theme.size.hairline,
         borderBottomColor: theme.color.hairline,
       },
+      activityRow: { borderBottomWidth: theme.size.hairline, borderBottomColor: theme.color.hairline },
       activityTime: { width: theme.space[8] },
+      activityMeta: { flexDirection: 'row' as const, justifyContent: 'space-between' as const },
+      openEntry: {
+        minHeight: theme.size.touchTarget,
+        justifyContent: 'center' as const,
+        paddingHorizontal: theme.space[3],
+      },
       activityBody: { flex: 1, gap: theme.space[1] },
       fab: { position: 'absolute' as const, right: theme.space[5], bottom: theme.space[7] },
     }),
@@ -149,33 +158,58 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
                     {vm.activitiesLabel}
                   </AppText>
                 </View>
-                {/* The day's records themselves, beneath what they produced. Not pressable yet: entry
-                    detail is T36, and a row that looks tappable and does nothing is worse than a row that
-                    reads as information. */}
+                {/* The day's records, as an accordion: a couple of lines until you ask for the rest.
+                    These will be real journal entries - long text, not task titles - so the collapsed
+                    state is a summary and the open state is the entry itself. */}
                 <Card padded={false}>
-                  {vm.activities.map((activity) => (
-                    <Pressable
-                      key={activity.id}
-                      style={styles.activity}
-                      onPress={() => commands.openEntry(activity.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${activity.typeLabel}, ${activity.timeLabel}: ${
-                        activity.pending ? t('today.activityPending') : activity.preview
-                      }`}
-                    >
-                      <AppText variant="caption" tone="secondary" style={styles.activityTime}>
-                        {activity.timeLabel}
-                      </AppText>
-                      <View style={styles.activityBody}>
-                        <AppText variant="body" numberOfLines={2}>
-                          {activity.pending ? t('today.activityPending') : activity.preview}
-                        </AppText>
-                        <AppText variant="caption" tone="tertiary">
-                          {activity.typeLabel}
-                        </AppText>
+                  {vm.activities.map((activity) => {
+                    const open = expanded === activity.id;
+                    const words = activity.pending ? t('today.activityPending') : activity.body || activity.preview;
+                    return (
+                      <View key={activity.id} style={styles.activityRow}>
+                        <Pressable
+                          style={styles.activity}
+                          onPress={() => setExpanded(open ? null : activity.id)}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: open }}
+                          accessibilityLabel={`${activity.typeLabel}, ${activity.timeLabel}: ${words}`}
+                          accessibilityHint={open ? t('today.collapse') : t('today.expand')}
+                        >
+                          <AppText variant="caption" tone="secondary" style={styles.activityTime}>
+                            {activity.timeLabel}
+                          </AppText>
+                          <View style={styles.activityBody}>
+                            <AppText variant="body" numberOfLines={open ? undefined : 2}>
+                              {words}
+                            </AppText>
+                            <View style={styles.activityMeta}>
+                              <AppText variant="caption" tone="tertiary">
+                                {activity.typeLabel}
+                              </AppText>
+                              <AppText variant="caption" tone="tertiary">
+                                {open ? t('today.collapse') : t('today.expand')}
+                              </AppText>
+                            </View>
+                          </View>
+                        </Pressable>
+
+                        {open ? (
+                          // The accordion shows the entry; opening it as a screen is a separate, deliberate
+                          // step - play, share and delete live there.
+                          <Pressable
+                            onPress={() => commands.openEntry(activity.id)}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('today.openEntry')}
+                            style={styles.openEntry}
+                          >
+                            <AppText variant="caption" tone="accent">
+                              {t('today.openEntry')}
+                            </AppText>
+                          </Pressable>
+                        ) : null}
                       </View>
-                    </Pressable>
-                  ))}
+                    );
+                  })}
                 </Card>
               </View>
             ) : null}

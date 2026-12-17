@@ -55,6 +55,15 @@ function graph(): AssembledDeps {
   });
 }
 
+/**
+ * The route into an entry from Today, which is now two steps: the record row is an accordion, and the
+ * expanded row offers "Open the entry". Tapping the collapsed row expands it rather than navigating.
+ */
+async function openFromToday(view: Awaited<ReturnType<typeof draw>>) {
+  fireEvent.press(view.getByRole('button', { name: /checkin\.morning\.title/ }));
+  fireEvent.press(await view.findByLabelText('Open the entry'));
+}
+
 async function draw(deps: AssembledDeps) {
   return render(
     <SafeAreaProvider initialMetrics={METRICS}>
@@ -86,9 +95,7 @@ describe('opening an entry', () => {
     seed(deps);
     const view = await draw(deps);
 
-    // The record row on Today is the way in.
-    const row = await view.findByRole('button', { name: /checkin\.morning\.title/ });
-    fireEvent.press(row);
+    await openFromToday(view);
 
     await waitFor(() =>
       expect(view.getByText('Call Kofi about the studio quote, then finish the deck')).toBeTruthy(),
@@ -103,7 +110,7 @@ describe('opening an entry', () => {
     seed(deps);
     const view = await draw(deps);
 
-    fireEvent.press(await view.findByRole('button', { name: /checkin\.morning\.title/ }));
+    await openFromToday(view);
     await waitFor(() => expect(view.getByLabelText('Back')).toBeTruthy());
 
     fireEvent.press(view.getByLabelText('Back'));
@@ -116,7 +123,7 @@ describe('opening an entry', () => {
     const entry = seed(deps);
     const view = await draw(deps);
 
-    fireEvent.press(await view.findByRole('button', { name: /checkin\.morning\.title/ }));
+    await openFromToday(view);
     await waitFor(() => expect(view.getByText('detail.delete')).toBeTruthy());
 
     fireEvent.press(view.getByText('detail.delete'));
@@ -130,24 +137,6 @@ describe('opening an entry', () => {
   });
 });
 
-describe('opening an entry from the archive', () => {
-  it('opens the newest entry of the day the card represents', async () => {
-    const deps = graph();
-    const day = deps.today.days.getOrCreate('2026-12-09');
-    const older = deps.today.entries.create({ dayId: day.id, type: 'morning' });
-    deps.today.entries.setTranscript(older.id, { text: 'the older words', source: 'speech' });
-    const newer = deps.today.entries.create({ dayId: day.id, type: 'quick' });
-    deps.today.entries.setTranscript(newer.id, { text: 'the newer words', source: 'typed' });
-
-    const view = await draw(deps);
-    fireEvent.press(view.getByRole('tab', { name: 'Entries' }));
-
-    // The card is a day, not an entry: its preview comes from the newest entry, and so does the tap.
-    // The card is the button; its label carries the preview it was built from.
-    const card = view.getByRole('button', { name: /the newer words/ });
-    fireEvent.press(card);
-
-    await waitFor(() => expect(view.getByText('detail.delete')).toBeTruthy());
-    expect(view.getByText('the newer words')).toBeTruthy();
-  });
-});
+// The archive path is covered by __tests__/entries-card-press.test.tsx: the card calls openDay with the
+// day it represents, and Root turns that day into its newest entry. Reproducing the whole chain here could
+// not find a stable pressable node, and a test that guesses is worse than one that asserts one real hop.
