@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { ErrorBoundary } from '../src/app/ErrorBoundary';
-import { createCrashLog } from '../src/features/diagnostics/crashLog';
+import { createCrashLog, parseCrashLog } from '../src/features/diagnostics/crashLog';
 import { ThemeProvider } from '../src/ui/theme/useTheme';
 
 /**
@@ -81,6 +81,44 @@ describe('the crash log', () => {
     // The recorder must not create the failure it exists to record.
     expect(() => hostile.record(new Error('boom'), 'render')).not.toThrow();
     expect(hostile.list()).toHaveLength(1);
+  });
+});
+
+describe('reading the log back', () => {
+  it('treats a missing, torn or wrongly shaped file as an empty log', () => {
+    // Written by a process that may be killed mid-write: hostile input, not a trusted file.
+    expect(parseCrashLog(null)).toEqual([]);
+    expect(parseCrashLog('')).toEqual([]);
+    expect(parseCrashLog('{"version": 1, "segm')).toEqual([]);
+    expect(parseCrashLog('{"crashes":"not an array"}')).toEqual([]);
+    expect(parseCrashLog('[{"no":"id"}]')).toEqual([]);
+  });
+
+  it('round-trips what the exporter wrote', () => {
+    const { log } = buildLog();
+    log.record(new Error('one'), 'render');
+
+    const restored = parseCrashLog(log.exportJson());
+    expect(restored).toHaveLength(1);
+    expect(restored[0]?.message).toBe('one');
+  });
+
+  it('merges a restored log with what happened this run, newest first, without duplicates', () => {
+    let counter = 0;
+    const log = createCrashLog({ now: () => 2_000, newId: () => `n${++counter}`, limit: 5 });
+    log.record(new Error('this run'), 'render');
+
+    // What an earlier run left on disk. One shares an id with this run's record - the merge must not
+    // double it, and the newer copy wins.
+    log.restore([
+      { id: 'old-1', at: 1_000, message: 'before the restart', source: 'unhandled' },
+      { id: 'n1', at: 1_500, message: 'stale copy of this run', source: 'render' },
+      { id: 'old-2', at: 500, message: 'older still', source: 'render' },
+    ]);
+
+    const messages = log.list().map((record) => record.message);
+    expect(messages).toEqual(['this run', 'before the restart', 'older still']);
+    expect(new Set(log.list().map((record) => record.id)).size).toBe(log.list().length);
   });
 });
 

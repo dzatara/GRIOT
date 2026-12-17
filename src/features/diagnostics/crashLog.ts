@@ -26,12 +26,37 @@ export interface CrashSink {
   write(contents: string): Promise<void> | void;
 }
 
+/**
+ * Reads a log file back into records.
+ *
+ * The file is the only copy that survives a restart, and it is written by a process that may have been
+ * killed mid-write, so this treats it as hostile input: anything unparseable or wrongly shaped becomes an
+ * empty log rather than a crash inside the crash reporter.
+ */
+export function parseCrashLog(text: string | null | undefined): CrashRecord[] {
+  if (!text) return [];
+  try {
+    const parsed: unknown = JSON.parse(text);
+    const list = Array.isArray(parsed) ? parsed : (parsed as { crashes?: unknown })?.crashes;
+    if (!Array.isArray(list)) return [];
+    return list.filter((item): item is CrashRecord => {
+      if (!item || typeof item !== 'object') return false;
+      const candidate = item as Partial<CrashRecord>;
+      return typeof candidate.id === 'string' && typeof candidate.message === 'string';
+    });
+  } catch {
+    return [];
+  }
+}
+
 export interface CrashLogDeps {
   now(): number;
   newId(): string;
   sink?: CrashSink;
   /** How many records to keep. Old ones fall off the front. */
   limit?: number;
+  /** Records already on disk, so a restart continues the log instead of starting an empty one. */
+  initial?: CrashRecord[];
 }
 
 export interface CrashLog {
@@ -39,6 +64,11 @@ export interface CrashLog {
   list(): CrashRecord[];
   /** JSON ready to hand to someone, newest first. */
   exportJson(): string;
+  /**
+   * Merges records from disk. The file is read asynchronously, so it arrives after construction; anything
+   * that already happened this run outranks it by timestamp.
+   */
+  restore(records: CrashRecord[]): void;
   clear(): void;
 }
 
@@ -56,7 +86,7 @@ function describe(error: unknown): { message: string; stack?: string } {
 
 export function createCrashLog(deps: CrashLogDeps): CrashLog {
   const limit = deps.limit ?? 20;
-  let records: CrashRecord[] = [];
+  let records: CrashRecord[] = [...(deps.initial ?? [])].slice(0, limit);
 
   const persist = () => {
     if (!deps.sink) return;
@@ -98,6 +128,16 @@ export function createCrashLog(deps: CrashLogDeps): CrashLog {
         null,
         2,
       );
+    },
+
+    restore(incoming) {
+      if (incoming.length === 0) return;
+      const seen = new Set(records.map((record) => record.id));
+      const merged = [...records, ...incoming.filter((record) => !seen.has(record.id))].sort(
+        (a, b) => b.at - a.at,
+      );
+      records = merged.slice(0, limit);
+      persist();
     },
 
     clear() {
