@@ -7,12 +7,12 @@ import { ThemeProvider } from '../src/ui/theme/useTheme';
 import { Entries } from '../src/ui/screens/Entries';
 
 /**
- * What a long journal actually costs to draw.
+ * What a long journal costs to draw.
  *
- * The entries screen renders its cards inside a ScrollView, so every card is mounted whether or not it is
- * on screen. That is fine at forty entries and wrong at four hundred, and the honest way to say so is to
- * measure it rather than to guess. This is a ceiling, not a target: it fails if rendering becomes
- * catastrophically slower, and it prints the number so the cost is visible in the log.
+ * The screen used to mount every card inside a ScrollView: four hundred entries meant four hundred cards
+ * built for the six on screen, measured at 106 ms. It now windows them through a FlatList. Timing alone
+ * would not prove that - a slow machine can hide the win and a fast one can fake it - so this asserts the
+ * thing that actually changed: how many cards exist after drawing four hundred of them.
  */
 
 const METRICS = {
@@ -35,45 +35,49 @@ const commands = new Proxy({}, { get: () => () => undefined }) as never;
 
 async function draw(count: number) {
   const started = performance.now();
-  await render(
+  const view = await render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <ThemeProvider scheme="light">
         <Entries vm={withCards(count)} cmd={commands} />
       </ThemeProvider>
     </SafeAreaProvider>,
   );
-  return performance.now() - started;
+  return { view, ms: performance.now() - started };
 }
 
 describe('a long list of entries', () => {
-  it('renders four hundred entries within a sane budget', async () => {
+  it('mounts a window of cards, not all four hundred', async () => {
+    const { view } = await draw(400);
+
+    const mounted = view.queryAllByTestId(/^entry-card-/);
+    console.warn(`entries: ${mounted.length} cards mounted for 400 entries`);
+
+    // The first screenful and a little more. The exact number belongs to the list, not to this test; what
+    // matters is that it is a window rather than the whole journal.
+    expect(mounted.length).toBeGreaterThan(0);
+    expect(mounted.length).toBeLessThan(80);
+
+    // And the far end is genuinely absent, not merely hidden behind a scroll offset.
+    expect(view.queryByTestId('entry-card-card-399')).toBeNull();
+  });
+
+  it('still draws every card when the journal is short', async () => {
+    const { view } = await draw(6);
+
+    // Virtualisation must not quietly drop entries: six entries, six cards.
+    expect(view.queryAllByTestId(/^entry-card-/)).toHaveLength(6);
+    expect(view.queryByTestId('entry-card-card-5')).not.toBeNull();
+  });
+
+  it('draws four hundred entries within a sane budget', async () => {
     const forty = await draw(40);
     const fourHundred = await draw(400);
 
-    // The ratio is the interesting number: it should stay near-linear because nothing is virtualised.
-    console.warn(`entries: 40 cards ${forty.toFixed(0)}ms, 400 cards ${fourHundred.toFixed(0)}ms`);
+    console.warn(`entries: 40 cards ${forty.ms.toFixed(0)}ms, 400 cards ${fourHundred.ms.toFixed(0)}ms`);
 
-    expect(forty).toBeGreaterThanOrEqual(0);
-    // Not a performance target, a tripwire: the current implementation takes well under this, and a
-    // regression that made drawing quadratic would blow through it.
-    expect(fourHundred).toBeLessThan(4000);
-  });
-
-  it('mounts a card for every entry, which is why the count above matters', async () => {
-    const view = await render(
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <ThemeProvider scheme="light">
-          <Entries vm={withCards(400)} cmd={commands} />
-        </ThemeProvider>
-      </SafeAreaProvider>,
-    );
-
-    // Card ids are unique per card, so counting them counts mounted cards - all 400 of them, on a screen
-    // that shows about six. Virtualising the list is the fix; this assertion is what will change when it
-    // is done, which is why it is written down rather than left as a surprise.
-    const mounted = view.queryAllByTestId(/^entry-card-/).length;
-    // Today this is 400: every card is mounted, on a screen that shows about six. When the list is
-    // virtualised this number drops, and this assertion is the thing that will need changing.
-    expect(mounted).toBe(400);
+    expect(forty.ms).toBeGreaterThanOrEqual(0);
+    // A tripwire, not a target: the windowed list lands far below this, and mounting everything again
+    // would blow through it.
+    expect(fourHundred.ms).toBeLessThan(4000);
   });
 });

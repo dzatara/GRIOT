@@ -11,6 +11,7 @@
  */
 import { useMemo } from 'react';
 import {
+  FlatList,
   Image,
   Pressable,
   ScrollView,
@@ -238,6 +239,30 @@ function makeStyles(theme: Theme) {
  * right, a two-day-old card can appear above yesterday's. In an archive the order
  * wins, and the reference card system is deliberately uneven anyway.
  */
+interface ListRow {
+  key: string;
+  left?: EntryCardVM;
+  right?: EntryCardVM;
+}
+
+/** Pairs the balanced columns into rows: one card from each side, whichever side still has cards. */
+function buildRows(left: EntryCardVM[], right: EntryCardVM[], columns: number): ListRow[] {
+  if (columns === 1) {
+    return left
+      .concat(right)
+      .map((card) => ({ key: card.id, left: card }));
+  }
+
+  const rows: ListRow[] = [];
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const leftCard = left[index];
+    const rightCard = right[index];
+    const key = leftCard?.id ?? rightCard?.id ?? `row-${index}`;
+    rows.push({ key, ...(leftCard ? { left: leftCard } : {}), ...(rightCard ? { right: rightCard } : {}) });
+  }
+  return rows;
+}
+
 function splitColumns(cards: EntryCardVM[]) {
   const left: EntryCardVM[] = [];
   const right: EntryCardVM[] = [];
@@ -391,6 +416,11 @@ export function Entries({ vm, cmd }: { vm: EntriesVM; cmd: EntriesCommands }) {
   const [feature, ...rest] = vm.cards;
   const [left, right] = useMemo(() => splitColumns(rest), [rest]);
 
+  // Rows rather than two independent columns: a FlatList can only window what it owns, and two columns
+  // scrolling separately would drift apart. Pairing the balanced split keeps the staggering where it
+  // matters and gives the list something finite to virtualise.
+  const rows = useMemo(() => buildRows(left, right, columns), [left, right, columns]);
+
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
@@ -428,33 +458,61 @@ export function Entries({ vm, cmd }: { vm: EntriesVM; cmd: EntriesCommands }) {
         ) : null}
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroller} keyboardDismissMode="on-drag">
-        {vm.activeTab === 'calendar' ? (
-          <MonthCalendar
-            monthLabel={vm.month.label}
-            days={vm.month.days}
-            selectedDate={vm.month.selectedDate}
-            onSelect={cmd.selectDate}
-          />
-        ) : vm.status === 'loading' ? (
-          <View style={styles.columnsRow}>
-            <View style={styles.column}>
-              <Skeleton height={SKELETON_TALL} styles={styles} />
-              <Skeleton height={SKELETON_MEDIUM} styles={styles} />
+      {vm.activeTab === 'calendar' || vm.status === 'loading' || vm.cards.length === 0 ? (
+        <ScrollView contentContainerStyle={styles.scroller} keyboardDismissMode="on-drag">
+          {vm.activeTab === 'calendar' ? (
+            <MonthCalendar
+              monthLabel={vm.month.label}
+              days={vm.month.days}
+              selectedDate={vm.month.selectedDate}
+              onSelect={cmd.selectDate}
+            />
+          ) : vm.status === 'loading' ? (
+            <View style={styles.columnsRow}>
+              <View style={styles.column}>
+                <Skeleton height={SKELETON_TALL} styles={styles} />
+                <Skeleton height={SKELETON_MEDIUM} styles={styles} />
+              </View>
+              <View style={styles.column}>
+                <Skeleton height={SKELETON_SHORT} styles={styles} />
+                <Skeleton height={SKELETON_TALL} styles={styles} />
+              </View>
             </View>
-            <View style={styles.column}>
-              <Skeleton height={SKELETON_SHORT} styles={styles} />
-              <Skeleton height={SKELETON_TALL} styles={styles} />
+          ) : (
+            <View style={styles.emptyWrap}>
+              <Text style={styles.emptyTitle}>{vm.emptyTitle}</Text>
+              <Text style={styles.emptyBody}>{vm.emptyBody}</Text>
             </View>
-          </View>
-        ) : vm.cards.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <Text style={styles.emptyTitle}>{vm.emptyTitle}</Text>
-            <Text style={styles.emptyBody}>{vm.emptyBody}</Text>
-          </View>
-        ) : (
-          <>
-            {feature ? (
+          )}
+        </ScrollView>
+      ) : (
+        <FlatList
+          data={rows}
+          keyExtractor={(row) => row.key}
+          renderItem={({ item }) => (
+            <View style={[styles.columnsRow, { marginBottom: theme.space[3] }]}>
+              {item.left ? (
+                <View style={styles.column}>
+                  <EntryCardView
+                    card={item.left}
+                    styles={styles}
+                    onPress={() => cmd.openDay(item.left!.id)}
+                  />
+                </View>
+              ) : null}
+              {item.right ? (
+                <View style={styles.column}>
+                  <EntryCardView
+                    card={item.right}
+                    styles={styles}
+                    onPress={() => cmd.openDay(item.right!.id)}
+                  />
+                </View>
+              ) : null}
+            </View>
+          )}
+          ListHeaderComponent={
+            feature ? (
               <View style={{ marginBottom: theme.space[3] }}>
                 <EntryCardView
                   card={feature}
@@ -462,58 +520,30 @@ export function Entries({ vm, cmd }: { vm: EntriesVM; cmd: EntriesCommands }) {
                   onPress={() => cmd.openDay(feature.id)}
                 />
               </View>
-            ) : null}
-            {columns === 1 ? (
-              <View style={styles.column}>
-                {left.concat(right).map((card) => (
-                  <EntryCardView
-                    key={card.id}
-                    card={card}
-                    styles={styles}
-                    onPress={() => cmd.openDay(card.id)}
-                  />
-                ))}
-              </View>
-            ) : (
-              <View style={styles.columnsRow}>
-                <View style={styles.column}>
-                  {left.map((card) => (
-                    <EntryCardView
-                      key={card.id}
-                      card={card}
-                      styles={styles}
-                      onPress={() => cmd.openDay(card.id)}
-                    />
-                  ))}
-                </View>
-                {right.length > 0 ? (
-                  <View style={styles.column}>
-                    {right.map((card) => (
-                      <EntryCardView
-                        key={card.id}
-                        card={card}
-                        styles={styles}
-                        onPress={() => cmd.openDay(card.id)}
-                      />
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            )}
-          </>
-        )}
-
-        {vm.hasMore ? (
-          <Pressable
-            onPress={cmd.loadMore}
-            accessibilityRole="button"
-            accessibilityLabel={t('entries.card.items', { count: vm.cards.length })}
-            style={styles.more}
-          >
-            <Text style={styles.moreText}>{vm.searchPlaceholder}</Text>
-          </Pressable>
-        ) : null}
-      </ScrollView>
+            ) : undefined
+          }
+          ListFooterComponent={
+            vm.hasMore ? (
+              <Pressable
+                onPress={cmd.loadMore}
+                accessibilityRole="button"
+                accessibilityLabel={t('entries.card.items', { count: vm.cards.length })}
+                style={styles.more}
+              >
+                <Text style={styles.moreText}>{vm.searchPlaceholder}</Text>
+              </Pressable>
+            ) : undefined
+          }
+          contentContainerStyle={styles.scroller}
+          keyboardDismissMode="on-drag"
+          // Windowing: eight rows to start, five screens of buffer, six more per batch. Before this, a
+          // 400-entry journal mounted 400 cards for the six on screen - 106 ms of work at every visit.
+          initialNumToRender={8}
+          maxToRenderPerBatch={6}
+          windowSize={5}
+          removeClippedSubviews
+        />
+      )}
     </View>
   );
 }

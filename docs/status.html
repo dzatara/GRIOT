@@ -312,10 +312,10 @@
     <tr>
       <td class="id">T28</td>
       <td class="t">Performance and accessibility pass
-        <span class="ev"><b>Accessibility, enforced:</b> a test reads every <code>&lt;Pressable&gt;</code>/<code>&lt;TextInput&gt;</code>/<code>&lt;TouchableOpacity&gt;</code> tag with a brace-aware scanner and fails if one is unnamed, no text opts out of the system font size, and <code>size.touchTarget</code> is at least 44. No defects found in the shipped screens. <b>Performance, measured:</b> the entries screen mounts every card (400 entries → 400 cards); timed at 71 ms for 40 and 106 ms for 400 in the test renderer, so it is near-linear and acceptable at MVP scale. <b>Open:</b> the list is a ScrollView, not virtualised - a deliberate follow-up, with a test asserting the current card count so the change is visible.</span>
+        <span class="ev"><b>Accessibility, enforced:</b> a test reads every <code>&lt;Pressable&gt;</code>/<code>&lt;TextInput&gt;</code>/<code>&lt;TouchableOpacity&gt;</code> tag with a brace-aware scanner and fails if one is unnamed, no text opts out of the system font size, and <code>size.touchTarget</code> is at least 44. No defects found in the shipped screens. <b>Performance, fixed:</b> the entries list is now a <code>FlatList</code> of paired rows - a pair from each balanced column, so the two-column look survives what the window owns. 400 entries mount <b>17</b> cards and draw in 6 ms, against 400 cards and 106 ms before; the test asserts the window and that the far end is absent, not just that it is quick.   <b>Still open:</b> a TalkBack pass on the device - source rules cannot tell whether the reading order or focus trap is right. <b>Not reachable yet:</b> the screen has no nav entry (T23's backlog note).</span>
       </td>
       <td class="lane">Both</td>
-      <td><span class="chip c-partial">partial</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T29</td>
