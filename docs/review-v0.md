@@ -70,25 +70,34 @@ build under review is the one he calls **v0.0**. His words are kept in full belo
   `records` table or an items extension).
 - **Needs a decision from Selom:** see below.
 
-## Decisions this review raises
+## Decisions taken — 17 Dec 2026
 
-1. **Swipe implementation** — `react-native-gesture-handler` (native, rebuild, the standard) or core
-   `PanResponder` (no rebuild, more code, no simultaneous-gesture coordination). My recommendation:
-   `PanResponder` for a two-direction row swipe; it is a small, self-contained gesture and does not need
-   the library's gesture graph.
-2. **Profile/settings pattern** — flyout from a gear, or a third tab. My recommendation: a gear in the
-   Today header opening a sheet, because Settings is a place you visit, not a place you live.
-3. **Photo path** — camera, library, or both; and whether a photo belongs to an item (a photo of what you
-   did) or to the entry (a photo of the day). My recommendation: both, entry-level first.
-4. **T42's analysis** — on-device classification, or the remote model path already built for organising
-   (which contradicts "nowhere else" for anyone who has not opted in). My recommendation: opt-in per
-   recording, never silent, and the entry is filed either way.
+Selom, on being asked:
 
-## Order I would build them in
+1. **Swipe:** `PanResponder`. Core React Native, no new binary, no rebuild — a two-direction row swipe does
+   not need a gesture library's graph.
+2. **Settings:** a gear + flyout, not a third tab. Settings is somewhere you visit, not somewhere you live.
+3. **Photo:** camera **and** library, entry-level first — an entry can carry pictures of the day before an
+   item-level attachment exists.
+4. **T42's analysis:** on-device, opt-in per recording.
 
-1. **T38, T40, T41, T39** — the check-in surface, because it is the front door and all four are small.
-2. **T30, T33, T31** — Today: the gesture, the gutter decision, then activities beneath.
-3. **T36** — entry detail, which also gives T35 somewhere to lead.
-4. **T37** — settings entry, which T32's property editor and T42's opt-in both need.
-5. **T32, T35, T42, T34** — the ones that need schema or a rebuild; T42 last because it depends on
-   everything above.
+### What "on-device" honestly means here
+
+There is no on-device language model on this phone. `com.google.mlkit:genai-speech-recognition` recognises
+speech and nothing else; Gemini Nano ships on Pixel 8 and later, and this is a Pixel 7. So T42 is built as a
+**deterministic extractor** over the transcript — imperative phrasing and date/time patterns for tasks and
+events, question and promise forms for reminders, dream markers, and tag nouns — with every extraction shown
+for confirmation before it is filed. That is predictable, testable, costs no battery beyond the pass, and
+keeps "nowhere else" true. It is not a model, and the task does not pretend otherwise.
+
+## Order that follows from those decisions
+
+Chosen for batch economy: each group touches one surface and one build cycle.
+
+| # | Group | Tasks | Why here |
+|---|---|---|---|
+| 1 | Check-in surface | T38, T40, T39, T41 | Four small changes in one file area, all pure JS. The front door gets right first, and T41 is the only design work that does not depend on data. |
+| 2 | Today | T30, T33, T31, T35 | T30 is the gesture decision, now unblocked. T33 (the gutter) and T31 (activities) share the same row and day read; T35 is the card's own subtext and costs almost nothing once items are already loaded. |
+| 3 | Navigation completeness | T36, T37 | Detail gives T35 and the per-type presentation somewhere to land; the flyout gives T32's editor and T42's opt-in a home. |
+| 4 | Schema, once | T32 + T42 | One migration serves both: duration, importance, tags, carried flag, entry type and extracted records. Built in one pass so the version table only moves once. T42's extractor first, then T32's editor UI on the same schema. |
+| 5 | Native, once | T34 | The only item needing a native module (a camera/library picker), so it goes last and alone — one rebuild, after all the JS work has landed. |

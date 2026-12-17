@@ -81,7 +81,10 @@
 </div>
 
 <p class="meta" style="margin:14px 0 2px">T30&#8211;T42 come from Selom&#8217;s first hands-on review of the v0.0 build, 17 Dec 2026.
-Each row keeps his words in its note so the requirement is not lost in paraphrase: <code>docs/review-v0.md</code>.</p>
+Each row keeps his words in its note so the requirement is not lost in paraphrase: <code>docs/review-v0.md</code>.
+<br><b>Build order</b> (chosen for batch economy, not for how the review is laid out): check-in surface
+T38&#8594;T40&#8594;T39&#8594;T41 &#183; Today T30&#8594;T33&#8594;T31&#8594;T35 &#183; navigation T36&#8594;T37 &#183;
+one schema migration for T32+T42 &#183; T34 last, alone with its native rebuild.</p>
 
 <table>
   <thead>
@@ -329,7 +332,7 @@ Each row keeps his words in its note so the requirement is not lost in paraphras
     </tr>
     <tr>
       <td class="id">T30</td>
-      <td class="t">Swipe actions on a row: complete, or delete
+      <td class="t">Swipe actions on a row: complete, or delete <b>&#183; decided: PanResponder</b>
         <span class="ev">Selom, on v0.0: the &#8220;Note&#8221; and &#8220;Check this&#8221; chips &#8220;don't seem to have significant relevance, also are too small to click properly&#8221;. Replace them with a horizontal swipe: one direction completes, the other deletes, label revealed as the row moves, undo for the delete. The chips come off. Either <code>react-native-gesture-handler</code> (native, one rebuild) or core <code>PanResponder</code> (no rebuild, more code).</span>
       </td>
       <td class="lane">UI</td>
@@ -361,7 +364,7 @@ Each row keeps his words in its note so the requirement is not lost in paraphras
     </tr>
     <tr>
       <td class="id">T34</td>
-      <td class="t">How does a user add a photo?
+      <td class="t">How does a user add a photo? <b>&#183; decided: camera and library, entry-level first</b>
         <span class="ev">&#8220;How does a user add photo?&#8221; Nothing captures or attaches one: media exists in the schema and on the play surface, with no way in. Needs an entry point on Today and in the sheet, plus a camera/library picker (native module, one rebuild).</span>
       </td>
       <td class="lane">Function</td>
@@ -385,7 +388,7 @@ Each row keeps his words in its note so the requirement is not lost in paraphras
     </tr>
     <tr>
       <td class="id">T37</td>
-      <td class="t">A way into profile, persona and app settings
+      <td class="t">A way into profile, persona and app settings <b>&#183; decided: gear + flyout</b>
         <span class="ev">&#8220;currently no button/icon for profile and persona settings as well as general app settings etc. Will a flyout menu solve this?&#8221; The shell has no route to Settings. Decide gear-plus-flyout versus a third tab, then build on the settings repository that exists.</span>
       </td>
       <td class="lane">UI</td>
@@ -425,7 +428,7 @@ Each row keeps his words in its note so the requirement is not lost in paraphras
     </tr>
     <tr>
       <td class="id">T42</td>
-      <td class="t">Structured entries: a categorisation pass, gate, and per-type presentation
+      <td class="t">Structured entries: a categorisation pass, gate, and per-type presentation <b>&#183; decided: on-device, opt-in</b>
         <span class="ev">&#8220;recorded entry must be analysed for potential task items and tasks created using the ai text analysis. Event entries must be stored as events of the day under tasks and analysed for timestamps. If a dream, it must be tagged as such, If a reminder, it must be tagged as such. Lets think of other useful entry types and ways to present those records helpfully.&#8221; One pass runs after save; proposes tasks, events with times, and a type tag. Nothing is filed silently: a confirm gate first. Presentation is per type (tasks to Today, events to the day timeline, dreams and reminders tagged).</span>
       </td>
       <td class="lane">Function</td>
