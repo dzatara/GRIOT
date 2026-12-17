@@ -36,9 +36,8 @@ successful APK except none.
 
 - [x] Version and build number read from `app.json` (EAS `autoIncrement` on production).
 - [x] Crash capture in place before the first external build — a beta you cannot debug is not a beta.
-- [ ] Store listing: icon, adaptive icon, screenshots, short and full description, privacy policy URL.
-- [ ] Data-safety declaration: on-device journal, audio stored locally, transcription on device unless a
-      remote engine is chosen. Must match what the code actually does.
+- [ ] Store listing: icon, adaptive icon, screenshots — **copy drafted** in `docs/store-listing.md` (EN + FR), assets outstanding.
+- [x] Data-safety declaration: `docs/data-safety.md`, written from the code with a file named for every claim.
 - [ ] A beta channel and a tester list (internal testing track or EAS internal distribution).
 - [ ] A first-run smoke script on a clean install: onboarding → check-in → transcript → save → relaunch.
 
