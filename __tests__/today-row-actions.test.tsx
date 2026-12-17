@@ -1,0 +1,131 @@
+import { DatabaseSync } from 'node:sqlite';
+
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { assemble, type AssembledDeps } from '../src/app/assemble';
+import { Root } from '../src/app/Root';
+import { applyMigrations } from '../src/data/migrate';
+import { I18nProvider } from '../src/ui/i18n/useT';
+import { ThemeProvider } from '../src/ui/theme/useTheme';
+
+/**
+ * The row's two verbs from the v0.0 review (T30): complete, and delete.
+ *
+ * The gestures are the point, but a screen reader cannot swipe, so both actions are also
+ * `accessibilityActions` on the row and call the same handlers. That is what these exercise — a
+ * synthesised PanResponder drag in the test renderer would be testing the harness, not the app.
+ */
+
+const noop = () => {};
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
+let db: DatabaseSync | null = null;
+
+function graph(): AssembledDeps {
+  db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  applyMigrations(db);
+
+  return assemble({
+    db,
+    t: (key) => key,
+    locale: 'en',
+    now: () => 1_700_000_000_000,
+    todayISO: () => '2026-12-09',
+    recorder: {
+      start: async () => undefined,
+      stop: async () => ({ version: 1, sessionId: 's1', createdAt: 0, closed: true, segments: [] }),
+      pause: noop,
+      resume: noop,
+      level: () => 0,
+      tick: async () => undefined,
+    },
+    transcriber: { transcribe: async () => ({ text: '', engine: 'device:mlkit' }) },
+    isOnline: () => true,
+    level: 'assisted',
+    excludedKinds: [],
+    onOpenDay: noop,
+    onOpenMedia: noop,
+    onExport: noop,
+    onStartRecording: noop,
+  });
+}
+
+function seed(deps: AssembledDeps, title: string): string {
+  const day = deps.today.days.getOrCreate('2026-12-09');
+  const entry = deps.today.entries.create({ dayId: day.id, type: 'morning' });
+  deps.today.items.insertMany(entry.id, day.id, [
+    { kind: 'task', title, status: 'planned', startMin: 540, confidence: 0.9 },
+  ]);
+  return day.id;
+}
+
+async function draw(deps: AssembledDeps) {
+  return render(
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <ThemeProvider scheme="light">
+        <I18nProvider locale="en">
+          <Root deps={deps} />
+        </I18nProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>,
+  );
+}
+
+describe('a row on Today', () => {
+  it('deletes the item — from the screen and from the database', async () => {
+    const deps = graph();
+    seed(deps, 'Call Kofi');
+    const view = await draw(deps);
+
+    const row = await view.findByRole('button', { name: /Call Kofi/ });
+    fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+
+    await waitFor(() => expect(view.queryByText('Call Kofi')).toBeNull());
+    const left = db!.prepare('SELECT COUNT(*) AS n FROM items WHERE title = ?').get('Call Kofi') as {
+      n: number;
+    };
+    expect(left.n).toBe(0);
+  });
+
+  it('marks the item done, and a second press puts it back', async () => {
+    const deps = graph();
+    seed(deps, 'Call Kofi');
+    const view = await draw(deps);
+
+    const row = await view.findByRole('button', { name: /Call Kofi/ });
+    fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+
+    await waitFor(() => {
+      const status = db!.prepare('SELECT status FROM items WHERE title = ?').get('Call Kofi') as {
+        status: string;
+      };
+      expect(status.status).toBe('done');
+    });
+
+    // Tapping the same row again undoes it, which is what a row that toggles should do.
+    fireEvent(view.getByRole('button', { name: /Call Kofi/ }), 'accessibilityAction', {
+      nativeEvent: { actionName: 'activate' },
+    });
+    await waitFor(() => {
+      const status = db!.prepare('SELECT status FROM items WHERE title = ?').get('Call Kofi') as {
+        status: string;
+      };
+      expect(status.status).toBe('planned');
+    });
+  });
+
+  it('offers both actions by name, so a screen reader can reach them', async () => {
+    const deps = graph();
+    seed(deps, 'Call Kofi');
+    const view = await draw(deps);
+
+    const row = await view.findByRole('button', { name: /Call Kofi/ });
+    const names = (row.props.accessibilityActions as { name: string }[]).map((action) => action.name);
+    expect(names).toEqual(['activate', 'delete']);
+  });
+});

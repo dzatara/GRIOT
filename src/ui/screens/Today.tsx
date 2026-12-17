@@ -50,7 +50,12 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
   const list = (items: TimelineItemVM[]) => (
     <Card padded={false}>
       {items.map((item) => (
-        <TimelineRow key={item.id} item={item} onPress={() => commands.setItemStatus(item.id, 'done')} />
+        <TimelineRow
+          key={item.id}
+          item={item}
+          onComplete={() => commands.setItemStatus(item.id, item.complete ? 'planned' : 'done')}
+          onDelete={() => commands.deleteItem(item.id)}
+        />
       ))}
     </Card>
   );

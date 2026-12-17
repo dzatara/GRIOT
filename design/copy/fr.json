@@ -62,7 +62,11 @@
       "logRow": "{{title}}, {{time}}, {{kind}}",
       "record": "Commencer l'enregistrement"
     },
-    "dateLabel": "{{date}}"
+    "dateLabel": "{{date}}",
+    "swipeComplete": "Glissez à droite pour marquer comme fait",
+    "swipeDelete": "Glissez à gauche pour supprimer",
+    "a11yComplete": "Marquer comme fait",
+    "a11yDelete": "Supprimer"
   },
   "checkin": {
     "morning": {

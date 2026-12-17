@@ -169,6 +169,10 @@ export function useToday(deps: TodayDeps): UseToday {
         deps.items.setStatus(id, status);
         refresh();
       },
+      deleteItem: (id: string) => {
+        deps.items.remove(id);
+        refresh();
+      },
       openEntry: (entryId) => deps.onOpenEntry(entryId),
       refresh,
     }),

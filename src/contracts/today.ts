@@ -35,6 +35,8 @@ export interface TodayVM {
 export interface TodayCommands {
   startCheckIn(type: CheckInType): void;
   setItemStatus(id: string, status: ItemStatus): void;
+  /** Removes one item for good. The swipe offers it, so the sheet it replaces never had to ask. */
+  deleteItem(id: string): void;
   openEntry(id: string): void;
   refresh(): void;
 }

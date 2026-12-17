@@ -53,6 +53,8 @@ export interface ItemsRepo {
   setStatus(id: string, status: ItemStatus): ItemRecord;
   linkToPlanned(id: string, plannedItemId: string): ItemRecord;
   deleteByEntry(entryId: string): void;
+  /** Hard delete of a single row. The swipe offers it; items carry no soft-delete column. */
+  remove(id: string): void;
 }
 
 export function createItemsRepo(db: SqliteLike, deps: RepoDeps = defaultDeps): ItemsRepo {
@@ -137,6 +139,10 @@ export function createItemsRepo(db: SqliteLike, deps: RepoDeps = defaultDeps): I
 
     deleteByEntry(entryId) {
       db.prepare('DELETE FROM items WHERE entry_id = ?').run(entryId);
+    },
+    remove(id) {
+      // Parameterised, like every other statement here; the id comes from a row, not from input.
+      db.prepare('DELETE FROM items WHERE id = ?').run(id);
     },
   };
 }

@@ -41,8 +41,8 @@ describe('PromptCard', () => {
 
 describe('TimelineRow', () => {
   it('reads as one element with time, title and status', async () => {
-    const onPress = jest.fn();
-    await wrap(<TimelineRow item={baseItem} onPress={onPress} />);
+    const onComplete = jest.fn();
+    await wrap(<TimelineRow item={baseItem} onComplete={onComplete} onDelete={jest.fn()} />);
     const row = screen.getByRole('button', { name: /Call Kofi/ });
     expect(row).toBeTruthy();
     expect(screen.getByText('09:00')).toBeTruthy();
@@ -57,7 +57,7 @@ describe('TimelineRow', () => {
 
     for (const entry of statuses) {
       const view = await wrap(
-        <TimelineRow item={{ ...baseItem, ...entry }} onPress={() => {}} />,
+        <TimelineRow item={{ ...baseItem, ...entry }} onComplete={() => {}} onDelete={() => {}} />,
       );
       expect(screen.getByRole('button', { name: new RegExp(entry.statusLabel, 'i') })).toBeTruthy();
       await view.unmount();
@@ -65,7 +65,7 @@ describe('TimelineRow', () => {
   });
 
   it('surfaces a low-confidence item in the row name, without duplicating it', async () => {
-    await wrap(<TimelineRow item={{ ...baseItem, lowConfidence: true }} onPress={() => {}} />);
+    await wrap(<TimelineRow item={{ ...baseItem, lowConfidence: true }} onComplete={() => {}} onDelete={() => {}} />);
     const matches = screen.getAllByLabelText(/check this/i);
     // Exactly one: the row. The badge inside it is hidden from the tree, so a screen
     // reader hears the confidence once, as part of the row.
@@ -73,11 +73,11 @@ describe('TimelineRow', () => {
     expect(matches[0]?.props.accessibilityRole).toBe('button');
   });
 
-  it('calls onPress when tapped', async () => {
-    const onPress = jest.fn();
-    await wrap(<TimelineRow item={baseItem} onPress={onPress} />);
+  it('marks the row done when tapped', async () => {
+    const onComplete = jest.fn();
+    await wrap(<TimelineRow item={baseItem} onComplete={onComplete} onDelete={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: /Call Kofi/ }));
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -148,7 +148,7 @@ describe('TimelineRow marks', () => {
 
   it('gives every state the same fixed mark box, so the ink centres line up', async () => {
     for (const status of ['done', 'partial', 'skipped'] as const) {
-      const view = await wrap(<TimelineRow item={row(status)} onPress={() => {}} />);
+      const view = await wrap(<TimelineRow item={row(status)} onComplete={() => {}} onDelete={() => {}} />);
       const boxes = collect(view.toJSON() as unknown as RenderedNode).filter(
         (n) => n.props?.style?.width === 20 && n.props?.style?.height === 20,
       );
@@ -158,21 +158,23 @@ describe('TimelineRow marks', () => {
   });
 
   it('draws the skipped rule rather than typing a dash', async () => {
-    const view = await wrap(<TimelineRow item={row('skipped')} onPress={() => {}} />);
+    const view = await wrap(<TimelineRow item={row('skipped')} onComplete={() => {}} onDelete={() => {}} />);
     expect(view.queryByText('–')).toBeNull();
     await view.unmount();
   });
 
   it('distinguishes partial from done, and does not reuse the check', async () => {
-    const done = await wrap(<TimelineRow item={row('done')} onPress={() => {}} />);
+    const done = await wrap(<TimelineRow item={row('done')} onComplete={() => {}} onDelete={() => {}} />);
     expect(done.getAllByText('✓')).toHaveLength(1);
     await done.unmount();
 
-    const partial = await wrap(<TimelineRow item={row('partial')} onPress={() => {}} />);
+    const partial = await wrap(<TimelineRow item={row('partial')} onComplete={() => {}} onDelete={() => {}} />);
     expect(partial.queryByText('✓')).toBeNull();
     // The half disc is drawn, not typed, so its diameter is the token, not a glyph's ink.
     const discs = collect(partial.toJSON() as unknown as RenderedNode).filter(
-      (n) => n.props?.style?.overflow === 'hidden',
+      (n) =>
+        n.props?.style?.overflow === 'hidden' &&
+        typeof (n.props?.style as { borderRadius?: number })?.borderRadius === 'number',
     );
     expect(discs).toHaveLength(1);
     await partial.unmount();

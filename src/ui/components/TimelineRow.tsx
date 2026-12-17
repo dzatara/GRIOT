@@ -1,120 +1,210 @@
-import { Pressable, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
 import type { TimelineItemVM } from '../../contracts/today';
 import { useT } from '../i18n/useT';
-import { useTheme } from '../theme/useTheme';
+import { useTheme, type Theme } from '../theme/useTheme';
 import { AppText } from './AppText';
-import { ConfidenceBadge } from './ConfidenceBadge';
-import { TypeChip } from './TypeChip';
 
 /**
- * One plan or log item. The whole row is a single accessible element: a screen reader hears
- * "Call Kofi, planned at 09:00" rather than four disconnected fragments.
+ * One plan or log item, with the two actions the review asked for.
+ *
+ * The chips that used to sit here ("Note", "Check this") were labels dressed as buttons: nothing happened
+ * when you tapped them, and they were far under a thumb's width. They are gone. The row answers two
+ * gestures instead — right marks it done, left deletes it — and a plain tap still toggles done, because
+ * that is what a row does when you poke it.
+ *
+ * The gestures are not the only way in. A screen reader cannot swipe, and on Android a gesture with no
+ * accessible equivalent is a missing feature, so both verbs are also `accessibilityActions` calling the
+ * same functions the gesture calls. There is no second implementation to fall out of step.
  */
-export function TimelineRow({ item, onPress }: { item: TimelineItemVM; onPress: () => void }) {
+
+const SWIPE_TRIGGER = 96;
+
+export function TimelineRow({
+  item,
+  onComplete,
+  onDelete,
+}: {
+  item: TimelineItemVM;
+  onComplete: () => void;
+  onDelete: () => void;
+}) {
   const theme = useTheme();
   const t = useT();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const [settled, setSettled] = useState<'none' | 'done' | 'delete'>('none');
 
-  // Every state uses the same glyph so the marks are optically identical; partial is the
-  // same check at reduced weight rather than a different, smaller-looking shape.
-  const hasMark = item.status === 'done' || item.status === 'partial' || item.status === 'skipped';
-  const isSkipped = item.status === 'skipped';
-  const isPartial = item.status === 'partial';
-  const markColour =
-    item.status === 'done'
-      ? theme.color.accent
-      : item.status === 'partial'
-        ? theme.color.accent
-        : theme.color.textTertiary;
+  const translateX = useRef(new Animated.Value(0)).current;
+
+  // The pan handler is built once, so it reaches the current callbacks through a ref rather than keeping
+  // the closure from whichever render created it.
+  const actions = useRef({ onComplete, onDelete });
+  actions.current = { onComplete, onDelete };
+
+  const pan = useRef(
+    PanResponder.create({
+      // Horizontal only, and clearly horizontal: a vertical drag belongs to the list's own scroll.
+      onMoveShouldSetPanResponder: (_event, gesture) =>
+        Math.abs(gesture.dx) > 12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+      onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+        Math.abs(gesture.dx) > 12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+      onPanResponderMove: (_event, gesture) => {
+        // Capped past the trigger: the row should lean, not fly while the finger keeps travelling.
+        const limit = SWIPE_TRIGGER * 1.4;
+        const dx = Math.max(-limit, Math.min(limit, gesture.dx));
+        translateX.setValue(dx);
+        setSettled(dx >= SWIPE_TRIGGER ? 'done' : dx <= -SWIPE_TRIGGER ? 'delete' : 'none');
+      },
+      onPanResponderRelease: (_event, gesture) => {
+        const fire = gesture.dx >= SWIPE_TRIGGER ? 'done' : gesture.dx <= -SWIPE_TRIGGER ? 'delete' : null;
+        Animated.timing(translateX, { toValue: 0, duration: 140, useNativeDriver: true }).start();
+        setSettled('none');
+        if (fire === 'done') actions.current.onComplete();
+        if (fire === 'delete') actions.current.onDelete();
+      },
+      onPanResponderTerminate: () => {
+        Animated.timing(translateX, { toValue: 0, duration: 140, useNativeDriver: true }).start();
+        setSettled('none');
+      },
+    }),
+  ).current;
 
   const parts = [item.title, item.statusLabel];
   if (item.startLabel) parts.push(`at ${item.startLabel}`);
+  parts.push(item.kindLabel);
   if (item.lowConfidence) parts.push(t('today.lowConfidence'));
-  const label = parts.join(', ');
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        minHeight: theme.size.touchTarget,
-        paddingVertical: theme.space[3],
-        paddingHorizontal: theme.space[3],
-        borderBottomWidth: theme.size.hairline,
-        borderBottomColor: theme.color.hairline,
-        gap: theme.space[3],
-      }}
-    >
-      <View style={{ width: theme.space[8] }}>
-        <AppText variant="caption" tone="secondary">
-          {item.startLabel ?? ''}
+    <View style={styles.wrap}>
+      {/* What the swipe uncovers: two verbs, on the side you are pulling towards. Hidden from assistive
+          tech — a screen reader already has both actions attached to the row, and reading them twice
+          behind it would just be noise. */}
+      <View
+        style={styles.behind}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <AppText variant="caption" tone={settled === 'done' ? 'accent' : 'tertiary'}>
+          {t('today.a11yComplete')}
+        </AppText>
+        <AppText variant="caption" tone={settled === 'delete' ? 'accent' : 'tertiary'}>
+          {t('common.delete')}
         </AppText>
       </View>
 
-      <View style={{ flex: 1, gap: theme.space[1] }}>
-        <AppText variant="body">{item.title}</AppText>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[1] }}>
-          <TypeChip kind={item.kind} />
-          <ConfidenceBadge visible={item.lowConfidence} standalone={false} />
-        </View>
-      </View>
+      <Animated.View style={{ transform: [{ translateX }] }} {...pan.panHandlers}>
+        <Pressable
+          onPress={onComplete}
+          accessibilityRole="button"
+          accessibilityLabel={parts.join(', ')}
+          accessibilityHint={`${t('today.swipeComplete')}. ${t('today.swipeDelete')}.`}
+          accessibilityActions={[
+            { name: 'activate', label: t('today.a11yComplete') },
+            { name: 'delete', label: t('today.a11yDelete') },
+          ]}
+          onAccessibilityAction={(event) => {
+            const action = event.nativeEvent.actionName;
+            if (action === 'activate') onComplete();
+            if (action === 'delete') onDelete();
+          }}
+          style={styles.row}
+        >
+          <View style={styles.timeRail}>
+            <AppText variant="caption" tone="secondary">
+              {item.startLabel ?? ''}
+            </AppText>
+          </View>
 
+          <View style={styles.body}>
+            <AppText variant="body" style={item.complete ? styles.done : undefined}>
+              {item.title}
+            </AppText>
+          </View>
+
+          <View style={styles.mark}>{renderMark(item, theme)}</View>
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
+}
+
+/**
+ * The status mark. Every state uses the same optical weight: partial is the same disc at half fill and
+ * skipped is a drawn dash, so a column of marks lines up instead of stepping in and out.
+ */
+function renderMark(item: TimelineItemVM, theme: Theme) {
+  if (item.status === 'skipped') {
+    return (
       <View
         style={{
-          width: theme.size.icon,
-          height: theme.size.icon,
-          alignItems: 'center',
-          justifyContent: 'center',
+          width: theme.space[4],
+          height: theme.size.hairline * 2,
+          borderRadius: theme.size.iconStroke,
+          backgroundColor: theme.color.textTertiary,
+        }}
+      />
+    );
+  }
+  if (item.status === 'partial') {
+    return (
+      <View
+        style={{
+          width: theme.space[4],
+          height: theme.space[4],
+          borderRadius: theme.space[4] / 2,
+          borderWidth: theme.size.iconStroke,
+          borderColor: theme.color.accent,
+          overflow: 'hidden',
         }}
       >
-        {hasMark && isSkipped ? (
-          // Drawn, not typed: a dash glyph's ink sits off-centre inside its advance width, so
-          // it never lined up with the marks above it.
-          <View
-            style={{
-              width: theme.space[4],
-              height: theme.size.hairline * 2,
-              borderRadius: theme.size.iconStroke,
-              backgroundColor: theme.color.textTertiary,
-            }}
-          />
-        ) : hasMark && isPartial ? (
-          // A half-filled disc says "partly done" in a way a check cannot, and drawing it keeps
-          // its diameter identical to the check's height instead of inheriting a glyph's ink size.
-          <View
-            style={{
-              width: theme.space[4],
-              height: theme.space[4],
-              borderRadius: theme.space[4] / 2,
-              borderWidth: theme.size.iconStroke,
-              borderColor: theme.color.accent,
-              overflow: 'hidden',
-            }}
-          >
-            <View
-              style={{
-                width: theme.space[4] / 2,
-                height: theme.space[4],
-                backgroundColor: theme.color.accent,
-              }}
-            />
-          </View>
-        ) : hasMark ? (
-          <AppText
-            variant="bodyStrong"
-            style={{
-              color: markColour,
-              fontSize: theme.type.body.size,
-              lineHeight: theme.size.icon,
-            }}
-          >
-            ✓
-          </AppText>
-        ) : null}
+        <View
+          style={{ width: theme.space[4] / 2, height: theme.space[4], backgroundColor: theme.color.accent }}
+        />
       </View>
-    </Pressable>
-  );
+    );
+  }
+  if (item.status === 'done') {
+    return (
+      <AppText
+        variant="bodyStrong"
+        style={{ color: theme.color.accent, fontSize: theme.type.body.size, lineHeight: theme.size.icon }}
+      >
+        ✓
+      </AppText>
+    );
+  }
+  return null;
+}
+
+function makeStyles(theme: Theme) {
+  const { color, space, size } = theme;
+  return StyleSheet.create({
+    wrap: { overflow: 'hidden' },
+    behind: {
+      position: 'absolute',
+      inset: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: space[4],
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      minHeight: size.touchTarget,
+      paddingVertical: space[3],
+      paddingHorizontal: space[3],
+      borderBottomWidth: size.hairline,
+      borderBottomColor: color.hairline,
+      gap: space[3],
+      // Opaque, or the labels behind show through the row as it slides.
+      backgroundColor: color.bg,
+    },
+    timeRail: { width: space[8] },
+    body: { flex: 1, gap: space[1] },
+    done: { color: color.textSecondary, textDecorationLine: 'line-through' },
+    mark: { width: size.icon, height: size.icon, alignItems: 'center', justifyContent: 'center' },
+  });
 }

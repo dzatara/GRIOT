@@ -69,15 +69,15 @@
 <div class="meta" style="margin-bottom:2px">updated 17 Dec 2026 · 43 tasks · build under review: <b>v0.0</b> (app version 0.1.0) · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:69.8%"></i>
+  <i class="b-done" style="width:72.1%"></i>
   <i class="b-partial" style="width:2.3%"></i>
   <i class="b-blocked" style="width:7.0%"></i>
-<i class="b-next" style="width:20.9%"></i></div>
+<i class="b-next" style="width:18.6%"></i></div>
 <div class="legend">
-  <span><b>30</b> done</span>
+  <span><b>31</b> done</span>
   <span><b>1</b> partial</span>
   <span><b>3</b> blocked or parked</span>
-  <span><b>9</b> from the v0.0 review</span>
+  <span><b>8</b> from the v0.0 review</span>
 </div>
 
 <p class="meta" style="margin:14px 0 2px">T30&#8211;T42 come from Selom&#8217;s first hands-on review of the v0.0 build, 17 Dec 2026.
@@ -333,10 +333,10 @@ one schema migration for T32+T42 &#183; T34 last, alone with its native rebuild.
     <tr>
       <td class="id">T30</td>
       <td class="t">Swipe actions on a row: complete, or delete <b>&#183; decided: PanResponder</b>
-        <span class="ev">Selom, on v0.0: the &#8220;Note&#8221; and &#8220;Check this&#8221; chips &#8220;don't seem to have significant relevance, also are too small to click properly&#8221;. Replace them with a horizontal swipe: one direction completes, the other deletes, label revealed as the row moves, undo for the delete. The chips come off. Either <code>react-native-gesture-handler</code> (native, one rebuild) or core <code>PanResponder</code> (no rebuild, more code).</span>
+        <span class="ev">Selom, on v0.0: the &#8220;Note&#8221; and &#8220;Check this&#8221; chips &#8220;don't seem to have significant relevance, also are too small to click properly&#8221;. Replace them with a horizontal swipe: one direction completes, the other deletes, label revealed as the row moves, undo for the delete. The chips come off. Either <code>react-native-gesture-handler</code> (native, one rebuild) or core <code>PanResponder</code> (no rebuild, more code). <b>Done and seen on the Pixel:</b> swipe right marks done, swipe left deletes (hard delete from <code>items</code>), a tap toggles. The chips are gone. Both verbs are also <code>accessibilityActions</code>, because a screen reader cannot swipe. 3 tests, one of which asserts the row is gone from the database, not just the screen.</span>
       </td>
       <td class="lane">UI</td>
-      <td><span class="chip c-todo">todo</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T31</td>

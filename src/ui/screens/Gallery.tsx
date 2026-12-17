@@ -144,11 +144,11 @@ function PanelBody({ label }: { label: string }) {
 
       <Section title="TimelineRow — planned / done / partial / skipped / low confidence">
         <Card padded={false}>
-          <TimelineRow item={baseItem} onPress={noop} />
-          <TimelineRow item={{ ...baseItem, id: '2', status: 'done', statusLabel: 'Done' }} onPress={noop} />
-          <TimelineRow item={{ ...baseItem, id: '3', status: 'partial', statusLabel: 'Partly' }} onPress={noop} />
-          <TimelineRow item={{ ...baseItem, id: '4', status: 'skipped', statusLabel: 'Skipped' }} onPress={noop} />
-          <TimelineRow item={{ ...baseItem, id: '5', lowConfidence: true }} onPress={noop} />
+          <TimelineRow item={baseItem} onComplete={noop} onDelete={noop} />
+          <TimelineRow item={{ ...baseItem, id: '2', status: 'done', statusLabel: 'Done' }} onComplete={noop} onDelete={noop} />
+          <TimelineRow item={{ ...baseItem, id: '3', status: 'partial', statusLabel: 'Partly' }} onComplete={noop} onDelete={noop} />
+          <TimelineRow item={{ ...baseItem, id: '4', status: 'skipped', statusLabel: 'Skipped' }} onComplete={noop} onDelete={noop} />
+          <TimelineRow item={{ ...baseItem, id: '5', lowConfidence: true }} onComplete={noop} onDelete={noop} />
         </Card>
       </Section>
 

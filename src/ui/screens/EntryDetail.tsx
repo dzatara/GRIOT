@@ -92,7 +92,8 @@ export function EntryDetailScreen({ vm, state, commands }: EntryDetailScreenProp
               </View>
               <Card padded={false}>
                 {vm.items.map((item) => (
-                  <TimelineRow key={item.id} item={item} onPress={() => {}} />
+                  // Read-only here: this screen shows an entry's items, it does not edit them.
+                  <TimelineRow key={item.id} item={item} onComplete={() => {}} onDelete={() => {}} />
                 ))}
               </Card>
             </View>
