@@ -15,7 +15,25 @@
 
 **Not built:** sending those records anywhere. That is the vendor decision below.
 
-## 2. Beta build — blocked
+## 2. Beta build — GitHub Actions written, blocked by the account
+
+The workflow is in place (`.github/workflows/android-beta.yml`): prebuild, then `./gradlew assembleRelease`,
+no EAS in the path.
+
+**It cannot run.** Every workflow run in this repository has failed, all 30 of them, back to the first on
+10 December — including the `ci` gate. Each job ends in about two seconds with **zero steps executed** and
+no runner assigned (`runner_id: 0`, no logs). The repository is public, Actions are enabled, "allow all
+actions" is set, and the authenticated account (`dzatara`) owns the repo. That combination means hosted
+runners are not being provisioned for this account.
+
+**What only the account owner can do:** check GitHub → Settings → Billing (payment method, spending limit)
+and any banner about account standing; if none applies, GitHub Support is the next step. Nothing in the
+repository can fix this.
+
+**Consequence worth stating plainly:** CI has never gated this project. Every "tests green" in this log is a
+local run (`npm run verify`), not a CI run. They are real, but they have never been enforced by GitHub.
+
+### Earlier attempt, for the record
 
 Three attempts on the EAS free tier died the same way: the Gradle daemon is killed mid-build under the
 4 GB heap and `org.gradle.parallel=true` that EAS imposes on the command line. The arm64 filter and the
