@@ -66,19 +66,22 @@
   <h1>GRIOT — build status</h1>
   <div class="meta">main · updated with every task</div>
 </header>
-<div class="meta" style="margin-bottom:2px">updated 8 Dec 2026 · 30 tasks · device loop live on Pixel 7</div>
+<div class="meta" style="margin-bottom:2px">updated 17 Dec 2026 · 43 tasks · build under review: <b>v0.0</b> (app version 0.1.0) · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:83.3%"></i>
-  <i class="b-partial" style="width:3.3%"></i>
-  <i class="b-blocked" style="width:10.0%"></i>
-</div>
+  <i class="b-done" style="width:60.5%"></i>
+  <i class="b-partial" style="width:2.3%"></i>
+  <i class="b-blocked" style="width:7.0%"></i>
+<i class="b-next" style="width:30.2%"></i></div>
 <div class="legend">
-  <span><b>25</b> done</span>
+  <span><b>26</b> done</span>
   <span><b>1</b> partial</span>
   <span><b>3</b> blocked or parked</span>
-  <span><b>1</b> queued</span>
+  <span><b>13</b> from the v0.0 review</span>
 </div>
+
+<p class="meta" style="margin:14px 0 2px">T30&#8211;T42 come from Selom&#8217;s first hands-on review of the v0.0 build, 17 Dec 2026.
+Each row keeps his words in its note so the requirement is not lost in paraphrase: <code>docs/review-v0.md</code>.</p>
 
 <table>
   <thead>
@@ -323,6 +326,110 @@
       </td>
       <td class="lane">Both</td>
       <td><span class="chip c-partial">partial</span></td>
+    </tr>
+    <tr>
+      <td class="id">T30</td>
+      <td class="t">Swipe actions on a row: complete, or delete
+        <span class="ev">Selom, on v0.0: the &#8220;Note&#8221; and &#8220;Check this&#8221; chips &#8220;don't seem to have significant relevance, also are too small to click properly&#8221;. Replace them with a horizontal swipe: one direction completes, the other deletes, label revealed as the row moves, undo for the delete. The chips come off. Either <code>react-native-gesture-handler</code> (native, one rebuild) or core <code>PanResponder</code> (no rebuild, more code).</span>
+      </td>
+      <td class="lane">UI</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T31</td>
+      <td class="t">Today shows the day's activities under the tasks
+        <span class="ev">&#8220;Below tasks ... must be other entry of activities for that day. Today will reflect detail for the current days entries.&#8221; Today renders items only; entries and their events never appear. Needs a today-scoped read across entries and a section beneath the tasks.</span>
+      </td>
+      <td class="lane">UI</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T32</td>
+      <td class="t">Rolling and unfinished tasks: coloured row, editable properties
+        <span class="ev">&#8220;Provide colored row for tasks that may span multiple days or remain unfinished. Task properties should allow for tweeking date, duration, importance, tags.&#8221; No duration, importance, tags or carried flag exist in the items table. A migration plus row state, and a property sheet that writes them.</span>
+      </td>
+      <td class="lane">Function</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T33</td>
+      <td class="t">Decide the left gutter: sample time-stamps, or something else
+        <span class="ev">&#8220;If left space is for time-stamp lets provide sample time stamps to determine the look, if otherwise, lets fill with dummy data.&#8221; The row leaves a left gutter whose purpose the design never states. Decide it, then show real content so the look can be judged.</span>
+      </td>
+      <td class="lane">UI</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T34</td>
+      <td class="t">How does a user add a photo?
+        <span class="ev">&#8220;How does a user add photo?&#8221; Nothing captures or attaches one: media exists in the schema and on the play surface, with no way in. Needs an entry point on Today and in the sheet, plus a camera/library picker (native module, one rebuild).</span>
+      </td>
+      <td class="lane">Function</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T35</td>
+      <td class="t">Day-card subtext: the entry's item tags and media types
+        <span class="ev">&#8220;blue subtext on bottom left of the day card should be tags of items within the journal entry including media types embeded etc.&#8221; The card shows a generic label; it should summarise what is inside, from the entry's own items.</span>
+      </td>
+      <td class="lane">UI</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T36</td>
+      <td class="t">Entry detail view
+        <span class="ev">&#8220;No detail view on entries.&#8221; Tapping a card or a row does nothing: the navigation no-ops on purpose because no live view-model exists. Build the read (entry, items, transcript, media) and push it from both.</span>
+      </td>
+      <td class="lane">UI</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T37</td>
+      <td class="t">A way into profile, persona and app settings
+        <span class="ev">&#8220;currently no button/icon for profile and persona settings as well as general app settings etc. Will a flyout menu solve this?&#8221; The shell has no route to Settings. Decide gear-plus-flyout versus a third tab, then build on the settings repository that exists.</span>
+      </td>
+      <td class="lane">UI</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T38</td>
+      <td class="t">Record button within thumb reach
+        <span class="ev">&#8220;record button should be closer to base so finger can reach easily.&#8221; The sheet's Record control sits around y=1305 of 2400 on the Pixel. Move the primary action into the bottom third.</span>
+      </td>
+      <td class="lane">UI</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T39</td>
+      <td class="t">&#8220;Type instead&#8221; becomes a swipe that reveals the editor
+        <span class="ev">&#8220;&quot;Type instaed&quot; should be a swipe operation that reveals a text box.&#8221; It is a text link today. Make it a swipe-up on the sheet, so the sheet has one primary action and one gesture.</span>
+      </td>
+      <td class="lane">UI</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T40</td>
+      <td class="t">Record screen: field above, controls below
+        <span class="ev">&#8220;Record page should switch button and record animation positions.&#8221; The field sits under the button today; the review asks for the reverse, which also puts the controls nearer the thumb (see T38).</span>
+      </td>
+      <td class="lane">UI</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T41</td>
+      <td class="t">Field: a third smaller, scatter outward with an organic return
+        <span class="ev">&#8220;reduce size by a 3rd, Particle sizes need to be randomized and scaling should displace particles outward with organic bounce return (more of a scatter effect restrained by an invisible central force).&#8221; Random per-particle sizes already ship (seeded, bounded). Missing: the third-smaller scale, and the motion law &#8212; particles breathe in place rather than being pushed out and pulled back. <code>recordingField.ts</code> and its 14 tests.</span>
+      </td>
+      <td class="lane">Design</td>
+      <td><span class="chip c-todo">todo</span></td>
+    </tr>
+    <tr>
+      <td class="id">T42</td>
+      <td class="t">Structured entries: a categorisation pass, gate, and per-type presentation
+        <span class="ev">&#8220;recorded entry must be analysed for potential task items and tasks created using the ai text analysis. Event entries must be stored as events of the day under tasks and analysed for timestamps. If a dream, it must be tagged as such, If a reminder, it must be tagged as such. Lets think of other useful entry types and ways to present those records helpfully.&#8221; One pass runs after save; proposes tasks, events with times, and a type tag. Nothing is filed silently: a confirm gate first. Presentation is per type (tasks to Today, events to the day timeline, dreams and reminders tagged).</span>
+      </td>
+      <td class="lane">Function</td>
+      <td><span class="chip c-todo">todo</span></td>
     </tr>
   </tbody>
 </table>
