@@ -100,6 +100,30 @@ describe('the navigation tree', () => {
     await waitFor(() => expect(view.queryByText('checkin.typeInstead')).toBeNull());
   });
 
+  it('hides the journal from assistive technology while the sheet is open', async () => {
+    const view = await draw();
+    // Walk the rendered tree: this RNTL version exposes the JSON tree, not UNSAFE_queryAllByProps.
+    const countHidden = (node: unknown): number => {
+      const n = node as { props?: Record<string, unknown>; children?: unknown[] } | null;
+      if (!n) return 0;
+      const self = n.props?.importantForAccessibility === 'no-hide-descendants' ? 1 : 0;
+      const kids = Array.isArray(n.children) ? n.children : [];
+      return self + kids.reduce<number>((total, child) => total + countHidden(child), 0);
+    };
+    const hidden = () => countHidden(view.toJSON());
+    const before = hidden();
+    // Closed: nothing is hidden.
+    expect(before).toBe(0);
+
+    fireEvent.press(view.getByLabelText('Record'));
+    await waitFor(() => expect(view.getByText('checkin.typeInstead')).toBeTruthy());
+
+    // Open: the body and the tab bar are both marked hidden, which is what keeps a screen reader out of
+    // rows the user cannot see - and what a stray tap behind a modal would otherwise reach.
+    const after = hidden();
+    expect(after).toBeGreaterThanOrEqual(2);
+  });
+
   it('switches between Today and Entries from the bottom bar', async () => {
     const view = await draw();
 

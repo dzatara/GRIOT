@@ -71,7 +71,12 @@ export function Root({ deps }: { deps: AssembledDeps }) {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.body}>
+      {/* While the sheet is open the journal is not merely covered, it is inert: a screen reader must not
+          wander into rows behind the sheet, and a stray tap must not tick a task the user cannot see. */}
+      <View
+        style={styles.body}
+        importantForAccessibility={checkIn ? 'no-hide-descendants' : 'auto'}
+      >
         {tab === 'today' ? (
           <TodayScreen vm={today.vm} state={READY} commands={today.commands} />
         ) : (
@@ -79,7 +84,10 @@ export function Root({ deps }: { deps: AssembledDeps }) {
         )}
       </View>
 
-      <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, theme.space[2]) }]}>
+      <View
+        style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, theme.space[2]) }]}
+        importantForAccessibility={checkIn ? 'no-hide-descendants' : 'auto'}
+      >
         {(
           [
             { key: 'today' as const, label: t('nav.today') },
@@ -106,7 +114,14 @@ export function Root({ deps }: { deps: AssembledDeps }) {
 
       {checkIn ? (
         // The sheet sits above the tab bar: dismissing it returns to the tab that opened it.
-        <View style={StyleSheet.absoluteFill}>
+        <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+          {/* The sheet is bottom-anchored; the rest of the screen dismisses it, as a modal should. */}
+          <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => setCheckIn(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t('checkin.a11y.dismiss')}
+        />
           <LiveCheckIn type={checkIn} state={READY} deps={deps} onClosed={() => setCheckIn(null)} />
         </View>
       ) : null}
