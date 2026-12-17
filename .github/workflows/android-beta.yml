@@ -1,0 +1,82 @@
+name: android-beta
+
+# A beta APK built on a runner with more memory than the one that kept killing EAS.
+#
+# Three EAS builds died with the Gradle daemon killed under the 4 GB heap its free tier passes on the
+# command line - not on any fault in the app. A GitHub runner has ~16 GB, so the same Gradle build fits.
+#
+# This does not use EAS: `expo prebuild` generates the native project from app.json and the config plugins
+# (including the memory tuning in plugins/withAndroidBuildMemory.js), then Gradle assembles the APK. Release
+# signing comes from React Native's template, which signs with the debug key - installable for a beta, and
+# explicitly not good enough for a store upload.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'App.tsx'
+      - 'index.ts'
+      - 'app.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'plugins/**'
+      - 'modules/**'
+      - 'design/**'
+      - 'assets/**'
+      - '.github/workflows/android-beta.yml'
+
+concurrency:
+  group: android-beta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate the native project
+        # --no-install: dependencies are already installed; prebuild only writes android/.
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Show the Gradle settings that will run
+        # The memory tuning lives in a config plugin; printing the generated file proves it landed rather
+        # than assuming the plugin ran.
+        run: |
+          grep -E 'org.gradle.jvmargs|org.gradle.parallel|org.gradle.workers.max|reactNativeArchitectures' android/gradle.properties
+
+      - name: Assemble the release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Report the APK
+        run: |
+          ls -lh app/build/outputs/apk/release/
+          echo "### Beta APK" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          du -h app/build/outputs/apk/release/*.apk | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: griot-beta-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          retention-days: 14
