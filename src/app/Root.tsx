@@ -191,7 +191,17 @@ export function Root({
           accessibilityRole="button"
           accessibilityLabel={t('checkin.a11y.dismiss')}
         />
-          <LiveCheckIn type={checkIn} state={READY} deps={deps} onClosed={() => setCheckIn(null)} />
+          <LiveCheckIn
+            type={checkIn}
+            state={READY}
+            deps={deps}
+            onClosed={() => {
+              setCheckIn(null);
+              // The journal re-reads after a check-in closes. Without this, saving an entry left Today
+              // showing what it had before the recording - the entry existed and the screen did not know.
+              today.commands.refresh();
+            }}
+          />
         </View>
       ) : null}
     </View>

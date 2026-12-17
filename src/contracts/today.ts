@@ -11,6 +11,8 @@ export interface TimelineItemVM {
   durationLabel?: string;
   lowConfidence: boolean;
   complete: boolean;
+  /** True when the item was phrased as a reminder ("remind me", "don't forget"). */
+  reminder: boolean;
 }
 
 export interface NextCheckInVM {

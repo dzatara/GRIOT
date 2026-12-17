@@ -173,3 +173,37 @@ describe('T15 acceptance — time blocks from the golden set', () => {
     expect(card.accuracy).toBeGreaterThan(0.5);
   });
 });
+
+/**
+ * Reminders (T42): a task someone asked to be reminded of, tagged so the app can say so.
+ *
+ * The tag is the whole distinction — same kind, same time, same row — which is why it travels as a tag in
+ * the item's extras rather than as a new kind or a column the schema would have to grow.
+ */
+describe('reminders', () => {
+  const text = (value: string) => ({ text: value, kind: 'morning' as const, locale: 'en' as const, timezone: 'Africa/Accra', todayISO: '2026-12-09' });
+
+  it('tags "remind me to ..." as a reminder, with the time it named', async () => {
+    const result = await createBasicEngine().organise(text('Remind me to call Mum at 5.'));
+    const item = result.items[0]!;
+    expect(item.tags).toContain('reminder');
+    expect(item.kind).toBe('task');
+    expect(item.start).toBe(17 * 60);
+  });
+
+  it('tags "don\'t forget" too', async () => {
+    const result = await createBasicEngine().organise(text("Don't forget to pay the studio invoice."));
+    expect(result.items[0]!.tags).toContain('reminder');
+  });
+
+  it('does not tag an ordinary task', async () => {
+    const result = await createBasicEngine().organise(text('Call the bank about the loan.'));
+    expect(result.items[0]!.tags).not.toContain('reminder');
+  });
+
+  it('keeps a dream a dream, and does not mistake it for a reminder', async () => {
+    const result = await createBasicEngine().organise(text('I dreamt I was late for the service again.'));
+    expect(result.items[0]!.kind).toBe('dream');
+    expect(result.items[0]!.tags).not.toContain('reminder');
+  });
+});

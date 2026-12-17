@@ -70,7 +70,8 @@
     "a11yComplete": "Marquer comme fait",
     "a11yDelete": "Supprimer",
     "activities": "Aussi aujourd'hui",
-    "activityPending": "Mots pas encore transcrits"
+    "activityPending": "Mots pas encore transcrits",
+    "reminder": "rappel"
   },
   "checkin": {
     "morning": {

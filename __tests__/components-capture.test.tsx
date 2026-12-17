@@ -25,6 +25,7 @@ const baseItem: TimelineItemVM = {
   startLabel: '09:00',
   lowConfidence: false,
   complete: false,
+    reminder: false,
 };
 
 describe('PromptCard', () => {

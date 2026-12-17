@@ -47,6 +47,7 @@ const baseItem: TimelineItemVM = {
   startLabel: '09:00',
   lowConfidence: false,
   complete: false,
+  reminder: false,
 };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

@@ -41,6 +41,17 @@ export interface UseEntryDetail {
   commands: EntryDetailCommands;
 }
 
+/** Extras travel as JSON beside the item; a reminder is a tag in there. */
+function hasTag(data: string | null, tag: string): boolean {
+  if (!data) return false;
+  try {
+    const parsed = JSON.parse(data) as { tags?: unknown };
+    return Array.isArray(parsed.tags) && parsed.tags.includes(tag);
+  } catch {
+    return false;
+  }
+}
+
 function toItemVM(row: ItemRecord, t: EntryDetailDeps['t']): TimelineItemVM {
   const minutes = row.startMin;
   return {
@@ -57,6 +68,7 @@ function toItemVM(row: ItemRecord, t: EntryDetailDeps['t']): TimelineItemVM {
     durationLabel: row.durationMin ? t('item.duration', { count: row.durationMin }) : undefined,
     lowConfidence: row.confidence < LOW_CONFIDENCE,
     complete: row.status === 'done',
+    reminder: hasTag(row.data, 'reminder'),
   };
 }
 

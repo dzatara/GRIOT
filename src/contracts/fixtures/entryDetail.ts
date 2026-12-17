@@ -21,6 +21,7 @@ export const entryDetailFull: EntryDetailVM = {
       startLabel: '09:00',
       lowConfidence: false,
       complete: true,
+    reminder: false,
     },
     {
       id: 'i2',
@@ -32,6 +33,7 @@ export const entryDetailFull: EntryDetailVM = {
       startLabel: '10:30',
       lowConfidence: true,
       complete: false,
+    reminder: false,
     },
   ],
   mediaLabel: 'Attached',

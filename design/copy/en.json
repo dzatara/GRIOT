@@ -70,7 +70,8 @@
     "a11yComplete": "Mark done",
     "a11yDelete": "Delete",
     "activities": "Also today",
-    "activityPending": "Words not transcribed yet"
+    "activityPending": "Words not transcribed yet",
+    "reminder": "reminder"
   },
   "checkin": {
     "morning": {

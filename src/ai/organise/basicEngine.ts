@@ -41,6 +41,28 @@ const KIND_RULES: Array<{ kind: ItemKind; words: string[] }> = [
   { kind: 'thought', words: ['think', 'thought', 'felt', 'feeling', 'realised', 'realized', 'worried', 'miss', 'pensé', 'senti', 'inquiet'] },
 ];
 
+/**
+ * Reminders, which are tasks with a promise attached.
+ *
+ * "Remind me to call Mum at five" and "call Mum at five" produce the same job, but only one of them was
+ * asked for by someone who expects to be reminded. Since items already store a JSON blob of extras, the
+ * distinction travels as a tag rather than as a new column or a new kind.
+ */
+const REMINDER_PATTERNS = [
+  /\bremind me\b/i,
+  /\bdon'?t forget\b/i,
+  /\bdo not forget\b/i,
+  /\bremember to\b/i,
+  /\bmake sure to\b/i,
+  /\brappelle[- ]moi\b/i,
+  /\bn'?oublie pas\b/i,
+  /\bpense à\b/i,
+];
+
+function isReminder(clause: string): boolean {
+  return REMINDER_PATTERNS.some((pattern) => pattern.test(clause));
+}
+
 const MOOD_WORDS = [
   'tired', 'happy', 'sad', 'stressed', 'calm', 'grateful', 'annoyed', 'proud', 'anxious',
   'fatigué', 'fatiguée', 'content', 'contente', 'triste', 'stressé', 'calme', 'reconnaissant', 'énervé', 'fier',
@@ -293,7 +315,8 @@ export function createBasicEngine(): AIEngine {
           duration_min: duration?.minutes ?? null,
           amount: money?.amount ?? null,
           currency: money?.currency ?? null,
-          tags: [],
+          // A reminder is a task someone asked to be reminded of: the tag keeps that promise explicit.
+          tags: isReminder(clause) ? ['reminder'] : [],
           confidence: Math.max(0.2, Math.min(0.95, Number(confidence.toFixed(2)))),
           source_span: clause.slice(0, 2000),
         });

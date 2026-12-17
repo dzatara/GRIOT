@@ -72,6 +72,7 @@ export function TimelineRow({
 
   const parts = [item.title, item.statusLabel];
   if (item.startLabel) parts.push(`at ${item.startLabel}`);
+  if (item.reminder) parts.push(t('today.reminder'));
   parts.push(item.kindLabel);
   if (item.lowConfidence) parts.push(t('today.lowConfidence'));
 
@@ -130,9 +131,18 @@ export function TimelineRow({
           </View>
 
           <View style={styles.body}>
-            <AppText variant="body" style={item.complete ? styles.done : undefined}>
-              {item.title}
-            </AppText>
+            <View style={styles.titleRow}>
+              {/* A reminder looks like a task and is one; the bell is the difference between "call Mum"
+                  and "call Mum, I asked to be reminded". */}
+              {item.reminder ? (
+                <AppText variant="caption" tone="accent">
+                  🔔
+                </AppText>
+              ) : null}
+              <AppText variant="body" style={[styles.titleText, item.complete ? styles.done : undefined]}>
+                {item.title}
+              </AppText>
+            </View>
           </View>
 
           <View style={styles.mark}>{renderMark(item, theme)}</View>
@@ -224,6 +234,8 @@ function makeStyles(theme: Theme) {
       marginTop: space[1],
     },
     body: { flex: 1, gap: space[1] },
+    titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[1] },
+    titleText: { flex: 1 },
     done: { color: color.textSecondary, textDecorationLine: 'line-through' },
     mark: { width: size.icon, height: size.icon, alignItems: 'center', justifyContent: 'center' },
   });

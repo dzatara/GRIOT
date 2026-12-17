@@ -161,3 +161,51 @@ describe('the left rail on a row', () => {
     expect(view.queryByText('00:00')).toBeNull();
   });
 });
+
+describe('a reminder on Today', () => {
+  it('is marked on the row, not left looking like a plain task', async () => {
+    const deps = graph();
+    const day = deps.today.days.getOrCreate('2026-12-09');
+    const entry = deps.today.entries.create({ dayId: day.id, type: 'morning' });
+    deps.today.items.insertMany(entry.id, day.id, [
+      {
+        kind: 'task',
+        title: 'Call Mum',
+        status: 'planned',
+        startMin: 17 * 60,
+        data: JSON.stringify({ tags: ['reminder'] }),
+      },
+    ]);
+
+    const view = await draw(deps);
+
+    // The bell is drawn and the row says so, because a reminder that looks like every other task is a
+    // promise the app broke quietly.
+    await waitFor(() => expect(view.getByText('🔔')).toBeTruthy());
+    // The row's own copy comes from the real translator, so it says the word, not the key.
+    expect(view.getByRole('button', { name: /reminder/ })).toBeTruthy();
+  });
+});
+
+describe('after a check-in', () => {
+  it('refreshes Today when the sheet closes, so new items appear', async () => {
+    const deps = graph();
+    const view = await draw(deps);
+    // Nothing on the journal yet.
+    expect(view.queryAllByText(/today\.empty/).length).toBeGreaterThan(0);
+
+    // Open the sheet, then write an entry directly the way a save would.
+    fireEvent.press(view.getByLabelText('Record'));
+    await waitFor(() => expect(view.getByLabelText('checkin.typeInstead')).toBeTruthy());
+
+    const day = deps.today.days.getOrCreate('2026-12-09');
+    const entry = deps.today.entries.create({ dayId: day.id, type: 'quick' });
+    deps.today.items.insertMany(entry.id, day.id, [
+      { kind: 'task', title: 'Call Mum', status: 'planned' },
+    ]);
+
+    // Dismissing the sheet is what tells the journal to re-read.
+    fireEvent.press(view.getByLabelText(/^Dismiss /));
+    await waitFor(() => expect(view.getByText('Call Mum')).toBeTruthy());
+  });
+});

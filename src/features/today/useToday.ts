@@ -69,6 +69,18 @@ function formatTime(minutes: number): string {
   return `${String(hours).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
 }
 
+/** The extras the organiser stores beside an item: amount, currency, tags, source span. */
+function hasTag(data: string | null, tag: string): boolean {
+  if (!data) return false;
+  try {
+    const parsed = JSON.parse(data) as { tags?: unknown };
+    return Array.isArray(parsed.tags) && parsed.tags.includes(tag);
+  } catch {
+    // Unreadable extras are not worth a crash on the main screen.
+    return false;
+  }
+}
+
 function greetingKey(hour: number): string {
   if (hour < 12) return 'today.greeting.morning';
   if (hour < 18) return 'today.greeting.afternoon';
@@ -152,6 +164,7 @@ export function useToday(deps: TodayDeps): UseToday {
           : deps.t('item.duration', { count: row.durationMin }),
       lowConfidence: row.confidence < LOW_CONFIDENCE,
       complete: row.status === 'done',
+      reminder: hasTag(row.data, 'reminder'),
     });
 
     const timed = (row: ItemRecord) => row.startMin !== null;

@@ -69,15 +69,15 @@
 <div class="meta" style="margin-bottom:2px">updated 17 Dec 2026 · 43 tasks · build under review: <b>v0.0</b> (app version 0.1.0) · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:80.0%"></i>
+  <i class="b-done" style="width:82.2%"></i>
   <i class="b-partial" style="width:2.2%"></i>
   <i class="b-blocked" style="width:6.7%"></i>
-<i class="b-next" style="width:11.1%"></i></div>
+<i class="b-next" style="width:8.9%"></i></div>
 <div class="legend">
-  <span><b>36</b> done</span>
+  <span><b>37</b> done</span>
   <span><b>1</b> partial</span>
   <span><b>3</b> blocked or parked</span>
-  <span><b>5</b> from the v0.0 review</span>
+  <span><b>4</b> from the v0.0 review</span>
 </div>
 
 <p class="meta" style="margin:14px 0 2px">T30&#8211;T42 come from Selom&#8217;s first hands-on review of the v0.0 build, 17 Dec 2026.
@@ -429,10 +429,10 @@ one schema migration for T32+T42 &#183; T34 last, alone with its native rebuild.
     <tr>
       <td class="id">T42</td>
       <td class="t">Structured entries: a categorisation pass, gate, and per-type presentation <b>&#183; decided: on-device, opt-in</b>
-        <span class="ev">&#8220;recorded entry must be analysed for potential task items and tasks created using the ai text analysis. Event entries must be stored as events of the day under tasks and analysed for timestamps. If a dream, it must be tagged as such, If a reminder, it must be tagged as such. Lets think of other useful entry types and ways to present those records helpfully.&#8221; One pass runs after save; proposes tasks, events with times, and a type tag. Nothing is filed silently: a confirm gate first. Presentation is per type (tasks to Today, events to the day timeline, dreams and reminders tagged).</span>
+        <span class="ev">&#8220;recorded entry must be analysed for potential task items and tasks created using the ai text analysis. Event entries must be stored as events of the day under tasks and analysed for timestamps. If a dream, it must be tagged as such, If a reminder, it must be tagged as such. Lets think of other useful entry types and ways to present those records helpfully.&#8221; One pass runs after save; proposes tasks, events with times, and a type tag. Nothing is filed silently: a confirm gate first. Presentation is per type (tasks to Today, events to the day timeline, dreams and reminders tagged). <b>Done:</b> the rules engine already produced typed items — tasks, activities with times, dreams, ideas, expenses, wins — and the check-in review screen is the gate before anything is filed. What was missing is the reminder: "remind me", "don't forget", "rappelle-moi" now tag the item <code>reminder</code>, which travels in the item's JSON extras (no migration) and shows as a bell on the row. <b>Seen on the Pixel:</b> a typed check-in of "Remind me to call Mum at 5" produced a row at 17:00 with the bell, and its spoken name reads "…, at 17:00, reminder, Task". Also fixed a real bug found on the way: Today did not re-read after a check-in closed, so a saved entry existed and the screen did not show it.</span>
       </td>
       <td class="lane">Function</td>
-      <td><span class="chip c-todo">todo</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T43</td>
