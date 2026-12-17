@@ -1,24 +1,25 @@
+import { useMemo } from 'react';
+
 import type { CheckInCommands as CheckCommands } from '../contracts/checkin';
 import type { CheckInType, ScreenState } from '../contracts/common';
 import { checkinReady } from '../contracts/fixtures/checkin';
 import { useCheckIn } from '../features/checkin/useCheckIn';
 import { CheckInSheet } from '../ui/screens/CheckInSheet';
-import { useRuntime } from './useRuntime';
+import type { AssembledDeps } from './assemble';
 
 /**
  * The check-in sheet, wired to the real graph.
  *
- * The sheet is the app's front door: it is where recording, transcription and organising actually
- * happen. Until T27 it rendered a fixture with no-op commands, which meant the most important flow in
- * the product had never executed a single query.
+ * The sheet is the app's front door: recording, transcription and organising happen here. Two things about
+ * its shape are deliberate:
  *
- * When the runtime cannot boot, the sheet still draws from the fixture in its error state - the user
- * sees the problem rather than an empty screen.
+ * - **The graph arrives as a prop.** Calling `useRuntime` here dragged the native audio driver in behind
+ *   it, which made this file impossible to import in the test renderer — and with it every navigation test.
+ * - **A null graph still draws the sheet.** If the database cannot be opened, the user sees the sheet and
+ *   the reason, not an empty screen. The commands are no-ops, named as such so the degraded path reads as
+ *   one in review.
  */
-/**
- * The do-nothing commands used only when the database could not be opened. Named rather than inline so
- * it is obvious in review that this is a degraded path, not an implementation.
- */
+
 const COMMAND_NAMES: (keyof CheckCommands)[] = [
   'startRecording',
   'stopRecording',
@@ -35,12 +36,18 @@ const NO_COMMANDS = Object.fromEntries(COMMAND_NAMES.map((name) => [name, () => 
 export function LiveCheckIn({
   type,
   state,
+  deps,
+  error,
+  onClosed,
 }: {
   type: CheckInType;
   state: ScreenState;
+  deps: AssembledDeps | null;
+  /** Why there is no graph, when there isn't one. */
+  error?: string | null;
+  /** Called when the sheet dismisses itself, so whoever mounted it can take it off screen. */
+  onClosed?: () => void;
 }) {
-  const { deps, error } = useRuntime();
-
   if (!deps) {
     return (
       <CheckInSheet
@@ -52,7 +59,7 @@ export function LiveCheckIn({
     );
   }
 
-  return <LiveCheckInBody type={type} state={state} deps={deps} />;
+  return <LiveCheckInBody type={type} state={state} deps={deps} onClosed={onClosed} />;
 }
 
 /** Split so the hook is never called conditionally. */
@@ -60,11 +67,27 @@ function LiveCheckInBody({
   type,
   state,
   deps,
+  onClosed,
 }: {
   type: CheckInType;
   state: ScreenState;
-  deps: NonNullable<ReturnType<typeof useRuntime>['deps']>;
+  deps: AssembledDeps;
+  onClosed?: () => void;
 }) {
   const { vm, commands } = useCheckIn(deps.checkIn(type));
-  return <CheckInSheet vm={vm} state={state} commands={commands} visible />;
+
+  // Dismissal belongs to the sheet; leaving the screen belongs to the navigation. Wrapping the one command
+  // keeps that boundary in a single place instead of the shell watching phases for a hint.
+  const withClose = useMemo(
+    () => ({
+      ...commands,
+      dismiss: () => {
+        commands.dismiss();
+        onClosed?.();
+      },
+    }),
+    [commands, onClosed],
+  );
+
+  return <CheckInSheet vm={vm} state={state} commands={withClose} visible />;
 }

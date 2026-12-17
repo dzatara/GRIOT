@@ -28,7 +28,7 @@ const mount = () =>
     <SafeAreaProvider initialMetrics={metrics}>
       <I18nProvider locale="en">
         <ThemeProvider scheme="light">
-          <LiveCheckIn type="morning" state={{ status: 'ready' }} />
+          <LiveCheckIn type="morning" state={{ status: 'ready' }} deps={null} error="database unavailable" />
         </ThemeProvider>
       </I18nProvider>
     </SafeAreaProvider>,

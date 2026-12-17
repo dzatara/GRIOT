@@ -211,5 +211,9 @@
   },
   "item": {
     "duration": "{{count}} min"
+  },
+  "nav": {
+    "today": "Aujourd'hui",
+    "entries": "Entrées"
   }
 }

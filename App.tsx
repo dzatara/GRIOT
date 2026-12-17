@@ -31,6 +31,7 @@ import { crashLog, installCrashHandler } from './src/app/crashRecording';
 installCrashHandler();
 import { useRuntime } from './src/app/useRuntime';
 import { LiveCheckIn } from './src/app/LiveCheckIn';
+import { Root } from './src/app/Root';
 import { CheckInSheet } from './src/ui/screens/CheckInSheet';
 import { Entries } from './src/ui/screens/Entries';
 import { EntryDetailScreen } from './src/ui/screens/EntryDetail';
@@ -142,7 +143,7 @@ function Body({ screen, phase }: { screen: ScreenName; phase: Phase }) {
       // The front door runs against the real graph now. The fixture sheet stays for the loading,
       // error and empty states this screen has always demonstrated.
       return phase === 'ready' ? (
-        <LiveCheckIn type="morning" state={state} />
+        <DevCheckIn state={state} />
       ) : (
         <CheckInSheet vm={checkinReady} state={state} commands={commands} visible />
       );
@@ -162,6 +163,13 @@ function Body({ screen, phase }: { screen: ScreenName; phase: Phase }) {
   }
 }
 
+/** Dev switcher's check-in: the sheet needs the graph, which only the runtime has. */
+function DevCheckIn({ state }: { state: ScreenState }) {
+  const { deps } = useRuntime();
+  if (!deps) return <CheckInSheet vm={checkinReady} state={state} commands={commands} visible />;
+  return <LiveCheckIn type="morning" state={state} deps={deps} />;
+}
+
 function Shell({ locale, onLocale }: { locale: Locale; onLocale: (next: Locale) => void }) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
@@ -170,6 +178,17 @@ function Shell({ locale, onLocale }: { locale: Locale; onLocale: (next: Locale) 
   // The gate is state, not a one-time read: finishing onboarding has to open it in this same session.
   const [finishedFirstRun, setFinishedFirstRun] = useState(false);
   const { deps } = useRuntime();
+
+  // Product navigation for anyone who is not the developer. The switcher below stays for `__DEV__` only,
+  // because it exists to look at screens, not to be used as an app.
+  if (!__DEV__ && deps) {
+    // A fresh install meets the onboarding flow before anything else: four screens, once, never in the
+    // navigation tree. The shell owns that decision so the navigation itself stays free of the runtime.
+    if (needsFirstRun(deps) && !finishedFirstRun) {
+      return <FirstRun deps={deps} onDone={() => setFinishedFirstRun(true)} />;
+    }
+    return <Root deps={deps} />;
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg, paddingTop: insets.top }}>

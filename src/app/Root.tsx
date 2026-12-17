@@ -1,0 +1,140 @@
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { CheckInType, ScreenState } from '../contracts/common';
+import { useEntries } from '../features/entries/useEntries';
+import { useToday } from '../features/today/useToday';
+import { AppText } from '../ui/components/AppText';
+import { useT } from '../ui/i18n/useT';
+import { Entries } from '../ui/screens/Entries';
+import { TodayScreen } from '../ui/screens/Today';
+import { useTheme, type Theme } from '../ui/theme/useTheme';
+import type { AssembledDeps } from './assemble';
+import { LiveCheckIn } from './LiveCheckIn';
+
+/**
+ * The product's navigation, as opposed to the development screen switcher.
+ *
+ * Until now App.tsx could only walk a list of screens behind `__DEV__`, which meant a release build had no
+ * route to the check-in sheet at all: the Record button existed and did nothing. This is the tree that
+ * replaces it - Today and Entries on a bottom bar, with the check-in sheet opened on top of whichever tab
+ * is showing.
+ *
+ * Scope, stated rather than implied:
+ *
+ * - **Today and Entries are live.** Both hooks already existed and were proven against a real database;
+ *   they had simply never been mounted outside the dev switcher.
+ * - **Review, Settings and Entry detail are not here.** Only their fixtures exist, and shipping a fixture
+ *   to a user means showing them somebody else's data as if it were theirs. They stay in the dev switcher
+ *   until each has a hook.
+ */
+
+type Tab = 'today' | 'entries';
+
+const READY: ScreenState = { status: 'ready' };
+
+export function Root({ deps }: { deps: AssembledDeps }) {
+  const theme = useTheme();
+  const t = useT();
+  const styles = makeStyles(theme);
+  const insets = useSafeAreaInsets();
+
+  const [tab, setTab] = useState<Tab>('today');
+  const [checkIn, setCheckIn] = useState<CheckInType | null>(null);
+
+  // The shell owns what happens when a screen asks for the sheet; the hook stays unaware of navigation.
+  const todayDeps = useMemo(
+    () => ({
+      ...deps.today,
+      onStartCheckIn: (type: CheckInType) => setCheckIn(type),
+      // Entry detail has no live view-model yet, so tapping a row does nothing rather than opening a
+      // fixture that would show someone else's day.
+      onOpenEntry: () => undefined,
+    }),
+    [deps.today],
+  );
+
+  const entriesDeps = useMemo(
+    () => ({
+      ...deps.entries,
+      onOpenDay: () => undefined,
+      onOpenMedia: () => undefined,
+      onExport: () => undefined,
+      onStartRecording: () => setCheckIn('quick'),
+    }),
+    [deps.entries],
+  );
+
+  const today = useToday(todayDeps);
+  const entries = useEntries(entriesDeps);
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <View style={styles.body}>
+        {tab === 'today' ? (
+          <TodayScreen vm={today.vm} state={READY} commands={today.commands} />
+        ) : (
+          <Entries vm={entries.vm} cmd={entries.commands} />
+        )}
+      </View>
+
+      <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, theme.space[2]) }]}>
+        {(
+          [
+            { key: 'today' as const, label: t('nav.today') },
+            { key: 'entries' as const, label: t('nav.entries') },
+          ]
+        ).map((item) => {
+          const selected = tab === item.key;
+          return (
+            <Pressable
+              key={item.key}
+              onPress={() => setTab(item.key)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              accessibilityLabel={item.label}
+              style={[styles.tab, selected ? styles.tabSelected : null]}
+            >
+              <AppText variant="chip" tone={selected ? 'accent' : 'tertiary'} uppercase>
+                {item.label}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {checkIn ? (
+        // The sheet sits above the tab bar: dismissing it returns to the tab that opened it.
+        <View style={StyleSheet.absoluteFill}>
+          <LiveCheckIn type={checkIn} state={READY} deps={deps} onClosed={() => setCheckIn(null)} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function makeStyles(theme: Theme) {
+  const { color, space, radius, size } = theme;
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: color.bg },
+    body: { flex: 1 },
+    tabBar: {
+      flexDirection: 'row',
+      borderTopWidth: size.hairline,
+      borderTopColor: color.hairline,
+      backgroundColor: color.surface,
+      paddingTop: space[2],
+      paddingHorizontal: space[3],
+      gap: space[2],
+    },
+    tab: {
+      flex: 1,
+      minHeight: size.touchTarget,
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderRadius: radius.md,
+    },
+    tabSelected: { backgroundColor: color.accentSoft },
+  });
+}

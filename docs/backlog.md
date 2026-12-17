@@ -40,9 +40,29 @@ it now would mean paying for other people's inference before there is anyone to 
 proxy, and the monthly AI budget" is still open), and whether the transcript may transit our
 infrastructure at all — the privacy question that decides if this feature should exist.
 
-## Navigation pass — do it with T23  ·  NOTED 2026-12-09
+## Navigation pass — built 2026-12-17, ahead of T23
 
 **Decided by:** Selom, while T20 was closing.
+
+**Built early because it was blocking the beta:** a release APK had no route to the check-in sheet at all.
+The Record button was on screen and did nothing, because every screen was reached through the `__DEV__`
+switcher. `src/app/Root.tsx` is now the product's navigation and the shell renders it whenever it is not a
+dev build.
+
+- **Bottom bar: Today · Entries.** Live, from `useToday` and `useEntries`, which existed and had simply
+  never been mounted outside the switcher.
+- **Review is not in the bar yet, and Settings has no gear.** Only their fixtures exist; shipping a fixture
+  means showing a user someone else's data as if it were theirs. They stay in the dev switcher until each
+  has a hook. That is a deliberate omission, not an oversight.
+- **Check-in is the FAB.** It opens `LiveCheckIn` over whichever tab is showing; dismissing it returns to
+  that tab. `LiveCheckIn` now takes the graph as a prop — calling `useRuntime` inside it pulled the native
+  audio driver into the test renderer and made the sheet untestable.
+- **Detail** is not pushable yet, for the same reason as Review: no live view-model.
+- Verified on the Pixel from a release APK: the bar switches tabs, the Entries screen shows live day cards
+  with search, and Record opens the sheet with real copy.
+
+**Still to do when T23 lands:** the Settings gear, Review on the bar, Entry detail pushed from a row, and
+deleting the dev switcher entirely.
 
 The row at the top of the app (`TODAY · AUDIO · CHECKIN · REVIEW · ARCHIVE · DETAIL · SETTINGS ·
 ONBOARDING`) is the **development screen switcher** in `App.tsx`, not product navigation. `AUDIO` is
