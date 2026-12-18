@@ -13,6 +13,13 @@ export interface TimelineItemVM {
   complete: boolean;
   /** True when the item was phrased as a reminder ("remind me", "don't forget"). */
   reminder: boolean;
+  /** 0 low, 1 normal, 2 high. Absent means normal. */
+  importance?: 0 | 1 | 2;
+  /**
+   * Set when the task was written on an earlier day and is still open. The row keeps living on its own day;
+   * Today shows it because a promise that quietly disappeared at midnight is worse than one that nags.
+   */
+  carriedFrom?: string | null;
 }
 
 export interface NextCheckInVM {
@@ -49,6 +56,9 @@ export interface TodayVM {
   dateLabel: string;
   greeting: string;
   plan: TimelineItemVM[];
+  /** Open tasks from earlier days, oldest first. */
+  carried: TimelineItemVM[];
+  carriedLabel: string;
   log: TimelineItemVM[];
   anytime: TimelineItemVM[];
   /** The day's check-ins, newest first. Empty when the day has none. */

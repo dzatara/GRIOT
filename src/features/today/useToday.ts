@@ -81,6 +81,16 @@ function hasTag(data: string | null, tag: string): boolean {
   }
 }
 
+/** "Thu 17" in the active language, for the "carried from" line on a rolling task. */
+function dayLabel(dateISO: string, locale: string): string {
+  const date = new Date(`${dateISO}T12:00:00Z`);
+  // Assembled from two formatters rather than one: a single {weekday, day} pattern is reordered by the
+  // locale, and "From 17 Thu" is what the device showed.
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date);
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric' }).format(date);
+  return `${weekday} ${day}`;
+}
+
 function greetingKey(hour: number): string {
   if (hour < 12) return 'today.greeting.morning';
   if (hour < 18) return 'today.greeting.afternoon';
@@ -166,6 +176,13 @@ export function useToday(deps: TodayDeps): UseToday {
       lowConfidence: row.confidence < LOW_CONFIDENCE,
       complete: row.status === 'done',
       reminder: hasTag(row.data, 'reminder'),
+      importance: row.importance,
+    });
+
+    /** A carried task is the same row, told which day it came from and coloured for it. */
+    const toCarriedVM = (row: ItemRecord & { dayDate: string }): TimelineItemVM => ({
+      ...toVM(row),
+      carriedFrom: dayLabel(row.dayDate, deps.locale),
     });
 
     const timed = (row: ItemRecord) => row.startMin !== null;
@@ -179,11 +196,14 @@ export function useToday(deps: TodayDeps): UseToday {
       }),
     };
 
-    return { planRows, logRows, toVM, timed, hour, next, activities };
+    // Open tasks from earlier days: the oldest promise first.
+    const carried = deps.items.listOpenBefore(deps.todayISO()).map(toCarriedVM);
+
+    return { planRows, logRows, toVM, toCarriedVM, carried, timed, hour, next, activities };
   }, [deps, nonce]);
 
   const vm = useMemo<TodayVM>(() => {
-    const { planRows, logRows, toVM, timed, hour, next, activities } = snapshot;
+    const { planRows, logRows, toVM, carried, timed, hour, next, activities } = snapshot;
 
     const plan = planRows.filter(timed).sort((a, b) => (a.startMin ?? 0) - (b.startMin ?? 0)).map(toVM);
     const log = logRows.filter(timed).sort((a, b) => (a.startMin ?? 0) - (b.startMin ?? 0)).map(toVM);
@@ -201,6 +221,8 @@ export function useToday(deps: TodayDeps): UseToday {
       greeting: deps.t(greetingKey(hour)),
       plan,
       log,
+      carried,
+      carriedLabel: deps.t('today.carried'),
       anytime,
       activities,
       activitiesLabel: deps.t('today.activities'),

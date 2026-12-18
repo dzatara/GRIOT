@@ -127,7 +127,9 @@ describe('a row on Today', () => {
 
     const row = await view.findByRole('button', { name: /Call Kofi/ });
     const names = (row.props.accessibilityActions as { name: string }[]).map((action) => action.name);
-    expect(names).toEqual(['activate', 'delete']);
+    // Edit joins the two verbs now that a row opens its properties; a gesture-only path would leave a
+    // screen reader user unable to reach them.
+    expect(names).toEqual(['edit', 'activate', 'delete']);
   });
 });
 

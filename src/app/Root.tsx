@@ -5,7 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CheckInType, ScreenState } from '../contracts/common';
 import { useEntries } from '../features/entries/useEntries';
 import { useToday } from '../features/today/useToday';
+import { AppSheet } from '../ui/components/AppSheet';
 import { AppText } from '../ui/components/AppText';
+import { EditTaskSheet } from '../ui/screens/EditTaskSheet';
+import { useEditTask } from '../features/editTask/useEditTask';
 import { useT } from '../ui/i18n/useT';
 import { Entries } from '../ui/screens/Entries';
 import { TodayScreen } from '../ui/screens/Today';
@@ -67,6 +70,7 @@ export function Root({
   const [checkIn, setCheckIn] = useState<CheckInType | null>(null);
   // A pushed screen, not a tab: opening an entry covers the tabs and returns to them on back.
   const [openEntryId, setOpenEntryId] = useState<string | null>(null);
+  const [editItemId, setEditItemId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // The shell owns what happens when a screen asks for the sheet; the hook stays unaware of navigation.
@@ -128,11 +132,30 @@ export function Root({
             />
           </View>
         ) : tab === 'today' ? (
-          <TodayScreen vm={today.vm} state={READY} commands={today.commands} />
+          <TodayScreen
+            vm={today.vm}
+            state={READY}
+            commands={today.commands}
+            onEditItem={setEditItemId}
+          />
         ) : (
           <Entries vm={entries.vm} cmd={entries.commands} />
         )}
       </View>
+
+      {editItemId ? (
+        <AppSheet visible onDismiss={() => setEditItemId(null)} title={t('edit.title')}>
+          <EditTaskSheetHost
+            deps={deps}
+            itemId={editItemId}
+            onClose={() => {
+              setEditItemId(null);
+              // The properties changed the day's shape; Today re-reads rather than showing a stale order.
+              today.commands.refresh();
+            }}
+          />
+        </AppSheet>
+      ) : null}
 
       <View
         style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, theme.space[2]) }]}
@@ -281,4 +304,33 @@ function SettingsOverlay({
   );
 
   return <SettingsSheet vm={vm} commands={commands} visible />;
+}
+
+/**
+ * The properties sheet's host: the hook needs the item id, and the hook cannot be called conditionally, so the
+ * sheet gets a component of its own that only exists while an item is being edited.
+ */
+function EditTaskSheetHost({
+  deps,
+  itemId,
+  onClose,
+}: {
+  deps: AssembledDeps;
+  itemId: string;
+  onClose: () => void;
+}) {
+  const item = deps.editTask.items.byId(itemId);
+  const carriedFrom = item ? carriedLabelFor(deps, item.dayId) : null;
+  const { viewModel, commands } = useEditTask(deps.editTask, itemId, onClose, carriedFrom);
+  return <EditTaskSheet vm={viewModel} commands={commands} />;
+}
+
+/** "Thu 17" for the day the task currently sits on, or null when that is today. */
+function carriedLabelFor(deps: AssembledDeps, dayId: string): string | null {
+  const day = deps.entryDetail.days.byId(dayId);
+  if (!day || day.date === deps.today.todayISO()) return null;
+  const date = new Date(`${day.date}T12:00:00Z`);
+  const weekday = new Intl.DateTimeFormat(deps.today.locale, { weekday: 'short' }).format(date);
+  const number = new Intl.DateTimeFormat(deps.today.locale, { day: 'numeric' }).format(date);
+  return `${weekday} ${number}`;
 }

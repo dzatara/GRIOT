@@ -89,6 +89,8 @@ describe('the link rule: what it refuses matters more than what it accepts', () 
 const CONTRACT_KEYS = [
   'activities',
   'activitiesLabel',
+  'carried',
+  'carriedLabel',
   'anytime',
   'dateLabel',
   'emptyAction',

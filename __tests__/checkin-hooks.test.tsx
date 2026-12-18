@@ -296,6 +296,7 @@ describe('the mapper is where rows stop being rows', () => {
         confidence: 0.3,
         plannedItemId: null,
         data: null,
+        importance: 1 as const,
         createdAt: 0,
       },
       {
@@ -310,6 +311,7 @@ describe('the mapper is where rows stop being rows', () => {
         confidence: 0.95,
         plannedItemId: null,
         data: null,
+        importance: 1 as const,
         createdAt: 0,
       },
     ];

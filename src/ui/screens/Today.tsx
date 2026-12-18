@@ -18,6 +18,8 @@ export interface TodayScreenProps {
   vm: TodayVM;
   state: ScreenState;
   commands: TodayCommands;
+  /** Opens the properties sheet for a task. Absent in previews that have no graph behind them. */
+  onEditItem?: (id: string) => void;
 }
 
 const SKELETON_ROWS = 5;
@@ -30,7 +32,7 @@ const SKELETON_ROWS = 5;
  * are stacked — each keeps its rail, so the reading order is still time-first. The two-column
  * arrangement survives where there is room for it: the mockups, and tablets later.
  */
-export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
+export function TodayScreen({ vm, state, commands, onEditItem }: TodayScreenProps) {
   const theme = useTheme();
   const t = useT();
 
@@ -78,6 +80,7 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
   // A day with no items is not an empty day: a check-in that produced nothing still happened, so the
   // records count towards "there is something to show".
   const isEmpty =
+    vm.carried.length === 0 &&
     vm.plan.length === 0 &&
     vm.log.length === 0 &&
     vm.anytime.length === 0 &&
@@ -91,6 +94,7 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
           item={item}
           onComplete={() => commands.setItemStatus(item.id, item.complete ? 'planned' : 'done')}
           onDelete={() => commands.deleteItem(item.id)}
+          onEdit={onEditItem ? () => onEditItem(item.id) : undefined}
         />
       ))}
     </Card>
@@ -129,6 +133,17 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
           />
         ) : (
           <>
+            {vm.carried.length > 0 ? (
+              <View style={styles.section}>
+                <View style={styles.sectionTitle}>
+                  <AppText variant="chip" tone="tertiary" uppercase>
+                    {vm.carriedLabel}
+                  </AppText>
+                </View>
+                {list(vm.carried)}
+              </View>
+            ) : null}
+
             {vm.plan.length > 0 ? (
               <View style={styles.section}>
                 <View style={styles.sectionTitle}>

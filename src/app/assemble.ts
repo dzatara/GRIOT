@@ -43,12 +43,27 @@ export interface AssembledDeps {
     t: TodayDeps['t'];
     locale: TodayDeps['locale'];
   };
+  /**
+   * The task properties sheet (T32). The adapters turn the repository's general `setProperties` into the four
+   * narrow commands the sheet needs, and resolve "today + 1" to a day id so the screen never sees one.
+   */
+  editTask: EditTaskDepsOut;
   /** Runs the queue once; the check-in flow calls this while the user is looking at the sheet. */
   runQueue(): Promise<{ offline: boolean }>;
   /** The AI activity screen's rows. */
   activity(limit?: number): AiLogEntry[];
   /** Settings rows: the first-run gate and the user's chosen AI level both live here. */
   settings: ReturnType<typeof createSettingsRepo>;
+}
+
+/** The hook's own dependency shape, named here so the assembled graph and the hook cannot drift apart. */
+export type EditTaskDepsOut = import('../features/editTask/useEditTask').EditTaskDeps;
+
+/** Calendar arithmetic on an ISO date, done in UTC so a timezone cannot shift the day. */
+function addDays(dateISO: string, days: number): string {
+  const base = new Date(`${dateISO}T00:00:00Z`);
+  base.setUTCDate(base.getUTCDate() + days);
+  return base.toISOString().slice(0, 10);
 }
 
 export interface AssemblyOptions {
@@ -144,9 +159,42 @@ export function assemble(options: AssemblyOptions): AssembledDeps {
     onStartRecording: options.onStartRecording,
   };
 
+  const editTask: EditTaskDepsOut = {
+    items: {
+      byId: (id) => items.byId(id),
+      setImportance: (id, value) => {
+        items.setProperties(id, { importance: value === 0 ? 0 : value >= 2 ? 2 : 1 });
+      },
+      setDuration: (id, minutes) => {
+        items.setProperties(id, { durationMin: minutes });
+      },
+      setTags: (id, tags) => {
+        items.setProperties(id, { tags });
+      },
+      moveToDay: (id, offsetDays) => {
+        // "Tomorrow" is a date, and dates are how days are found. The sheet asks for an offset because a
+        // screen that computes calendar arithmetic is a screen that will get it wrong once.
+        const target = addDays(options.todayISO(), offsetDays);
+        const day = days.getOrCreate(target);
+        items.setProperties(id, { dayId: day.id });
+      },
+    },
+    tagList: (item) => {
+      if (!item.data) return [];
+      try {
+        const parsed = JSON.parse(item.data) as { tags?: unknown };
+        return Array.isArray(parsed.tags) ? parsed.tags.filter((tag): tag is string => typeof tag === 'string') : [];
+      } catch {
+        return [];
+      }
+    },
+    t: options.t,
+  };
+
   return {
     settings,
     entryDetail: { entries, items, days, t: options.t, locale: options.locale },
+    editTask,
     checkIn: (type) => ({
       type,
       recorder: options.recorder,

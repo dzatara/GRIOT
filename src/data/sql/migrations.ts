@@ -260,4 +260,20 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX idx_entries_page ON entries(created_at DESC, id DESC) WHERE deleted_at IS NULL`,
     ],
   },
+  {
+    version: 6,
+    name: 'item_importance_and_carry',
+    /*
+     * Importance is a column rather than a key in the item's JSON extras because Today sorts and colours by
+     * it, and a sort that has to parse JSON per row cannot use an index. The CHECK is left to the repository
+     * for this column: SQLite refuses a CHECK on ADD COLUMN for tables that already hold rows.
+     *
+     * The carry index answers one question on every launch - which tasks from earlier days are still open -
+     * and without it that is a scan of every item ever written.
+     */
+    statements: [
+      `ALTER TABLE items ADD COLUMN importance INTEGER NOT NULL DEFAULT 1`,
+      `CREATE INDEX idx_items_open_by_day ON items(day_id, status) WHERE kind = 'task'`,
+    ],
+  },
 ];

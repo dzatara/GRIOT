@@ -74,7 +74,9 @@
     "reminder": "reminder",
     "expand": "Expand",
     "collapse": "Collapse",
-    "openEntry": "Open the entry"
+    "openEntry": "Open the entry",
+    "carried": "Carrying over",
+    "carriedFrom": "From {{day}}"
   },
   "checkin": {
     "morning": {
@@ -266,5 +268,25 @@
   "persona": {
     "empty": "Not enough yet",
     "mixed": "Mixed"
+  },
+  "edit": {
+    "title": "Edit task",
+    "importance": {
+      "label": "Importance",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High"
+    },
+    "duration": {
+      "label": "Time needed",
+      "none": "None"
+    },
+    "tags": "Tags",
+    "tagsPlaceholder": "studio, admin",
+    "moveToday": "Move to today",
+    "moveTomorrow": "Move to tomorrow",
+    "save": "Save",
+    "cancel": "Cancel",
+    "hint": "Opens the task's properties"
   }
 }

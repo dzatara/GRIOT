@@ -40,11 +40,16 @@ export interface ItemRecord {
   status: ItemStatus;
   startMin: number | null;
   durationMin: number | null;
+  /** 0 low, 1 normal, 2 high. A column rather than JSON extras, so Today can sort and colour by it. */
+  importance: Importance;
   confidence: number;
   plannedItemId: string | null;
   data: string | null;
   createdAt: number;
 }
+
+/** Three levels, not five: a five-point scale invites a decision nobody can make consistently. */
+export type Importance = 0 | 1 | 2;
 
 export interface TagRecord {
   id: string;

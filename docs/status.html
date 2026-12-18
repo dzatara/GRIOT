@@ -69,15 +69,15 @@
 <div class="meta" style="margin-bottom:2px">updated 17 Dec 2026 · 43 tasks · build under review: <b>v0.0</b> (app version 0.1.0) · device loop live on Pixel 7</div>
 
 <div class="bar">
-  <i class="b-done" style="width:82.2%"></i>
+  <i class="b-done" style="width:84.4%"></i>
   <i class="b-partial" style="width:2.2%"></i>
   <i class="b-blocked" style="width:6.7%"></i>
-<i class="b-next" style="width:8.9%"></i></div>
+<i class="b-next" style="width:6.7%"></i></div>
 <div class="legend">
-  <span><b>37</b> done</span>
+  <span><b>38</b> done</span>
   <span><b>1</b> partial</span>
   <span><b>3</b> blocked or parked</span>
-  <span><b>4</b> from the v0.0 review</span>
+  <span><b>3</b> from the v0.0 review</span>
 </div>
 
 <p class="meta" style="margin:14px 0 2px">T30&#8211;T42 come from Selom&#8217;s first hands-on review of the v0.0 build, 17 Dec 2026.
@@ -349,10 +349,10 @@ one schema migration for T32+T42 &#183; T34 last, alone with its native rebuild.
     <tr>
       <td class="id">T32</td>
       <td class="t">Rolling and unfinished tasks: coloured row, editable properties
-        <span class="ev">&#8220;Provide colored row for tasks that may span multiple days or remain unfinished. Task properties should allow for tweeking date, duration, importance, tags.&#8221; No duration, importance, tags or carried flag exist in the items table. A migration plus row state, and a property sheet that writes them.</span>
+        <span class="ev">&#8220;Provide colored row for tasks that may span multiple days or remain unfinished. Task properties should allow for tweeking date, duration, importance, tags.&#8221; No duration, importance, tags or carried flag exist in the items table. A migration plus row state, and a property sheet that writes them. <b>Done:</b> a task that outlives its day now shows under <b>Carrying over</b>, tinted amber with a "From Thu 17" line — and it is <i>not</i> copied forward: the row stays on the day it was written and Today asks what is still open, so completing it once closes it everywhere. Tapping a task opens its properties: importance (low/normal/high, stored in a new <code>items.importance</code> column with an index for the carry query), time needed (15/30/60/90), tags, and Move to today / Move to tomorrow. <b>Seen on the Pixel:</b> carried rows appear with the tint and the source day; the sheet opens on tap, saved High + 30 min, and on reopening the sheet High is still selected and the row reads 17:00 with 30 min under it, the title heavier than its neighbours.</span>
       </td>
       <td class="lane">Function</td>
-      <td><span class="chip c-todo">todo</span></td>
+      <td><span class="chip c-done">done</span></td>
     </tr>
     <tr>
       <td class="id">T33</td>

@@ -74,7 +74,9 @@
     "reminder": "rappel",
     "expand": "Déplier",
     "collapse": "Replier",
-    "openEntry": "Ouvrir l'entrée"
+    "openEntry": "Ouvrir l'entrée",
+    "carried": "Reportées",
+    "carriedFrom": "Depuis {{day}}"
   },
   "checkin": {
     "morning": {
@@ -266,5 +268,25 @@
   "persona": {
     "empty": "Pas encore assez",
     "mixed": "Mixte"
+  },
+  "edit": {
+    "title": "Modifier la tâche",
+    "importance": {
+      "label": "Importance",
+      "low": "Basse",
+      "normal": "Normale",
+      "high": "Haute"
+    },
+    "duration": {
+      "label": "Temps nécessaire",
+      "none": "Aucun"
+    },
+    "tags": "Étiquettes",
+    "tagsPlaceholder": "studio, admin",
+    "moveToday": "Déplacer à aujourd'hui",
+    "moveTomorrow": "Déplacer à demain",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "hint": "Ouvre les propriétés de la tâche"
   }
 }

@@ -25,10 +25,16 @@ export function TimelineRow({
   item,
   onComplete,
   onDelete,
+  onEdit,
 }: {
   item: TimelineItemVM;
   onComplete: () => void;
   onDelete: () => void;
+  /**
+   * Opens the properties sheet. A tap is not the whole interaction - the swipe still completes and deletes -
+   * but a task whose date, time or tags cannot be changed is a task you cannot run your day with.
+   */
+  onEdit?: () => void;
 }) {
   const theme = useTheme();
   const t = useT();
@@ -95,24 +101,39 @@ export function TimelineRow({
         </AppText>
       </View>
 
-      <Animated.View style={{ transform: [{ translateX }] }} {...pan.panHandlers}>
-        <Pressable
-          onPress={onComplete}
+      {/* The tap handler sits OUTSIDE the swipe responder. Inside it, a tap on the device never reached
+          onPress at all - the row looked pressable and did nothing, which is worse than not being pressable. */}
+      <Pressable
+          onPress={onEdit ?? onComplete}
           accessibilityRole="button"
           accessibilityLabel={parts.join(', ')}
-          accessibilityHint={`${t('today.swipeComplete')}. ${t('today.swipeDelete')}.`}
+          accessibilityHint={
+            onEdit
+              ? `${t('edit.hint')}. ${t('today.swipeComplete')}. ${t('today.swipeDelete')}.`
+              : `${t('today.swipeComplete')}. ${t('today.swipeDelete')}.`
+          }
           accessibilityActions={[
+            ...(onEdit ? [{ name: 'edit', label: t('edit.title') }] : []),
             { name: 'activate', label: t('today.a11yComplete') },
             { name: 'delete', label: t('today.a11yDelete') },
           ]}
           onAccessibilityAction={(event) => {
             const action = event.nativeEvent.actionName;
+            // A tap opens the properties when they exist; the verbs stay on the swipe and the a11y actions.
+            if (action === 'edit') onEdit?.();
             if (action === 'activate') onComplete();
             if (action === 'delete') onDelete();
           }}
-          // A reminder is tinted rather than stamped with an icon: the colour reads at a glance and does
-          // not put a glyph in the middle of the title.
-          style={[styles.row, item.reminder ? styles.reminderRow : null]}
+          // The tint stays on the pressable (it is the element a screen reader calls "the button"), while the
+          // layout lives on the view inside it.
+          style={[
+            item.reminder ? styles.reminderRow : null,
+            item.carriedFrom ? styles.carriedRow : null,
+          ]}
+        >
+        <Animated.View
+          style={[styles.row, { transform: [{ translateX }] }]}
+          {...pan.panHandlers}
         >
           {/* The left rail, defined at last: a time when the item has one, a quiet dot when it does not,
               and the duration under the time for anything that carries one. An empty column looked like a
@@ -144,15 +165,25 @@ export function TimelineRow({
             <View style={styles.titleRow}>
               {/* A reminder looks like a task and is one; the bell is the difference between "call Mum"
                   and "call Mum, I asked to be reminded". */}
-              <AppText variant="body" style={[styles.titleText, item.complete ? styles.done : undefined]}>
+              {/* Important work is heavier, everywhere: the status light only exists where there is no time,
+                  so emphasis cannot live there alone. */}
+              <AppText
+                variant={(item.importance ?? 1) === 2 ? 'bodyStrong' : 'body'}
+                style={[styles.titleText, item.complete ? styles.done : undefined]}
+              >
                 {item.title}
               </AppText>
             </View>
+            {item.carriedFrom ? (
+              <AppText variant="caption" tone="tertiary">
+                {t('today.carriedFrom', { day: item.carriedFrom })}
+              </AppText>
+            ) : null}
           </View>
 
           <View style={styles.mark}>{renderMark(item, theme)}</View>
-        </Pressable>
-      </Animated.View>
+        </Animated.View>
+      </Pressable>
     </View>
   );
 }
@@ -162,6 +193,8 @@ function statusLightColour(item: TimelineItemVM, theme: Theme): string {
   if (item.status === 'done') return theme.color.accent;
   if (item.status === 'partial') return theme.color.accent;
   if (item.status === 'skipped') return theme.color.textTertiary;
+  // Important and still open: the light takes the attention colour, so it reads before the title does.
+  if ((item.importance ?? 1) === 2) return theme.color.attention;
   // Planned and untimed: the quieter end of the palette, still clearly a thing rather than a gap.
   return theme.color.textSecondary;
 }
@@ -240,6 +273,11 @@ function makeStyles(theme: Theme) {
     },
     // 64pt holds "09:00" at caption size with room for the duration beneath it.
     reminderRow: { backgroundColor: color.attentionSoft },
+    carriedRow: {
+      backgroundColor: color.attentionSoft,
+      borderLeftWidth: theme.size.hairline * 3,
+      borderLeftColor: color.attention,
+    },
     timeRail: { width: space[8], gap: space[1] },
     statusLight: {
       width: space[3],
