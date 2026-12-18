@@ -169,6 +169,9 @@ export function TimelineRow({
                   so emphasis cannot live there alone. */}
               <AppText
                 variant={(item.importance ?? 1) === 2 ? 'bodyStrong' : 'body'}
+                // The rule: a task reads in two lines. The organiser enforces it on what it writes; this
+                // holds the line for anything already stored, including titles written before the rule.
+                numberOfLines={2}
                 style={[styles.titleText, item.complete ? styles.done : undefined]}
               >
                 {item.title}

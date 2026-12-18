@@ -1,4 +1,5 @@
 import type { ItemKind } from '../../contracts/common';
+import { qualifiesAsTask, toActionTitle } from './action';
 import type { AIEngine, OrganiseInput, OrganiseItem, OrganiseResult } from './types';
 
 /**
@@ -265,6 +266,10 @@ function classify(clause: string): { kind: ItemKind; confident: boolean } {
   return { kind: 'note', confident: false };
 }
 
+/** Language that marks an unfinished thing: the sentence is about work, not only about a mood. */
+const ACTION_CUE =
+  /\b(?:still need|needs?|have to|has to|should|must|ought to|to do|due|unpaid|remind me|don't forget|remember to|rappelle|n'oublie pas|il faut)\b/i;
+
 function cleanTitle(clause: string, spans: string[]): string {
   let title = clause;
   for (const span of spans) {
@@ -302,6 +307,40 @@ export function createBasicEngine(): AIEngine {
         const title = cleanTitle(clause, [time?.span ?? '', duration?.span ?? '', money?.span ?? '']);
         if (title.length < 3) continue;
 
+        /*
+         * The task rule, applied where tasks are made.
+         *
+         * A task must be an achievable action, short enough to read in two lines. If the sentence cannot be
+         * reduced to one, it is NOT a task - it becomes a note, which is what it actually was. Shipping the
+         * reflection as a task would put work on the list that nobody can tick off.
+         */
+        let finalKind: ItemKind = money ? 'expense' : kind;
+        let finalTitle = title;
+
+        /*
+         * A reflection can still contain work. "the two hooks that still need words" is a thought in form and
+         * a task in fact; the words "still need", "have to", "should" are the tell. Only then is an embedded
+         * action promoted, so a plain reflection does not become a to-do list of feelings.
+         */
+        if (finalKind !== 'task' && finalKind !== 'dream' && finalKind !== 'win' && finalKind !== 'expense') {
+          if (ACTION_CUE.test(clause)) {
+            const action = toActionTitle(clause);
+            if (action) {
+              finalKind = 'task';
+              finalTitle = action;
+            }
+          }
+        }
+
+        if (finalKind === 'task' && !qualifiesAsTask(title)) {
+          const action = toActionTitle(clause);
+          if (action) {
+            finalTitle = action;
+          } else {
+            finalKind = 'note';
+          }
+        }
+
         let confidence = 0.55;
         if (time) confidence += 0.2;
         if (confident) confidence += 0.1;
@@ -309,8 +348,8 @@ export function createBasicEngine(): AIEngine {
         if (title.length < 8) confidence -= 0.1;
 
         items.push({
-          kind: money ? 'expense' : kind,
-          title: title.slice(0, 200),
+          kind: finalKind,
+          title: finalTitle.slice(0, 200),
           start: time?.minutes ?? null,
           duration_min: duration?.minutes ?? null,
           amount: money?.amount ?? null,
