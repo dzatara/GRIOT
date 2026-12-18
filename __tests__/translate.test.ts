@@ -52,3 +52,19 @@ describe('translateSafely', () => {
     warn.mockRestore();
   });
 });
+
+/**
+ * Every parameterised string resolves before it reaches a screen.
+ *
+ * The empty state shipped with its braces showing ("Your next check-in is at {{time}}.") because the
+ * view-model asked for the key without passing the value. A translator test is the right place to catch
+ * that class of bug: the copy is the thing that knows it takes a parameter.
+ */
+describe('parameterised copy', () => {
+  it('fills the next-check-in time', () => {
+    setActiveLocale('en');
+    const body = translateSafely('today.empty.body', { time: '19:00' });
+    expect(body).toContain('19:00');
+    expect(body).not.toContain('{{');
+  });
+});

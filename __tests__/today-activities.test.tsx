@@ -129,9 +129,13 @@ describe('the accordion', () => {
     expect(row.props.accessibilityState?.expanded).toBe(false);
 
     fireEvent.press(row);
-    await waitFor(() => expect(view.getByLabelText('Open the entry')).toBeTruthy());
-    // Open: the row advertises itself as expanded, and the entry screen is one deliberate step away.
-    expect(view.getByRole('button', { name: new RegExp(LONG.slice(0, 40)) }).props.accessibilityState?.expanded).toBe(true);
+    // Open: the row says it is expanded. There is no second step - the drawer is the whole interaction.
+    await waitFor(() =>
+      expect(
+        view.getByRole('button', { name: new RegExp(LONG.slice(0, 40)) }).props.accessibilityState?.expanded,
+      ).toBe(true),
+    );
+    expect(view.queryByLabelText('Open the entry')).toBeNull();
   });
 
   it('keeps a long entry whole in the database and in the view-model', async () => {
@@ -147,5 +151,15 @@ describe('the accordion', () => {
     const row = await view.findByRole('button', { name: new RegExp(LONG.slice(0, 40)) });
     // The accessible name carries the whole entry, which is what the accordion opens to.
     expect(String(row.props.accessibilityLabel).length).toBeGreaterThanOrEqual(LONG.length);
+  });
+});
+
+describe('the empty state', () => {
+  it('names the next check-in instead of leaving a placeholder', async () => {
+    const deps = graph();
+    const view = await draw(deps);
+    // The day has nothing in it; the copy must still be finished prose.
+    await waitFor(() => expect(view.getByText(/today\.empty\.body/)).toBeTruthy());
+    expect(view.queryByText(/\{\{/)).toBeNull();
   });
 });

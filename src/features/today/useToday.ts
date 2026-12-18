@@ -206,7 +206,11 @@ export function useToday(deps: TodayDeps): UseToday {
       activitiesLabel: deps.t('today.activities'),
       nextCheckIn: plan.length === 0 && log.length === 0 ? undefined : next,
       emptyTitle: deps.t('today.empty.title'),
-      emptyBody: deps.t('today.empty.body'),
+      // The time is interpolated, not left as a placeholder: the empty state used to render the literal
+      // braces on screen, which was visible the moment the day rolled over with nothing in it.
+      emptyBody: deps.t('today.empty.body', {
+        time: formatTime((next.type === 'evening' ? NEXT_CHECK_IN_HOURS.evening : NEXT_CHECK_IN_HOURS.morning) * 60),
+      }),
       emptyAction: deps.t('today.empty.action'),
       recordLabel: deps.t('today.record'),
       isRefreshing: false,

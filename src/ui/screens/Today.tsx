@@ -53,13 +53,23 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
       },
       activityRow: { borderBottomWidth: theme.size.hairline, borderBottomColor: theme.color.hairline },
       activityTime: { width: theme.space[8] },
-      activityMeta: { flexDirection: 'row' as const, justifyContent: 'space-between' as const },
-      openEntry: {
-        minHeight: theme.size.touchTarget,
-        justifyContent: 'center' as const,
-        paddingHorizontal: theme.space[3],
+      // Caret beside the type label, not at the far edge: the record button floats over the bottom-right
+      // corner and was covering it.
+      activityMeta: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: theme.space[2] },
+      caret: {
+        width: 0,
+        height: 0,
+        borderLeftWidth: 5,
+        borderRightWidth: 5,
+        borderTopWidth: 6,
+        borderLeftColor: 'transparent',
+        borderRightColor: 'transparent',
+        borderTopColor: theme.color.textTertiary,
+        marginTop: theme.space[1],
       },
-      activityBody: { flex: 1, gap: theme.space[1] },
+      caretOpen: { transform: [{ rotate: '180deg' }], marginTop: 0 },
+      // The record button floats over the bottom-right corner; the caret keeps out of its way.
+      activityBody: { flex: 1, gap: theme.space[1], paddingRight: theme.space[7] },
       fab: { position: 'absolute' as const, right: theme.space[5], bottom: theme.space[7] },
     }),
     [theme],
@@ -186,27 +196,14 @@ export function TodayScreen({ vm, state, commands }: TodayScreenProps) {
                               <AppText variant="caption" tone="tertiary">
                                 {activity.typeLabel}
                               </AppText>
-                              <AppText variant="caption" tone="tertiary">
-                                {open ? t('today.collapse') : t('today.expand')}
-                              </AppText>
+                              {/* Drawn, not typed. The down-arrow glyph is missing from some system fonts and did not
+                                  render on the Pixel at all; a caret made of borders always draws. Down when
+                                  closed, up when open. */}
+                              <View style={[styles.caret, open ? styles.caretOpen : null]} />
                             </View>
                           </View>
                         </Pressable>
 
-                        {open ? (
-                          // The accordion shows the entry; opening it as a screen is a separate, deliberate
-                          // step - play, share and delete live there.
-                          <Pressable
-                            onPress={() => commands.openEntry(activity.id)}
-                            accessibilityRole="button"
-                            accessibilityLabel={t('today.openEntry')}
-                            style={styles.openEntry}
-                          >
-                            <AppText variant="caption" tone="accent">
-                              {t('today.openEntry')}
-                            </AppText>
-                          </Pressable>
-                        ) : null}
                       </View>
                     );
                   })}
