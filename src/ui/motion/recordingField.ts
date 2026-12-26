@@ -61,6 +61,8 @@ export interface FieldParams {
 }
 
 export const FIELD = {
+  /** Radians per second for a dot with spin 1: the base rate every dot scales by its own factor. */
+  speed: 0.55,
   /**
    * Halved from 190 on request: at 95 the cloud still reads as a sphere but the eye can follow individual
    * dots, and each one is doing visible work instead of crowding its neighbours.
@@ -89,11 +91,11 @@ export const FIELD = {
   /**
    * The swell's timing.
    *
-   * A linear ramp reads as a machine changing size. Rising, the cloud overshoots slightly and settles (an
-   * ease-out-back); falling, it eases away over a longer time than it took to arrive, which is how a struck
-   * thing behaves. Both numbers are here rather than inline so a test can hold them.
+   * Parabolic at both ends, not one: the cloud accelerates away from rest and eases into its new size, and it
+   * does the same on the way back. An ease-out-only curve starts stopped and stops stopped, which reads as a
+   * machine changing a value - and an overshoot reads as a bounce that was never asked for.
    */
-  swell: { attackMs: 220, releaseMs: 380, overshoot: 1.6 },
+  swell: { attackMs: 240, releaseMs: 420 },
   /** Below quietLevel the field is blue; above loudLevel it is red; between, it blends. */
   presence: { quiet: 0.06, loud: 0.2 },
   randomness: { spin: [0.7, 1.5], jitter: [0.82, 1.18], gain: [0.5, 1.7], drift: [-0.35, 0.35], size: [0.7, 1.35] },
@@ -160,6 +162,23 @@ export function createLevelSmoother(
       return level;
     },
   };
+}
+
+/**
+ * A dot's rotation angle at a moment, in radians.
+ *
+ * Three terms, and each one is there because its absence was visible: a starting offset so the dots are not
+ * all on the same spoke; the dot's own rate so the cloud shears as it turns; and a slow drift so the pattern
+ * never repeats exactly.
+ */
+export function angleAt(point: FieldPoint, seconds: number, speed: number = FIELD.speed): number {
+  'worklet';
+  return point.phase + seconds * speed * point.spin + point.drift * seconds;
+}
+
+/** How loud the take is, 0..1, from its RMS sample value. Used to decide whether a capture is worth sending. */
+export function levelFromRms(rms: number, fullScale = 32767): number {
+  return Math.max(0, Math.min(1, rms / (fullScale * 0.12)));
 }
 
 /** How much the cloud grows for a given level. */

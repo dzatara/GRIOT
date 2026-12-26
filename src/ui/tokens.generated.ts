@@ -19,7 +19,8 @@ export const tokens = {
       "scrim": "#0F0F10",
       "sheet": "#FFFFFF",
       "attention": "#B4720A",
-      "attentionSoft": "#FDF2E0"
+      "attentionSoft": "#FDF2E0",
+      "listening": "#66B8F5"
     },
     "dark": {
       "bg": "#0F0F10",
@@ -36,7 +37,8 @@ export const tokens = {
       "scrim": "#000000",
       "sheet": "#1A1A1C",
       "attention": "#F0B45E",
-      "attentionSoft": "#2A2114"
+      "attentionSoft": "#2A2114",
+      "listening": "#A8D8FF"
     }
   },
   "space": {

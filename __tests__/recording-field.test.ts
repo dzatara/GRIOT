@@ -1,4 +1,7 @@
+import { Easing } from 'react-native';
+
 import {
+  angleAt,
   createField,
   createLevelSmoother,
   FIELD,
@@ -287,11 +290,57 @@ describe('the refinements', () => {
 });
 
 describe('the swell timing', () => {
-  it('overshoots on the way up and takes longer to leave', () => {
-    // Rising: ease-out-back overshoots and settles, which is what makes it read as a struck thing rather than
-    // a value changing. Falling: slower than the rise, because a snap back is what looks mechanical.
-    expect(FIELD.swell.overshoot).toBeGreaterThan(1);
+  it('takes longer to fall than to rise', () => {
+    expect(FIELD.speed).toBeGreaterThan(0);
     expect(FIELD.swell.attackMs).toBeLessThan(FIELD.swell.releaseMs);
-    expect(FIELD.swell.attackMs).toBeGreaterThanOrEqual(150);
+    expect(FIELD.swell.attackMs).toBeGreaterThanOrEqual(180);
+  });
+
+  it('eases parabolically at BOTH ends, not just the end', () => {
+    // The actual curve the animation uses. Parabolic means near-zero speed at the start and at the finish:
+    // an ease-out-only curve begins at full speed, which reads as a value being set rather than a response.
+    const easing = Easing.inOut(Easing.poly(2));
+    const speed = (t: number) => Math.abs(easing(t) - easing(Math.max(0, t - 0.01))) / 0.01;
+
+    expect(speed(0.01)).toBeLessThan(0.15); // slow away from rest
+    expect(speed(0.99)).toBeLessThan(0.15); // slow into the finish
+    expect(speed(0.5)).toBeGreaterThan(speed(0.1)); // and fastest in the middle
+    expect(easing(0.5)).toBeCloseTo(0.5, 2);
   });
 });
+
+describe('the rotation', () => {
+  it('starts every dot at its own angle, so they are not one turning shape', () => {
+    const points = createField(5, 24);
+    const angles = points.map((point) => angleAt(point, 0));
+
+    // Spread around the circle: the dots fill most of twelve sectors, where without a starting offset they
+    // would all sit at zero. Neighbours can still fall close together - a cloud has clusters - so the property
+    // is coverage, not a minimum distance between every pair.
+    const sectors = new Set(angles.map((angle) => Math.floor((angle % (Math.PI * 2)) / (Math.PI / 6))));
+    expect(sectors.size).toBeGreaterThanOrEqual(8);
+  });
+
+  it('does not keep two dots together over time', () => {
+    const points = createField(7, 12);
+    const atStart = points.map((p) => angleOf(p, 0));
+    const later = points.map((p) => angleOf(p, 6));
+
+    // Each dot's own rate means the gaps between them change: the cloud shears instead of turning rigidly.
+    const startGaps = gapSpread(atStart);
+    const laterGaps = gapSpread(later);
+    expect(laterGaps).not.toBeCloseTo(startGaps, 3);
+  });
+});
+
+function angleOf(point: FieldPoint, seconds: number): number {
+  return angleAt(point, seconds);
+}
+
+function gapSpread(angles: number[]): number {
+  const gaps: number[] = [];
+  for (let index = 1; index < angles.length; index += 1) {
+    gaps.push(Math.abs((angles[index] as number) - (angles[index - 1] as number)));
+  }
+  return gaps.reduce((total, gap) => total + gap, 0) / Math.max(1, gaps.length);
+}

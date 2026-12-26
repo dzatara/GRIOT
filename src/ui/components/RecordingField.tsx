@@ -3,7 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { useT } from '../i18n/useT';
 import { useTheme } from '../theme/useTheme';
-import { createField, FIELD, presence, sizeFor, type FieldPoint } from '../motion/recordingField';
+import { angleAt, createField, FIELD, presence, sizeFor, type FieldPoint } from '../motion/recordingField';
 
 /**
  * The recording field, drawn with React Native's own views.
@@ -30,8 +30,7 @@ import { createField, FIELD, presence, sizeFor, type FieldPoint } from '../motio
  */
 
 const SAMPLE_FPS = 30;
-const SPEED = 0.55; // radians per second: the rate the model is tested against
-const CYCLE_SECONDS = (Math.PI * 2) / SPEED;
+const CYCLE_SECONDS = (Math.PI * 2) / FIELD.speed;
 const TILT = -0.28;
 
 /** One rotation, sampled: the table every dot interpolates along. */
@@ -54,8 +53,15 @@ function buildTable(points: readonly FieldPoint[], size: number) {
 
     for (let frame = 0; frame <= frames; frame += 1) {
       const seconds = frame / SAMPLE_FPS;
-      // Each dot turns at its own rate and drifts on its own beat, so the cloud shears as it rotates.
-      const angle = seconds * SPEED * point.spin + point.drift * seconds;
+      /*
+       * Every dot starts at its own angle, then turns at its own rate.
+       *
+       * Without the starting offset the dots share one phase: each moves at a slightly different speed, but at
+       * any instant they sit on the same spoke, which reads as a rigid body turning rather than a cloud.
+       * `point.phase` is spread evenly around the circle, so particle positions are staggered and no two travel
+       * together.
+       */
+      const angle = angleAt(point, seconds);
 
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
@@ -132,16 +138,14 @@ export function RecordingField({ level, paused = false, size = 220 }: RecordingF
     lastLevel.current = clamped;
 
     /*
-     * Easing, not a constant rate.
-     *
-     * A straight ramp in both directions reads as a machine changing size. Rising, the cloud overshoots a
-     * little and settles; falling, it takes longer to leave than it did to arrive. The numbers live in
-     * FIELD.swell, so a test can hold them rather than trusting the eye.
+     * Parabolic at both ends: the level accelerates away from its previous value and eases into the new one,
+     * in both directions. An ease-out-only curve starts at full speed, which is what made the swell look like
+     * a value being set rather than a thing responding.
      */
     Animated.timing(presenceValue, {
       toValue: clamped,
       duration: rising ? FIELD.swell.attackMs : FIELD.swell.releaseMs,
-      easing: rising ? Easing.out(Easing.back(FIELD.swell.overshoot)) : Easing.out(Easing.cubic),
+      easing: Easing.inOut(Easing.poly(2)),
       useNativeDriver: true,
     }).start();
 
@@ -155,7 +159,9 @@ export function RecordingField({ level, paused = false, size = 220 }: RecordingF
   });
 
   const dots = useMemo(() => {
-    const colour = capturing ? theme.color.recording : theme.color.accent;
+    // Light blue while there is a voice to listen to, accent blue when the room is quiet. Red stays on the
+    // stop control, where "recording" is an action rather than a state.
+    const colour = capturing ? theme.color.listening : theme.color.accent;
     // Every dot is laid out at the front's size; depth scales it down frame by frame. One base size keeps the
     // per-frame scale comparable between dots, which is what makes near-versus-far legible at a glance.
     const baseDiameter = FIELD.dotSize.near * 2;
