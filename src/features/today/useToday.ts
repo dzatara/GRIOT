@@ -207,7 +207,16 @@ export function useToday(deps: TodayDeps): UseToday {
 
     const plan = planRows.filter(timed).sort((a, b) => (a.startMin ?? 0) - (b.startMin ?? 0)).map(toVM);
     const log = logRows.filter(timed).sort((a, b) => (a.startMin ?? 0) - (b.startMin ?? 0)).map(toVM);
-    const anytime = [...planRows, ...logRows].filter((row) => !timed(row)).map(toVM);
+    /*
+     * "Today's tasks" is a claim about what the section holds, so it holds only tasks.
+     *
+     * It used to take every untimed item, which put notes and thoughts under a heading that called them tasks -
+     * the row glyph gave it away on the phone: quote marks beneath the word TASKS. Anything that is not a task
+     * is still shown, as the words of the check-in it came from, in the day's entries.
+     */
+    const anytime = [...planRows, ...logRows]
+      .filter((row) => !timed(row) && row.kind === 'task')
+      .map(toVM);
 
     return {
       // Intl, not a hand-built string: "Wednesday 9 December" must also be "mercredi 9 décembre".

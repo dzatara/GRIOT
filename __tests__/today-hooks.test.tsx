@@ -156,10 +156,11 @@ describe('the hook links the evening to the morning and shows both', () => {
     expect(result.current.vm.log).toHaveLength(1);
   });
 
-  it('returns only the contract’s keys, and separates timed from anytime', async () => {
+  it('returns only the contract’s keys, and puts only tasks in "Today\u2019s tasks"', async () => {
     const ctx = harness();
     ctx.items.insertMany(ctx.morning.id, ctx.day.id, [
       { kind: 'task', title: 'Call Kofi', startMin: 540, confidence: 0.9 },
+      { kind: 'task', title: 'Sweep the studio', startMin: null, confidence: 0.9 },
       { kind: 'note', title: 'Idea: voice onboarding', startMin: null, confidence: 0.9 },
     ]);
 
@@ -167,7 +168,11 @@ describe('the hook links the evening to the morning and shows both', () => {
 
     expect(Object.keys(result.current.vm).sort()).toEqual(CONTRACT_KEYS);
     expect(result.current.vm.plan).toHaveLength(1);
+    // The section is called "Today's tasks", so an untimed note must not land there: it would be a heading
+    // that misdescribes its own contents. Notes stay in the entry they came from.
     expect(result.current.vm.anytime).toHaveLength(1);
+    expect(result.current.vm.anytime[0]!.title).toBe('Sweep the studio');
+    expect(result.current.vm.anytime.map((row) => row.kind)).toEqual(['task']);
     expect(result.current.vm.plan[0]!.startLabel).toBe('09:00');
     expect(result.current.vm.plan[0]!.kindLabel).toBe('kind.task');
     expect(result.current.vm.dateLabel).toBe('today.dateLabel');

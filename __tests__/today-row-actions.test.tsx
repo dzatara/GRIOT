@@ -154,7 +154,7 @@ describe('the left rail on a row', () => {
     const day = deps.today.days.getOrCreate('2026-12-09');
     const entry = deps.today.entries.create({ dayId: day.id, type: 'morning' });
     deps.today.items.insertMany(entry.id, day.id, [
-      { kind: 'thought', title: 'No hour for this one', status: 'planned', startMin: null },
+      { kind: 'task', title: 'No hour for this one', status: 'planned', startMin: null },
     ]);
     const view = await draw(deps);
 
