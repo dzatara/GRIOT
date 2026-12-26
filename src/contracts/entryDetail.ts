@@ -5,6 +5,8 @@ export interface EntryMediaVM {
   kind: 'photo' | 'audio';
   /** Already a human label: "2 photos", "Recording 0:38". */
   label: string;
+  /** Only photos: the thumbnail's URI, resolved by the shell so the screen imports no file system. */
+  uri?: string;
 }
 
 export interface EntryDetailVM {
@@ -24,6 +26,7 @@ export interface EntryDetailVM {
   playing: boolean;
   exportLabel: string;
   deleteLabel: string;
+  addPhotoLabel: string;
   emptyTitle: string;
   emptyBody: string;
   status: 'loading' | 'ready' | 'error';
@@ -32,6 +35,8 @@ export interface EntryDetailVM {
 export interface EntryDetailCommands {
   play(): void;
   pause(): void;
+  /** Takes a photo from the library or the camera and attaches it to this entry. */
+  addPhoto(source: 'library' | 'camera'): void;
   exportEntry(): void;
   remove(): void;
   retry(): void;

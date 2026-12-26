@@ -6,6 +6,16 @@ import { EntryDetailScreen } from '../ui/screens/EntryDetail';
 import type { AssembledDeps } from './assemble';
 
 /**
+ * The bridge from the entry screen to the attach pipeline. The picker and the file system live behind this
+ * call so the hook above never imports them, exactly as the audio player is handled.
+ */
+function attachPortsFor(deps: AssembledDeps) {
+  return {
+    attach: (entryId: string, source: 'library' | 'camera') => deps.entryDetail.addPhoto(entryId, source),
+  };
+}
+
+/**
  * One entry, live: the detail screen with a real read, a real player and a real share behind it.
  *
  * The screen stays a function of what it is given. This wrapper is the only place that knows about playback
@@ -38,6 +48,9 @@ export function LiveEntryDetail({
     entries: deps.entryDetail.entries,
     items: deps.entryDetail.items,
     days: deps.entryDetail.days,
+    media: deps.entryDetail.media,
+    attachPhoto: (entryId, source) => attachPortsFor(deps).attach(entryId, source),
+    mediaUri: deps.entryDetail.mediaUri,
     t: deps.entryDetail.t,
     locale: deps.entryDetail.locale,
     entryId,

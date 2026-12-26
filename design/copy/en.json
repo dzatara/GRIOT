@@ -280,7 +280,9 @@
     "empty": {
       "title": "This entry has no words",
       "body": "The recording exists, but nothing was written from it."
-    }
+    },
+    "addPhoto": "Add a photo",
+    "photo": "Photo"
   },
   "persona": {
     "empty": "Not enough yet",

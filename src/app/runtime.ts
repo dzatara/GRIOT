@@ -13,6 +13,9 @@ import { createFileStore } from '../audio/fileStore';
 import { toFilesystemPath } from '../audio/paths';
 import type { RecorderManifest } from '../audio/types';
 import { applyMigrations } from '../data/migrate';
+import { createMediaRepo } from '../data/repositories/media';
+import { attachPhoto } from '../features/media/attachPhoto';
+import { createExpoAttachPorts, mediaUri } from '../features/media/expoMedia';
 import { eraseAudioFiles, eraseJournalTables } from '../data/erase';
 import { openDatabase } from '../data/drivers/sqlite';
 import { createSettingsRepo } from '../data/repositories/settings';
@@ -136,7 +139,14 @@ export function bootRuntime(options: RuntimeOptions = {}): Runtime {
     },
   };
 
+  // One repo over one database, shared with the graph so the entry screen and the attach path agree.
+  const mediaRepo = createMediaRepo(db, { now, newId: () => `id-${now().toString(36)}-${Math.random().toString(36).slice(2, 8)}` });
+  const attachPorts = createExpoAttachPorts({ media: mediaRepo, now });
+
   const deps = assemble({
+    media: mediaRepo,
+    addPhoto: (entryId, source) => attachPhoto(entryId, source, attachPorts),
+    mediaUri,
     db,
     // Erasing is defined here, where the database and the recordings both live: a screen that could erase
     // one without the other would be able to lie about having deleted everything.

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 
 import type { ScreenState } from '../../contracts/common';
 import type { EntryDetailCommands, EntryDetailVM } from '../../contracts/entryDetail';
@@ -35,7 +35,13 @@ export function EntryDetailScreen({ vm, state, commands }: EntryDetailScreenProp
       section: { marginBottom: theme.space[5] },
       sectionTitle: { marginBottom: theme.space[2] },
       tags: { flexDirection: 'row' as const, gap: theme.space[1], flexWrap: 'wrap' as const },
-      media: { gap: theme.space[1] },
+      media: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: theme.space[2] },
+      photo: {
+        width: theme.size.touchTarget * 2,
+        height: theme.size.touchTarget * 2,
+        borderRadius: theme.radius.sm,
+      },
+      addPhoto: { alignItems: 'flex-start' as const },
       actions: { gap: theme.space[2], marginBottom: theme.space[6] },
       skeleton: { gap: theme.space[2] },
     }),
@@ -115,6 +121,15 @@ export function EntryDetailScreen({ vm, state, commands }: EntryDetailScreenProp
                       variant="secondary"
                       onPress={vm.playing ? commands.pause : commands.play}
                     />
+                  ) : item.uri ? (
+                    // The thumbnail is the media: a photo listed by name only would be a caption for nothing.
+                    <Image
+                      key={item.id}
+                      source={{ uri: item.uri }}
+                      accessible
+                      accessibilityLabel={item.label}
+                      style={styles.photo}
+                    />
                   ) : (
                     <AppText key={item.id} variant="body" tone="secondary">
                       {item.label}
@@ -124,6 +139,11 @@ export function EntryDetailScreen({ vm, state, commands }: EntryDetailScreenProp
               </View>
             </View>
           ) : null}
+
+          {/* Always available, not only when something is attached: this is the way in. */}
+          <View style={styles.addPhoto}>
+            <Button label={vm.addPhotoLabel} variant="secondary" onPress={() => commands.addPhoto('library')} />
+          </View>
 
           {vm.tags.length > 0 ? (
             <View style={styles.section}>

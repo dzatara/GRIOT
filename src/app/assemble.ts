@@ -6,6 +6,8 @@ import { createAiLogRepo } from '../data/repositories/aiLog';
 import { createDaysRepo } from '../data/repositories/days';
 import { createEntriesRepo } from '../data/repositories/entries';
 import { createItemsRepo } from '../data/repositories/items';
+import { createMediaRepo } from '../data/repositories/media';
+import type { AttachResult } from '../features/media/attachPhoto';
 import { createJobsRepo } from '../data/repositories/jobs';
 import { createSearchRepo } from '../data/repositories/search';
 import { createSettingsRepo } from '../data/repositories/settings';
@@ -42,6 +44,10 @@ export interface AssembledDeps {
     days: ReturnType<typeof createDaysRepo>;
     t: TodayDeps['t'];
     locale: TodayDeps['locale'];
+    /** Photos on an entry, and the two functions that attach and resolve them. */
+    media: ReturnType<typeof createMediaRepo>;
+    addPhoto: (entryId: string, source: 'library' | 'camera') => Promise<AttachResult>;
+    mediaUri: (relPath: string) => string;
   };
   /**
    * The task properties sheet (T32). The adapters turn the repository's general `setProperties` into the four
@@ -88,6 +94,12 @@ export interface AssemblyOptions {
   onOpenDay: (dayId: string) => void;
   onOpenMedia: (mediaId: string) => void;
   onExport: () => void;
+  /** Attaches a photo; the native half lives in the shell. */
+  addPhoto?: (entryId: string, source: 'library' | 'camera') => Promise<AttachResult>;
+  /** Sharing the instance the shell built keeps one repo over one database. */
+  media?: ReturnType<typeof createMediaRepo>;
+  /** Resolves a stored photo path for <Image>. */
+  mediaUri?: (relPath: string) => string;
   onStartRecording: () => void;  eraseJournal?: () => Promise<number>;
 }
 
@@ -102,6 +114,7 @@ export function assemble(options: AssemblyOptions): AssembledDeps {
   const entries = createEntriesRepo(db, deps);
   const items = createItemsRepo(db, deps);
   const jobs = createJobsRepo(db, deps);
+  const media = options.media ?? createMediaRepo(db, deps);
   const aiLog = createAiLogRepo(db, deps);
   const search = createSearchRepo(db);
   const settings = createSettingsRepo(db, deps);
@@ -199,7 +212,19 @@ export function assemble(options: AssemblyOptions): AssembledDeps {
 
   return {
     settings,
-    entryDetail: { entries, items, days, t: options.t, locale: options.locale },
+    entryDetail: {
+      entries,
+      items,
+      days,
+      t: options.t,
+      locale: options.locale,
+      media,
+      // Attaching is optional in the graph for the same reason erasing is: a test harness has no camera.
+      addPhoto:
+        options.addPhoto ??
+        (async () => ({ ok: false as const, reason: 'failed' as const, message: 'photo attach is not wired' })),
+      mediaUri: options.mediaUri ?? ((relPath: string) => relPath),
+    },
     editTask,
     checkIn: (type) => ({
       type,

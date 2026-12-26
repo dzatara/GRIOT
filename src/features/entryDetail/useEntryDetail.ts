@@ -5,6 +5,8 @@ import type { TimelineItemVM } from '../../contracts/today';
 import type { DaysRepo } from '../../data/repositories/days';
 import type { EntriesRepo } from '../../data/repositories/entries';
 import type { ItemsRepo } from '../../data/repositories/items';
+import type { MediaRepo } from '../../data/repositories/media';
+import type { AttachResult } from '../media/attachPhoto';
 import type { EntryRecord, ItemRecord } from '../../data/records';
 
 /**
@@ -32,6 +34,12 @@ export interface EntryDetailDeps {
   exportEntry: (entry: EntryRecord, items: ItemRecord[]) => void;
   /** Called after the entry is removed, so the shell can go back. */
   onRemoved: () => void;
+  /** Photos attached to this entry. */
+  media: MediaRepo;
+  /** Attaches a photo, resolving the stored files. Injected so the hook imports no native module. */
+  attachPhoto: (entryId: string, source: 'library' | 'camera') => Promise<AttachResult>;
+  /** Turns a stored relative path into something an <Image> can load. */
+  mediaUri: (relPath: string) => string;
 }
 
 const LOW_CONFIDENCE = 0.6;
@@ -91,6 +99,7 @@ export function useEntryDetail(deps: EntryDetailDeps): UseEntryDetail {
       playLabel: deps.t('detail.play'),
       pauseLabel: deps.t('detail.pause'),
       exportLabel: deps.t('detail.export'),
+      addPhotoLabel: deps.t('detail.addPhoto'),
       deleteLabel: deps.t('detail.delete'),
       emptyTitle: deps.t('detail.empty.title'),
       emptyBody: deps.t('detail.empty.body'),
@@ -118,6 +127,15 @@ export function useEntryDetail(deps: EntryDetailDeps): UseEntryDetail {
     if (entry.audioPath) {
       media.push({ id: `${entry.id}-audio`, kind: 'audio', label: deps.t('detail.recording') });
     }
+    // Photos after the recording: the words and the voice came first, the pictures are what was added.
+    for (const photo of deps.media.listByEntry(entry.id)) {
+      media.push({
+        id: photo.id,
+        kind: 'photo',
+        label: deps.t('detail.photo'),
+        uri: deps.mediaUri(photo.thumbRelPath),
+      });
+    }
 
     return {
       id: entry.id,
@@ -135,15 +153,26 @@ export function useEntryDetail(deps: EntryDetailDeps): UseEntryDetail {
       media,
       tags: [...new Set(rows.map((row) => deps.t(`kind.${row.kind}`)))],
       playing,
-      status: 'ready',
+      status: photoError ? 'error' : 'ready',
       ...labels,
     };
   }, [deps, entry, rows, playing]);
 
   const refresh = useCallback(() => setNonce((value) => value + 1), []);
+  const [photoError, setPhotoError] = useState<string | undefined>(undefined);
 
   const commands = useMemo<EntryDetailCommands>(
     () => ({
+      addPhoto(source) {
+        void (async () => {
+          if (!entry) return;
+          const result = await deps.attachPhoto(entry.id, source);
+          // A cancelled picker is not a failure; anything else must reach the person, and the screen shows
+          // this through the same error channel as a failed read.
+          if (result.ok) refresh();
+          else if (result.reason === 'failed') setPhotoError(result.message);
+        })();
+      },
       play() {
         if (!entry?.audioPath) return;
         deps.play(entry.audioPath);

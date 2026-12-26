@@ -48,6 +48,7 @@ export const entryDetailFull: EntryDetailVM = {
   playing: false,
   exportLabel: 'Export',
   deleteLabel: 'Delete this entry',
+  addPhotoLabel: 'Add a photo',
   emptyTitle: 'Nothing in this entry',
   emptyBody: 'The words and items for this day are gone, or were never saved.',
   status: 'ready',
