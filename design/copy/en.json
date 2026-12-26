@@ -110,7 +110,11 @@
     "draft": "Draft kept",
     "swipeForText": "Swipe up to write it instead",
     "typedPlaceholder": "Write what is on your mind",
-    "submitText": "Keep it"
+    "submitText": "Keep it",
+    "error": {
+      "noSpeech": "I couldn't hear any speech in that recording. The audio is saved — try again, or type it instead.",
+      "engine": "The recogniser couldn't read that recording ({{reason}}). The audio is saved — try again, or type it instead."
+    }
   },
   "review": {
     "title": "Review",

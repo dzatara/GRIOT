@@ -110,7 +110,11 @@
     "draft": "Brouillon conservé",
     "swipeForText": "Glissez vers le haut pour écrire",
     "typedPlaceholder": "Écrivez ce que vous avez en tête",
-    "submitText": "Garder"
+    "submitText": "Garder",
+    "error": {
+      "noSpeech": "Je n'ai entendu aucune parole dans cet enregistrement. L'audio est conservé — réessayez, ou tapez-le à la place.",
+      "engine": "Le moteur de reconnaissance n'a pas pu lire cet enregistrement ({{reason}}). L'audio est conservé — réessayez ou tapez-le à la place."
+    }
   },
   "review": {
     "title": "Vérifier",

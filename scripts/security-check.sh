@@ -15,12 +15,17 @@ if ! npm audit --audit-level=high --omit=dev >/tmp/audit-prod.txt 2>&1; then
 else
   say "ok: no high/critical advisories in production dependencies"
 fi
-# Dev tooling is reported for the log but does not block; it never ships.
-dev_total=$(npm audit --json --include=dev 2>/dev/null \
-  | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);const v=j.metadata?.vulnerabilities||{};console.log((v.high||0)+(v.critical||0))}catch{console.log('0')}})")
+# Dev tooling never ships, so a new advisory in it must not freeze every commit: on 18 Dec a parse5 advisory
+# inside jsdom (jest's DOM environment) appeared overnight and, with the old rule, blocked a green tree whose
+# only "fix" was downgrading jest-expo by two majors. Reported with its titles so it is visible and can be
+# scheduled, not silently tolerated.
+dev_report=$(npm audit --json --include=dev 2>/dev/null \
+  | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);const out=[];for(const [name,v] of Object.entries(j.vulnerabilities||{})){if(v.severity==='high'||v.severity==='critical'){const why=(v.via||[]).map(x=>typeof x==='string'?x:x.title).slice(0,1).join('');out.push(name+' ('+v.severity+') '+(why||'no title'))}}console.log(out.join('\n'))}catch{console.log('')}})")
+dev_total=$(printf '%s' "$dev_report" | grep -c . || true)
 if [ "${dev_total:-0}" != "0" ]; then
-  say "FAIL: ${dev_total} high/critical advisories in dev dependencies"
-  fail=1
+  say "WARN: ${dev_total} high/critical advisories in dev dependencies (not shipped, not blocking)"
+  printf '%s\n' "$dev_report" | sed 's/^/  - /'
+  say "  fix: none available that is not a major downgrade; revisit with the next jest-expo upgrade"
 else
   say "ok: no high/critical advisories in dev dependencies"
 fi

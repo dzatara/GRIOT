@@ -15,7 +15,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import android.util.Log
 import java.io.File
+import java.io.RandomAccessFile
 import java.util.Locale
 
 /**
@@ -40,6 +42,35 @@ import java.util.Locale
  *
  * The audio source holds an open file descriptor, so it is closed in `finally`.
  */
+private const val TAG = "GriotSpeech"
+
+/**
+ * What the file actually is, in the terms the recogniser will see it.
+ *
+ * The SDK decides its audio format from the file *extension* (`AudioSource.fromFile` reads the name and
+ * nothing else), so a 3-byte header check plus the size is enough to tell "a real recording" apart from
+ * "an empty or unrelated file" without guessing.
+ */
+private fun describe(file: File): String {
+  val header = StringBuilder()
+  try {
+    RandomAccessFile(file, "r").use { raf ->
+      val bytes = ByteArray(16)
+      val read = raf.read(bytes)
+      for (index in 0 until maxOf(read, 0)) {
+        header.append(String.format("%02x", bytes[index]))
+      }
+    }
+  } catch (error: Throwable) {
+    header.append("unreadable:").append(error.message)
+  }
+  val ascii = header.toString()
+    .chunked(2)
+    .mapNotNull { pair -> pair.toIntOrNull(16)?.toChar()?.takeIf { it.code in 32..126 } }
+    .joinToString("")
+  return "name=${file.name} bytes=${file.length()} header=$ascii ext=${file.extension}"
+}
+
 class GriotSpeechModule : Module() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -145,7 +176,14 @@ class GriotSpeechModule : Module() {
 
         var audio: AudioSource? = null
         try {
-          audio = AudioSource.fromFile(File(path))
+          val file = File(path)
+          Log.i(TAG, "transcribeFile ${describe(file)} lang=$language")
+          audio = AudioSource.fromFile(file)
+          Log.i(
+            TAG,
+            "audioSource mode=${audio.mode} encoding=${audio.audioFormat.encoding} " +
+              "rate=${audio.audioFormat.sampleRate} mask=${audio.audioFormat.channelMask}"
+          )
           // Bound to a non-null local: the DSL expects an AudioSource, and the outer `audio` is nullable
           // so it can be closed in `finally`.
           val source = audio
@@ -153,15 +191,23 @@ class GriotSpeechModule : Module() {
 
           val text = StringBuilder()
           var settled = false
+          // The engine's own view of loudness. If this stays at zero, the failure is silence and no amount of
+          // container or codec work will help; if it climbs, the audio arrived and the failure is elsewhere.
+          var peakLevel = 0
 
           recogniser(language).startRecognition(request).collect { response ->
+            Log.i(TAG, "response ${response.javaClass.simpleName}")
             when (response) {
               is SpeechRecognizerResponse.FinalTextResponse -> {
                 if (text.isNotEmpty()) text.append(' ')
                 text.append(response.text)
               }
+              is SpeechRecognizerResponse.AudioLevelResponse -> {
+                if (response.audioLevel > peakLevel) peakLevel = response.audioLevel
+              }
               is SpeechRecognizerResponse.CompletedResponse -> if (!settled) {
                 settled = true
+                Log.i(TAG, "completed peakLevel=$peakLevel chars=${text.length}")
                 promise.resolve(
                   mapOf(
                     "text" to text.toString(),
@@ -172,7 +218,13 @@ class GriotSpeechModule : Module() {
               }
               is SpeechRecognizerResponse.ErrorResponse -> if (!settled) {
                 settled = true
-                val reason = response.e.message ?: "Recognition failed"
+                val e = response.e
+                Log.e(
+                  TAG,
+                  "error code=${e.errorCode} aiCoreType=${e.aiCoreErrorType} aiCoreCode=${e.aiCoreErrorCode} " +
+                    "msg=${e.message}"
+                )
+                val reason = e.message ?: "Recognition failed"
                 promise.reject("E_TRANSCRIBE", reason, null)
               }
               else -> Unit

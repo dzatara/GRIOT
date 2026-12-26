@@ -84,7 +84,7 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
       {state.status === 'error' || vm.phase === 'error' ? (
         <View style={styles.stack}>
           <InlineError
-            message={state.errorMessage ?? t('review.error.body')}
+            message={vm.errorMessage ?? state.errorMessage ?? t('review.error.body')}
             onRetry={commands.startRecording}
             retryLabel={t('common.retry')}
           />

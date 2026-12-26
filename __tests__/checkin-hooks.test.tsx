@@ -29,6 +29,8 @@ const MANIFEST: RecorderManifest = {
 interface Behaviours {
   transcript?: string;
   transcribeFails?: boolean;
+  /** The exact error the transcriber throws, when the shape matters (silence vs refusal). */
+  transcribeFailure?: unknown;
   /** Simulates a session the recogniser only partly understood. */
   partial?: { failed: number; total: number };
   offline?: boolean;
@@ -51,6 +53,7 @@ function harness(overrides: Behaviours = {}) {
   const behaviour: Required<Behaviours> = {
     transcript: 'Call Kofi at 9.',
     transcribeFails: false,
+    transcribeFailure: undefined as unknown,
     partial: { failed: 0, total: 1 },
     offline: false,
     organised: true,
@@ -78,6 +81,7 @@ function harness(overrides: Behaviours = {}) {
     },
     transcriber: {
       transcribe: async () => {
+        if (behaviour.transcribeFailure) throw behaviour.transcribeFailure;
         if (behaviour.transcribeFails) throw new Error('provider');
         return {
           text: behaviour.transcript,
@@ -139,6 +143,9 @@ async function renderCheckIn(behaviours: Behaviours = {}) {
 
 const CONTRACT_KEYS = [
   'canSave',
+  // Optional in the contract, but present on the object even when undefined: a key that only appears on
+  // failure is a key nobody can type-check.
+  'errorMessage',
   'draftLabel',
   'partialLabel',
   'elapsedLabel',
@@ -394,5 +401,50 @@ describe('the mapper is where rows stop being rows', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+/**
+ * A failure has to say what failed.
+ *
+ * The sheet used to show one fixed line — "Your words are saved" — whether the recogniser heard silence, met a
+ * file it could not read, or was not installed at all. That line was untrue in every one of those cases, and it
+ * hid the only detail worth reporting.
+ */
+describe('when transcription fails', () => {
+  const failureWith = (code: 'no-speech' | 'failed', messages: string[]) =>
+    Object.assign(new Error(messages[0] ?? 'failed'), {
+      name: 'NoTranscriptError',
+      code,
+      reasons: [code],
+      messages,
+    });
+
+  async function failWith(failure: unknown) {
+    const rendered = await renderCheckIn({ transcribeFailure: failure });
+    await act(async () => {
+      rendered.result.current.commands.startRecording();
+    });
+    await act(async () => {
+      rendered.result.current.commands.stopRecording();
+    });
+    await waitFor(() => expect(rendered.result.current.vm.phase).toBe('error'));
+    return rendered;
+  }
+
+  it('asks for the silence message, not the generic one', async () => {
+    const rendered = await failWith(failureWith('no-speech', []));
+    const asked = rendered.tCalls.map((call) => call.key);
+    expect(asked).toContain('checkin.error.noSpeech');
+    expect(asked).not.toContain('review.error.body');
+    // The copy itself is asserted where copy lives, in the fixture and i18n tests; this proves the branch.
+    expect(rendered.result.current.vm.errorMessage).toBe('checkin.error.noSpeech');
+  });
+
+  it("passes on the engine's own reason when it refused the audio", async () => {
+    const rendered = await failWith(failureWith('failed', ['MlKitException: failed to decode audio']));
+    const call = rendered.tCalls.find((entry) => entry.key === 'checkin.error.engine');
+    // The engine's words travel with the message: "provider" is not something a person can act on.
+    expect(call?.vars?.reason).toContain('MlKitException: failed to decode audio');
   });
 });

@@ -61,6 +61,9 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
   const [items, setItems] = useState<CheckInItemVM[]>([]);
   // Set only when the recogniser returned words for some of the recording and not all of it.
   const [partialLabel, setPartialLabel] = useState<string | undefined>(undefined);
+  // Why the last attempt failed. Kept as text rather than a phase, because "error" alone told the person
+  // nothing and told a bug report less.
+  const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
 
   const startedAt = useRef(0);
   const entryId = useRef<string | null>(null);
@@ -95,6 +98,7 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
   const startRecording = useCallback(() => {
     setItems([]);
     setPartialLabel(undefined);
+    setErrorMessage(undefined);
     setPhase('recording');
     startedAt.current = deps.now();
     setElapsedLabel('00:00');
@@ -102,7 +106,10 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
       // The start path fails before there is any audio to lose, so the only trace was a generic
       // "try again" on screen. Say what happened.
       console.warn('checkin: recorder start failed', cause);
-      if (alive.current) setPhase('error');
+      if (alive.current) {
+        setErrorMessage(describeFailure(cause, deps));
+        setPhase('error');
+      }
     });
   }, [deps]);
 
@@ -134,6 +141,7 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
           // Silent failure is what made this look like a transcription bug when it was not; the reason
           // goes to the log the device can show us.
           console.warn('checkin: transcription failed', cause);
+          if (alive.current) setErrorMessage(describeFailure(cause, deps));
           // Queued, not dropped: the queue retries the words while the audio already exists.
           deps.jobs.enqueue({ entryId: entry.id, kind: 'transcribe' });
           if (alive.current) setPhase('error');
@@ -244,9 +252,10 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
       elapsedLabel,
       items,
       partialLabel,
+      errorMessage,
       canSave: phase === 'review' && items.length > 0,
     }),
-    [deps, phase, level, elapsedLabel, items, partialLabel],
+    [deps, phase, level, elapsedLabel, items, partialLabel, errorMessage],
   );
 
   const commands = useMemo<CheckInCommands>(
@@ -277,4 +286,26 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
   );
 
   return { vm, commands };
+}
+
+/**
+ * Turns a transcription failure into a sentence a person can act on.
+ *
+ * Silence and refusal are different problems: one means the microphone caught nothing worth reading, the other
+ * means the engine would not read what it was given. Both keep the audio; neither should claim the words were
+ * saved, because when nothing was transcribed there are no words to have saved.
+ */
+function describeFailure(cause: unknown, deps: CheckInDeps): string {
+  const failure = cause as { code?: string; reasons?: string[]; messages?: string[]; message?: string };
+
+  if (failure?.code === 'no-speech') return deps.t('checkin.error.noSpeech');
+
+  // The engine's own words are the useful part: a code alone names nothing anyone can look up.
+  const reason =
+    failure?.messages?.find((message) => message && message.trim().length > 0) ??
+    failure?.reasons?.find((code) => code && code !== 'provider') ??
+    failure?.message ??
+    'unknown';
+
+  return deps.t('checkin.error.engine', { reason: String(reason).slice(0, 160) });
 }

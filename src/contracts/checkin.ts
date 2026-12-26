@@ -34,6 +34,12 @@ export interface CheckInVM {
    * partial instead of letting a gap pass as a complete entry.
    */
   partialLabel?: string;
+  /**
+   * Why the last attempt failed, in the engine's own terms. The sheet used to show a fixed line about the
+   * words being saved, which was both vague and untrue when nothing had been transcribed; a person
+   * reporting a problem needs the reason, and so does anyone reading a bug report.
+   */
+  errorMessage?: string;
   canSave: boolean;
 }
 
