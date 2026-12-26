@@ -5,6 +5,7 @@ import type { TimelineItemVM } from '../../contracts/today';
 import { useT } from '../i18n/useT';
 import { useTheme, type Theme } from '../theme/useTheme';
 import { AppText } from './AppText';
+import { ItemGlyph } from './ItemGlyph';
 
 /**
  * One plan or log item, with the two actions the review asked for.
@@ -163,6 +164,8 @@ export function TimelineRow({
 
           <View style={styles.body}>
             <View style={styles.titleRow}>
+              {/* Which kind of thing this is, before a word is read: a clipboard for work, quotes for words. */}
+              <ItemGlyph kind={item.kind} dimmed={item.complete} />
               {/* A reminder looks like a task and is one; the bell is the difference between "call Mum"
                   and "call Mum, I asked to be reminded". */}
               {/* Important work is heavier, everywhere: the status light only exists where there is no time,

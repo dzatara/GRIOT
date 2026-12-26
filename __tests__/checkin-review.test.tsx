@@ -3,6 +3,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { checkinReview } from '../src/contracts/fixtures/checkin';
 import type { ScreenState } from '../src/contracts/common';
+import { ItemGlyph } from '../src/ui/components/ItemGlyph';
 import { CheckInSheet } from '../src/ui/screens/CheckInSheet';
 import { ThemeProvider } from '../src/ui/theme/useTheme';
 
@@ -79,5 +80,47 @@ describe('the review step', () => {
     );
 
     expect(screen.getByRole('button', { name: checkinReview.savedLabel })).toBeDisabled();
+  });
+});
+
+/**
+ * The two kinds at a glance.
+ *
+ * A list that mixes work with what was said has to separate them before you read the words: "Call the studio"
+ * could be either. The mark is decorative - the row's own name already ends with "Task" or "Note" - so the test
+ * checks the shape exists per kind, not that it is announced twice.
+ */
+describe('the row glyph', () => {
+  it('marks a task with a clipboard and a written item with quotes', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <ThemeProvider scheme="light">
+          <ItemGlyph kind="task" />
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('glyph-task', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('glyph-note', { includeHiddenElements: true })).toBeNull();
+
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <ThemeProvider scheme="light">
+          <ItemGlyph kind="note" />
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('glyph-note', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('glyph-task', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('is hidden from assistive tech', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <ThemeProvider scheme="light">
+          <ItemGlyph kind="task" />
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('glyph-task', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
   });
 });
