@@ -22,6 +22,16 @@ import { ItemGlyph } from './ItemGlyph';
 
 const SWIPE_TRIGGER = 96;
 
+/**
+ * What a swipe of this distance means: right completes, left deletes, anything shorter is a row that moved and
+ * came back. Extracted so the thresholds can be tested without a gesture simulator.
+ */
+export function swipeVerb(dx: number, trigger = SWIPE_TRIGGER): 'done' | 'delete' | null {
+  if (dx >= trigger) return 'done';
+  if (dx <= -trigger) return 'delete';
+  return null;
+}
+
 export function TimelineRow({
   item,
   onComplete,
@@ -64,7 +74,7 @@ export function TimelineRow({
         setSettled(dx >= SWIPE_TRIGGER ? 'done' : dx <= -SWIPE_TRIGGER ? 'delete' : 'none');
       },
       onPanResponderRelease: (_event, gesture) => {
-        const fire = gesture.dx >= SWIPE_TRIGGER ? 'done' : gesture.dx <= -SWIPE_TRIGGER ? 'delete' : null;
+        const fire = swipeVerb(gesture.dx);
         Animated.timing(translateX, { toValue: 0, duration: 140, useNativeDriver: true }).start();
         setSettled('none');
         if (fire === 'done') actions.current.onComplete();
@@ -84,7 +94,15 @@ export function TimelineRow({
   if (item.lowConfidence) parts.push(t('today.lowConfidence'));
 
   return (
-    <View style={styles.wrap}>
+    /*
+     * The swipe lives on this wrapper, not on the row inside it.
+     *
+     * It was moved onto the inner view while fixing taps, and that quietly killed swiping: a Pressable claims
+     * the responder the moment a finger lands on it, so the pan handlers underneath it never saw a move. The
+     * wrapper sits above the Pressable and uses capture, which takes the responder on a horizontal drag while
+     * leaving a plain tap to the row.
+     */
+    <View style={styles.wrap} testID={`row-${item.id}`} {...pan.panHandlers}>
       {/* What the swipe uncovers: two verbs, on the side you are pulling towards. Hidden from assistive
           tech — a screen reader already has both actions attached to the row, and reading them twice
           behind it would just be noise. */}
@@ -132,10 +150,7 @@ export function TimelineRow({
             item.carriedFrom ? styles.carriedRow : null,
           ]}
         >
-        <Animated.View
-          style={[styles.row, { transform: [{ translateX }] }]}
-          {...pan.panHandlers}
-        >
+        <Animated.View style={[styles.row, { transform: [{ translateX }] }]}>
           {/* The left rail, defined at last: a time when the item has one, a quiet dot when it does not,
               and the duration under the time for anything that carries one. An empty column looked like a
               broken row; a dot says "this one belongs to no hour" without pretending to be a time. */}
