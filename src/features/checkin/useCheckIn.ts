@@ -64,6 +64,10 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
   // Why the last attempt failed. Kept as text rather than a phase, because "error" alone told the person
   // nothing and told a bug report less.
   const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
+  // The words of the check-in. Shown on the review step, because the words are what the person came to say;
+  // the extracted items are the app's reading of them, not the point of the screen.
+  const [transcript, setTranscriptText] = useState<string | undefined>(undefined);
+  const [editingTranscript, setEditingTranscript] = useState(false);
 
   const startedAt = useRef(0);
   const entryId = useRef<string | null>(null);
@@ -98,6 +102,8 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
   const startRecording = useCallback(() => {
     setItems([]);
     setPartialLabel(undefined);
+    setTranscriptText(undefined);
+    setEditingTranscript(false);
     setErrorMessage(undefined);
     setPhase('recording');
     startedAt.current = deps.now();
@@ -149,6 +155,7 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
         }
 
         deps.entries.setTranscript(entry.id, { text: transcript.text, source: 'speech' });
+        setTranscriptText(transcript.text);
 
         // A partial transcript is real and must not pass as a whole one: the words that were recovered
         // are saved above, and the count of what was missed goes on screen.
@@ -198,6 +205,7 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
           const entry = deps.entries.create({ dayId: day.id, type: deps.type, audioPath: undefined });
           entryId.current = entry.id;
           deps.entries.setTranscript(entry.id, { text: words, source: 'typed' });
+          setTranscriptText(words);
           deps.jobs.enqueue({ entryId: entry.id, kind: 'organise' });
 
           const run = await deps.organiser.runOnce();
@@ -229,9 +237,34 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
   }, [deps, phase]);
 
   const save = useCallback(() => {
+    // A corrected transcript is written before the status changes: the entry must never be marked reviewed
+    // while it still holds the words the person rejected.
+    if (entryId.current && transcript !== undefined) {
+      deps.entries.setTranscript(entryId.current, { text: transcript, source: 'speech' });
+    }
     if (entryId.current) deps.entries.setStatus(entryId.current, 'reviewed');
+    setEditingTranscript(false);
     setPhase('saved');
-  }, [deps]);
+  }, [deps, transcript]);
+
+  /** Correction is local until saved: nothing is written on every keystroke. */
+  const editTranscript = useCallback((text: string) => {
+    setTranscriptText(text);
+  }, []);
+
+  const toggleEditing = useCallback(() => {
+    setEditingTranscript((open) => !open);
+  }, []);
+
+  /**
+   * Records again. The take was wrong, not the words, so this is a new capture and the words it produced are
+   * discarded — the previous entry keeps its audio, which is the record that something was said.
+   */
+  const reRecord = useCallback(() => {
+    setTranscriptText(undefined);
+    setEditingTranscript(false);
+    startRecording();
+  }, [startRecording]);
 
   const vm = useMemo<CheckInVM>(
     () => ({
@@ -253,9 +286,18 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
       items,
       partialLabel,
       errorMessage,
-      canSave: phase === 'review' && items.length > 0,
+      transcript,
+      transcriptLabel: deps.t('checkin.transcriptLabel'),
+      editingTranscript,
+      editLabel: deps.t('checkin.edit'),
+      doneEditingLabel: deps.t('checkin.doneEditing'),
+      reRecordLabel: deps.t('checkin.reRecord'),
+      // A transcript is enough to keep: the items are the app's reading, and an empty reading is not a
+      // reason to throw away the words. This used to require items, which disabled Save on a clean
+      // recording whose organise pass produced nothing.
+      canSave: phase === 'review' && (items.length > 0 || Boolean(transcript && transcript.trim())),
     }),
-    [deps, phase, level, elapsedLabel, items, partialLabel, errorMessage],
+    [deps, phase, level, elapsedLabel, items, partialLabel, errorMessage, transcript, editingTranscript],
   );
 
   const commands = useMemo<CheckInCommands>(
@@ -271,6 +313,9 @@ export function useCheckIn(deps: CheckInDeps): UseCheckIn {
         setPhase('typing');
       },
       submitText,
+      setTranscript: editTranscript,
+      toggleEditing,
+      reRecord,
       save,
       openFullReview: () => undefined,
       dismiss: () => {

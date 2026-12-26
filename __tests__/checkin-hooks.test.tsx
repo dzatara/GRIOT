@@ -143,6 +143,12 @@ async function renderCheckIn(behaviours: Behaviours = {}) {
 
 const CONTRACT_KEYS = [
   'canSave',
+  'transcript',
+  'transcriptLabel',
+  'editingTranscript',
+  'editLabel',
+  'doneEditingLabel',
+  'reRecordLabel',
   // Optional in the contract, but present on the object even when undefined: a key that only appears on
   // failure is a key nobody can type-check.
   'errorMessage',
@@ -166,6 +172,9 @@ const CONTRACT_KEYS = [
 ].sort();
 
 const COMMAND_KEYS = [
+  'reRecord',
+  'setTranscript',
+  'toggleEditing',
   'dismiss',
   'openFullReview',
   'pauseRecording',
@@ -185,7 +194,9 @@ describe('the hook hands the screen a contract, not a database row', () => {
     expect(Object.keys(result.current.vm).sort()).toEqual(CONTRACT_KEYS);
     expect(Object.keys(result.current.commands).sort()).toEqual(COMMAND_KEYS);
 
-    for (const forbidden of ['entryId', 'dayId', 'status', 'audioPath', 'transcript', 'itemsRaw']) {
+    // `transcript` used to be forbidden here, because it was a database column leaking through. It is now a
+    // contract field: the words belong on the screen. The rest of the row stays out.
+    for (const forbidden of ['entryId', 'dayId', 'status', 'audioPath', 'transcript_src', 'itemsRaw']) {
       expect(result.current.vm).not.toHaveProperty(forbidden);
     }
   });
@@ -255,8 +266,10 @@ describe('the check-in flow', () => {
     await waitFor(() => expect(result.current.vm.phase).toBe('review'));
 
     expect(result.current.vm.items).toHaveLength(0);
-    // Nothing to confirm yet, so the sheet must not offer to save.
-    expect(result.current.vm.canSave).toBe(false);
+    // The words are worth keeping even when the organiser has not run yet: the entry is the transcript, and
+    // the items are the app's reading of it. This used to be false, so an offline check-in quietly refused
+    // to save what the person had just said.
+    expect(result.current.vm.canSave).toBe(true);
 
     // The work is queued, not lost: the organise job is waiting for the radio.
     const entry = entries.listByDay(day.id)[0]!;

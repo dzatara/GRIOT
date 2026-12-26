@@ -40,6 +40,18 @@ export interface CheckInVM {
    * reporting a problem needs the reason, and so does anyone reading a bug report.
    */
   errorMessage?: string;
+  /**
+   * The words of this check-in, as the recogniser heard them (or as typed). The review step shows them:
+   * a journal whose first screen after speaking is a list of extracted chores hides the one thing the
+   * person actually said.
+   */
+  transcript?: string;
+  transcriptLabel: string;
+  /** True while the transcript is open for correction, so the screen can show a field instead of text. */
+  editingTranscript: boolean;
+  editLabel: string;
+  doneEditingLabel: string;
+  reRecordLabel: string;
   canSave: boolean;
 }
 
@@ -51,6 +63,12 @@ export interface CheckInCommands {
   typeInstead(): void;
   /** Files a typed check-in. The words are the entry; there is no audio behind them. */
   submitText(text: string): void;
+  /** Corrects the transcript in place. The entry's words are the person's, not the recogniser's. */
+  setTranscript(text: string): void;
+  /** Opens and closes the transcript for correction. */
+  toggleEditing(): void;
+  /** Records again from the start: the take was wrong, not the words. */
+  reRecord(): void;
   save(): void;
   openFullReview(): void;
   dismiss(): void;

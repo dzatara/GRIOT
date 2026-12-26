@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 
 import type { CheckInCommands, CheckInVM } from '../../contracts/checkin';
 import type { ScreenState } from '../../contracts/common';
@@ -56,6 +56,36 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
       stack: { gap: theme.space[3] },
       // Thumb reach: the primary action lives at the foot of the sheet, not mid-screen.
       foot: { alignItems: 'center' as const, gap: theme.space[2], paddingTop: theme.space[4] },
+
+      /*
+       * The transcript block. Bounded rather than free-growing: a five-minute thought would otherwise push the
+       * three actions off the bottom of the sheet, and the buttons are what the screen is for.
+       */
+      transcriptBlock: { gap: theme.space[1] },
+      transcriptScroll: {
+        maxHeight: theme.size.touchTarget * 4,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.color.surface,
+        borderWidth: theme.size.hairline,
+        borderColor: theme.color.hairline,
+      },
+      transcriptContent: { padding: theme.space[3] },
+
+      // The extracted items are a footnote to the text, so the title may wrap to two lines rather than
+      // stretching the row to the width of a paragraph.
+      itemTitle: { flex: 1 },
+      // The extracted items are a footnote to the words now, not the point of the screen.
+      itemList: { gap: theme.space[1] },
+
+      // Correct, re-record, keep: the two secondary actions sit left, the primary holds the right edge,
+      // where the thumb that just finished recording already is.
+      actionsRow: {
+        flexDirection: 'row' as const,
+        alignItems: 'center' as const,
+        gap: theme.space[2],
+        paddingTop: theme.space[3],
+      },
+      spacer: { flex: 1 },
     }),
     [theme],
   );
@@ -88,9 +118,12 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
             onRetry={commands.startRecording}
             retryLabel={t('common.retry')}
           />
-          {vm.draftLabel ? (
-            <Button label={vm.resumeLabel} onPress={commands.resumeDraft} variant="secondary" />
-          ) : null}
+          {/*
+            The way out of a failed take is to write it, not to "resume" a draft that may not exist: the
+            Resume button appeared whenever the copy existed, which is always, and it did nothing on a first
+            check-in.
+          */}
+          <Button label={vm.typeInsteadLabel} onPress={commands.typeInstead} variant="secondary" />
         </View>
       ) : loading ? (
         <View style={styles.stack}>
@@ -114,19 +147,64 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
                   {vm.partialLabel}
                 </AppText>
               ) : null}
-              {vm.items.map((item) => (
-                <View key={item.id} style={styles.item}>
-                  <AppText variant="caption" tone="secondary">
-                    {item.timeLabel ?? ''}
-                  </AppText>
-                  <AppText variant="body" style={{ flex: 1 }}>
-                    {item.title}
-                  </AppText>
-                  <ConfidenceBadge visible={item.lowConfidence} />
+
+              {/*
+                The words come first. This step used to open on a list of extracted chores, which hid the one
+                thing the person had actually said: the transcript is the entry, the items are the app's
+                reading of it.
+              */}
+              <View style={styles.transcriptBlock}>
+                <AppText variant="caption" tone="tertiary">
+                  {vm.transcriptLabel}
+                </AppText>
+                {vm.editingTranscript ? (
+                  <TranscriptField
+                    value={vm.transcript ?? ''}
+                    onChange={commands.setTranscript}
+                    label={vm.transcriptLabel}
+                  />
+                ) : (
+                  <ScrollView
+                    style={styles.transcriptScroll}
+                    contentContainerStyle={styles.transcriptContent}
+                    showsVerticalScrollIndicator
+                    accessibilityLabel={`${vm.transcriptLabel}: ${vm.transcript ?? ''}`}
+                  >
+                    <AppText variant="body">{vm.transcript ?? ''}</AppText>
+                  </ScrollView>
+                )}
+              </View>
+
+              {vm.items.length > 0 ? (
+                <View style={styles.itemList}>
+                  {vm.items.map((item) => (
+                    <View key={item.id} style={styles.item}>
+                      <AppText variant="caption" tone="secondary">
+                        {item.timeLabel ?? ''}
+                      </AppText>
+                      <AppText variant="caption" style={styles.itemTitle} numberOfLines={2}>
+                        {item.title}
+                      </AppText>
+                      <ConfidenceBadge visible={item.lowConfidence} />
+                    </View>
+                  ))}
                 </View>
-              ))}
-              <Button label={vm.savedLabel} onPress={commands.save} disabled={!vm.canSave} />
-              <Button label={t('checkin.openFull')} onPress={commands.openFullReview} variant="ghost" />
+              ) : null}
+
+              {/*
+                Three ways out, in the order a thumb meets them: correct the words, throw the take away, keep
+                it. Save is the only filled control on the screen, because it is the one that ends the task.
+              */}
+              <View style={styles.actionsRow}>
+                <Button
+                  label={vm.editingTranscript ? vm.doneEditingLabel : vm.editLabel}
+                  onPress={commands.toggleEditing}
+                  variant="ghost"
+                />
+                <Button label={vm.reRecordLabel} onPress={commands.reRecord} variant="ghost" />
+                <View style={styles.spacer} />
+                <Button label={vm.savedLabel} onPress={commands.save} disabled={!vm.canSave} />
+              </View>
             </View>
           ) : (
             // The field sits above the control, and the control sits at the foot of the sheet where a
@@ -203,5 +281,46 @@ function TypedEditor({ vm, onSubmit }: { vm: CheckInVM; onSubmit: (text: string)
       />
       <Button label={vm.submitLabel} onPress={() => onSubmit(text)} disabled={!text.trim()} />
     </View>
+  );
+}
+
+/**
+ * The transcript, opened for correction.
+ *
+ * A field rather than text plus a modal: the person is fixing a word the recogniser misheard, and every step
+ * between the mistake and the fix costs them the correction. Changes stay local until Save, so a stray
+ * keystroke never edits the entry behind their back.
+ */
+function TranscriptField({
+  value,
+  onChange,
+  label,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  label: string;
+}) {
+  const theme = useTheme();
+  return (
+    <TextInput
+      value={value}
+      onChangeText={onChange}
+      multiline
+      autoFocus
+      textAlignVertical="top"
+      accessibilityLabel={label}
+      style={{
+        minHeight: theme.size.touchTarget * 3,
+        maxHeight: theme.size.touchTarget * 4,
+        borderRadius: theme.radius.md,
+        borderWidth: theme.size.hairline,
+        borderColor: theme.color.accent,
+        backgroundColor: theme.color.surface,
+        padding: theme.space[3],
+        color: theme.color.text,
+        fontSize: theme.type.body.size,
+        lineHeight: theme.type.body.lineHeight,
+      }}
+    />
   );
 }

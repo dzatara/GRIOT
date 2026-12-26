@@ -17,6 +17,11 @@ export const checkinReady: CheckInVM = {
   level: 0,
   elapsedLabel: '0:00',
   items: [],
+  transcriptLabel: 'Your words',
+  editingTranscript: false,
+  editLabel: 'Edit',
+  doneEditingLabel: 'Done',
+  reRecordLabel: 'Record again',
   canSave: false,
 };
 
@@ -26,6 +31,8 @@ export const checkinReview: CheckInVM = {
   ...checkinReady,
   phase: 'review',
   elapsedLabel: '0:38',
+  transcript:
+    'Called Kofi about the studio quote and he wants the mix by Friday. Need to edit the brand deck before the ten thirty call, and I want to get to the gym in the evening.',
   canSave: true,
   items: [
     { id: 'i1', title: 'Call Kofi about the studio quote', kindLabel: 'Task', timeLabel: '09:00', lowConfidence: false },

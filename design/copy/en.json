@@ -107,6 +107,10 @@
       "dismiss": "Dismiss check-in"
     },
     "transcriptPartial": "{{failed}} of {{total}} parts of this recording could not be transcribed. Your words are saved, and the audio is kept.",
+    "transcriptLabel": "Your words",
+    "edit": "Edit",
+    "doneEditing": "Done",
+    "reRecord": "Record again",
     "draft": "Draft kept",
     "swipeForText": "Swipe up to write it instead",
     "typedPlaceholder": "Write what is on your mind",
