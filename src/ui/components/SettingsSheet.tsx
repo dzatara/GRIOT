@@ -1,16 +1,22 @@
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { SettingsSheetCommands, SettingsSheetVM } from '../../features/settings/useSettingsSheet';
 import { useTheme, type Theme } from '../theme/useTheme';
 import { AppSheet } from './AppSheet';
 import { AppText } from './AppText';
+import { Button } from './Button';
 
 /**
  * The settings flyout: a gear in the tab bar opens this over whatever is on screen.
  *
  * Rows are full-width targets, not switches or chips — the same lesson as the review's row complaints:
- * anything you are meant to hit is at least 44 points and labelled with what it does.
+ * anything you want touched is at least 44 points and labelled with what it does.
+ *
+ * "Erase everything" does not act on the first press. It replaces the sheet's contents with a confirmation
+ * that names what will go and asks for a word to be typed: a destructive action answered by one tap is a trap
+ * for a thumb and a habit. The word is not security theatre — it is the difference between deciding and
+ * reacting.
  */
 export function SettingsSheet({
   vm,
@@ -23,12 +29,76 @@ export function SettingsSheet({
 }) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const [focusVisible, setFocusVisible] = useState(false);
 
-  const rows: { id: string; label: string; value: string; onPress: () => void }[] = [
-    { id: 'language', label: vm.rows[0]!.label, value: vm.rows[0]!.value, onPress: commands.toggleLanguage },
-    { id: 'private', label: vm.rows[1]!.label, value: vm.rows[1]!.value, onPress: commands.togglePrivate },
-    { id: 'crash', label: vm.rows[2]!.label, value: vm.rows[2]!.value, onPress: commands.shareCrashLog },
-  ];
+  const rowPress: Record<string, () => void> = {
+    language: commands.toggleLanguage,
+    private: commands.togglePrivate,
+    crash: commands.shareCrashLog,
+    erase: commands.openErase,
+  };
+
+  if (vm.erase.stage !== 'closed') {
+    const confirming = vm.erase.stage === 'confirm';
+
+    return (
+      <AppSheet visible={visible} onDismiss={commands.closeErase} title={vm.erase.title} showTitle={false}>
+        <View style={styles.confirm}>
+          <AppText variant="title" accessibilityRole="header">
+            {vm.erase.title}
+          </AppText>
+          <AppText variant="body" tone="secondary">
+            {vm.erase.body}
+          </AppText>
+
+          {confirming ? (
+            <>
+              <TextInput
+                value={vm.erase.typed}
+                onChangeText={commands.setEraseText}
+                // Capitalised, no autocorrect, no suggestions: the field is not a sentence.
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder={vm.erase.hint}
+                placeholderTextColor={theme.color.textTertiary}
+                accessibilityLabel={vm.erase.hint}
+                accessibilityHint={vm.erase.body}
+                style={styles.field}
+                onFocus={() => setFocusVisible(true)}
+                onBlur={() => setFocusVisible(false)}
+              />
+              <View style={styles.actions}>
+                <Button label={vm.erase.cancelLabel} variant="secondary" onPress={commands.closeErase} />
+                <Button
+                  label={vm.erase.actionLabel}
+                  onPress={commands.erase}
+                  disabled={!vm.erase.ready}
+                  accessibilityLabel={vm.erase.actionLabel}
+                />
+              </View>
+              {focusVisible ? null : (
+                <AppText variant="caption" tone="tertiary">
+                  {vm.erase.hint}
+                </AppText>
+              )}
+            </>
+          ) : (
+            <>
+              <AppText
+                variant="body"
+                tone="secondary"
+                accessibilityLiveRegion="polite"
+                style={vm.erase.stage === 'failed' ? styles.destructive : undefined}
+              >
+                {vm.erase.stage === 'done' ? vm.erase.doneLabel : (vm.erase.failureLabel ?? vm.erase.doneLabel)}
+              </AppText>
+              <Button label={vm.closeLabel} onPress={commands.close} />
+            </>
+          )}
+        </View>
+      </AppSheet>
+    );
+  }
 
   return (
     <AppSheet visible={visible} onDismiss={commands.close} title={vm.title} showTitle={false}>
@@ -47,20 +117,22 @@ export function SettingsSheet({
         </View>
 
         <View>
-          {rows.map((row, index) => (
+          {vm.rows.map((row, index) => (
             <Pressable
               key={row.id}
-              onPress={row.onPress}
+              onPress={rowPress[row.id]}
               accessibilityRole="button"
-              accessibilityLabel={`${row.label}: ${row.value}`}
-              style={[styles.row, index < rows.length - 1 ? styles.divider : null]}
+              accessibilityLabel={row.value ? `${row.label}: ${row.value}` : row.label}
+              style={[styles.row, index < vm.rows.length - 1 ? styles.divider : null]}
             >
-              <AppText variant="body" style={styles.rowLabel}>
+              <AppText variant="body" style={[styles.rowLabel, row.destructive ? styles.destructive : null]}>
                 {row.label}
               </AppText>
-              <AppText variant="caption" tone="secondary">
-                {row.value}
-              </AppText>
+              {row.value ? (
+                <AppText variant="caption" tone="secondary">
+                  {row.value}
+                </AppText>
+              ) : null}
             </Pressable>
           ))}
         </View>
@@ -93,6 +165,7 @@ function makeStyles(theme: Theme) {
     },
     divider: { borderBottomWidth: size.hairline, borderBottomColor: color.hairline },
     rowLabel: { flex: 1 },
+    destructive: { color: color.recording },
     close: {
       minHeight: size.touchTarget,
       alignItems: 'center',
@@ -101,5 +174,16 @@ function makeStyles(theme: Theme) {
       borderWidth: size.hairline,
       borderColor: color.hairline,
     },
+    confirm: { gap: space[4] },
+    field: {
+      minHeight: size.touchTarget,
+      borderRadius: radius.md,
+      borderWidth: size.hairline,
+      borderColor: color.hairline,
+      paddingHorizontal: space[3],
+      color: color.text,
+      fontSize: theme.type.body.size,
+    },
+    actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space[2] },
   });
 }

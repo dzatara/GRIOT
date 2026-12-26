@@ -299,6 +299,14 @@ function SettingsOverlay({
         );
       },
       onShareCrashLog: onShareCrashLog ?? (() => undefined),
+      // Erasing is the graph's job, not the sheet's: the sheet asks, the graph deletes rows and recordings
+      // together. Refusing when unwired is deliberate - a button that silently does nothing is worse than
+      // one that says it cannot.
+      onErase:
+        deps.eraseJournal ??
+        (async () => {
+          throw new Error('erase is not wired in this build');
+        }),
     },
     onClose,
   );

@@ -13,6 +13,7 @@ import { createFileStore } from '../audio/fileStore';
 import { toFilesystemPath } from '../audio/paths';
 import type { RecorderManifest } from '../audio/types';
 import { applyMigrations } from '../data/migrate';
+import { eraseAudioFiles, eraseJournalTables } from '../data/erase';
 import { openDatabase } from '../data/drivers/sqlite';
 import { createSettingsRepo } from '../data/repositories/settings';
 import type { RecorderPort, TranscriberPort } from '../features/checkin/ports';
@@ -137,6 +138,12 @@ export function bootRuntime(options: RuntimeOptions = {}): Runtime {
 
   const deps = assemble({
     db,
+    // Erasing is defined here, where the database and the recordings both live: a screen that could erase
+    // one without the other would be able to lie about having deleted everything.
+    eraseJournal: async () => {
+      eraseJournalTables(db);
+      return eraseAudioFiles();
+    },
     // The copy lookup is supplied by the UI layer; assemble only needs it for a couple of labels.
     t: (key: string, vars?: Record<string, string | number>) => translateSafely(key, vars),
     locale: 'en',

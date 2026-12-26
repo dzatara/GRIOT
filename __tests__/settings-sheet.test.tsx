@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { assemble, type AssembledDeps } from '../src/app/assemble';
 import { Root } from '../src/app/Root';
+import { eraseJournalTables } from '../src/data/erase';
 import { applyMigrations } from '../src/data/migrate';
 import { I18nProvider } from '../src/ui/i18n/useT';
 import { ThemeProvider } from '../src/ui/theme/useTheme';
@@ -35,6 +36,12 @@ function graph(): AssembledDeps {
 
   return assemble({
     db,
+    // The real erase, against the in-memory database: a fake would prove the button works and say nothing
+    // about whether the journal is gone.
+    eraseJournal: async () => {
+      eraseJournalTables(db!);
+      return 0;
+    },
     t: (key) => key,
     locale: 'en',
     now: () => 1_700_000_000_000,
@@ -173,3 +180,76 @@ function LocaleHarness({ deps }: { deps: AssembledDeps }) {
   const [locale, setLocale] = useState<'en' | 'fr'>('en');
   return <Root deps={deps} locale={locale} onLocale={setLocale} onShareCrashLog={noop} />;
 }
+
+/**
+ * "Erase everything".
+ *
+ * A destructive action that answers to one tap is a trap for a thumb and a habit, so the sheet asks for a word
+ * first and does nothing until it is typed. These tests hold both halves: the gate, and the deletion itself.
+ */
+describe('erasing the journal', () => {
+  it('empties the rows when the graph is asked to erase', async () => {
+    const deps = graph();
+    const day = deps.entryDetail.days.getOrCreate('2026-12-09');
+    deps.entryDetail.entries.create({ dayId: day.id, type: 'quick' });
+    expect(deps.entryDetail.entries.listByDay(day.id)).toHaveLength(1);
+    const leftover = await deps.eraseJournal!();
+    expect(leftover).toBe(0);
+    expect(deps.entryDetail.entries.listByDay(day.id)).toHaveLength(0);
+  });
+
+  it('asks for the word, and will not erase without it', async () => {
+    const deps = graph();
+    const { view } = await draw(deps);
+
+    fireEvent.press(view.getByLabelText('Settings'));
+    fireEvent.press(await view.findByLabelText(/settings.erase.row/));
+
+    // The confirmation names what goes, rather than asking "are you sure?" about nothing in particular.
+    await waitFor(() => expect(view.getByText('settings.erase.body')).toBeTruthy());
+    const action = view.getByRole('button', { name: 'settings.erase.action' });
+    expect(action.props.accessibilityState?.disabled ?? action.props.disabled).toBe(true);
+  });
+
+  it('deletes every entry once the word is typed', async () => {
+    const deps = graph();
+    const day = deps.entryDetail.days.getOrCreate('2026-12-09');
+    const entry = deps.entryDetail.entries.create({ dayId: day.id, type: 'quick' });
+    deps.entryDetail.entries.setTranscript(entry.id, { text: 'Something to lose', source: 'typed' });
+    expect(deps.entryDetail.entries.listByDay(day.id)).toHaveLength(1);
+
+    const { view } = await draw(deps);
+    fireEvent.press(view.getByLabelText('Settings'));
+    fireEvent.press(await view.findByLabelText(/settings.erase.row/));
+
+    const field = await view.findByLabelText('settings.erase.confirm');
+    fireEvent.changeText(field, 'ERASE');
+    // The gate opens only on the exact word: wait for that before pressing, so a race in the render cannot be
+    // mistaken for a logic error.
+    await waitFor(() =>
+      expect(
+        view.getByRole('button', { name: 'settings.erase.action' }).props.accessibilityState.disabled,
+      ).toBe(false),
+    );
+    fireEvent.press(view.getByRole('button', { name: 'settings.erase.action' }));
+
+    // The rows are gone, not hidden: the repository itself comes back empty.
+    await waitFor(() => expect(deps.entryDetail.entries.listByDay(day.id)).toHaveLength(0));
+    await waitFor(() => expect(view.getByText('settings.erase.done')).toBeTruthy());
+  });
+
+  it('does not erase when the word is wrong', async () => {
+    const deps = graph();
+    const day = deps.entryDetail.days.getOrCreate('2026-12-09');
+    deps.entryDetail.entries.create({ dayId: day.id, type: 'quick' });
+
+    const { view } = await draw(deps);
+    fireEvent.press(view.getByLabelText('Settings'));
+    fireEvent.press(await view.findByLabelText(/settings.erase.row/));
+
+    fireEvent.changeText(await view.findByLabelText('settings.erase.confirm'), 'erase please');
+    const action = view.getByRole('button', { name: 'settings.erase.action' });
+    expect(action.props.accessibilityState?.disabled ?? action.props.disabled).toBe(true);
+    expect(deps.entryDetail.entries.listByDay(day.id)).toHaveLength(1);
+  });
+});

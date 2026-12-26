@@ -214,7 +214,16 @@
       "en": "English",
       "fr": "Français"
     },
-    "crashLogAction": "Partager"
+    "crashLogAction": "Partager",
+    "erase": {
+      "row": "Tout effacer",
+      "title": "Tout effacer ?",
+      "body": "Chaque entrée, chaque enregistrement et chaque réglage seront supprimés. C'est définitif et il n'y a pas de sauvegarde.",
+      "confirm": "Tapez {{word}} pour confirmer",
+      "action": "Tout effacer",
+      "done": "Tout est effacé. L'application est de nouveau vide.",
+      "failed": "Supprimé, mais {{count}} enregistrement(s) n'ont pas pu être retirés du téléphone."
+    }
   },
   "entries": {
     "title": "Entrées",

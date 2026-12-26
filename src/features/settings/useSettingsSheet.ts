@@ -31,12 +31,35 @@ export interface SettingsSheetDeps {
   focusItems: () => { kind: ItemKind; createdAt: number }[];
   now: () => number;
   onShareCrashLog: () => void;
+  /**
+   * Empties the journal: rows and recordings. Resolves with the number of audio paths that could not be
+   * removed, so the sheet can say so instead of claiming a clean sweep it cannot verify.
+   */
+  onErase: () => Promise<number>;
 }
 
 export interface SettingsRowVM {
-  id: 'language' | 'private' | 'crash';
+  id: 'language' | 'private' | 'crash' | 'erase';
   label: string;
   value: string;
+  /** Destructive rows are drawn in the recording colour and have no value to show. */
+  destructive?: boolean;
+}
+
+export interface SettingsEraseVM {
+  stage: 'closed' | 'confirm' | 'done' | 'failed';
+  rowLabel: string;
+  title: string;
+  body: string;
+  hint: string;
+  /** The word that has to be typed. A button alone is too easy to hit by accident. */
+  word: string;
+  typed: string;
+  ready: boolean;
+  actionLabel: string;
+  cancelLabel: string;
+  doneLabel: string;
+  failureLabel?: string;
 }
 
 export interface SettingsSheetVM {
@@ -45,20 +68,32 @@ export interface SettingsSheetVM {
   personaValue: string;
   rows: SettingsRowVM[];
   closeLabel: string;
+  erase: SettingsEraseVM;
 }
 
 export interface SettingsSheetCommands {
   toggleLanguage(): void;
   togglePrivate(): void;
   shareCrashLog(): void;
+  /** Opens the confirmation. Nothing is deleted until the word is typed and the button pressed. */
+  openErase(): void;
+  closeErase(): void;
+  setEraseText(text: string): void;
+  erase(): void;
   close(): void;
 }
 
 const PRIVATE_KEY = 'entry.private';
 
+/** What has to be typed. Not a tap target that can be answered by reflex. */
+const ERASE_WORD = 'ERASE';
+
 export function useSettingsSheet(deps: SettingsSheetDeps, onClose: () => void) {
   // The privacy switch lives in the store; a nonce re-reads it after a write.
   const [nonce, setNonce] = useState(0);
+  const [eraseStage, setEraseStage] = useState<SettingsEraseVM['stage']>('closed');
+  const [eraseText, setEraseText] = useState('');
+  const [eraseLeftovers, setEraseLeftovers] = useState<number | null>(null);
 
   // Re-read after a write so the sheet and the persona line agree with the store.
   const focus = useMemo(() => computeFocus(deps.focusItems(), deps.now()), [deps, nonce]);
@@ -86,10 +121,33 @@ export function useSettingsSheet(deps: SettingsSheetDeps, onClose: () => void) {
           value: isPrivate ? deps.t('common.on') : deps.t('common.off'),
         },
         { id: 'crash', label: deps.t('settings.crashLog'), value: deps.t('settings.crashLogAction') },
+        {
+          id: 'erase',
+          label: deps.t('settings.erase.row'),
+          value: '',
+          destructive: true,
+        },
       ],
       closeLabel: deps.t('common.close'),
+      erase: {
+        stage: eraseStage,
+        rowLabel: deps.t('settings.erase.row'),
+        title: deps.t('settings.erase.title'),
+        body: deps.t('settings.erase.body'),
+        hint: deps.t('settings.erase.confirm', { word: ERASE_WORD }),
+        word: ERASE_WORD,
+        typed: eraseText,
+        ready: eraseText.trim().toUpperCase() === ERASE_WORD,
+        actionLabel: deps.t('settings.erase.action'),
+        cancelLabel: deps.t('common.cancel'),
+        doneLabel: deps.t('settings.erase.done'),
+        failureLabel:
+          eraseLeftovers === null
+            ? undefined
+            : deps.t('settings.erase.failed', { count: eraseLeftovers }),
+      },
     };
-  }, [deps, focus, nonce]);
+  }, [deps, focus, nonce, eraseStage, eraseText, eraseLeftovers]);
 
   const refresh = useCallback(() => setNonce((value) => value + 1), []);
 
@@ -108,9 +166,37 @@ export function useSettingsSheet(deps: SettingsSheetDeps, onClose: () => void) {
       shareCrashLog() {
         deps.onShareCrashLog();
       },
+      openErase() {
+        setEraseText('');
+        setEraseLeftovers(null);
+        setEraseStage('confirm');
+      },
+      closeErase() {
+        setEraseText('');
+        setEraseLeftovers(null);
+        setEraseStage('closed');
+      },
+      setEraseText(text) {
+        setEraseText(text);
+      },
+      erase() {
+        // Guarded here as well as in the button: a disabled press is a promise, not a lock.
+        if (eraseText.trim().toUpperCase() !== ERASE_WORD) return;
+        void (async () => {
+          try {
+            const leftovers = await deps.onErase();
+            setEraseLeftovers(leftovers);
+            setEraseStage(leftovers === 0 ? 'done' : 'failed');
+          } catch {
+            // A failure that leaves the journal in place must say so; silence here would look like success.
+            setEraseLeftovers(1);
+            setEraseStage('failed');
+          }
+        })();
+      },
       close: onClose,
     }),
-    [deps, onClose, refresh],
+    [deps, onClose, refresh, eraseText],
   );
 
   return { vm, commands };

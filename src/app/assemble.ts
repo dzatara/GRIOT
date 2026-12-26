@@ -48,6 +48,12 @@ export interface AssembledDeps {
    * narrow commands the sheet needs, and resolve "today + 1" to a day id so the screen never sees one.
    */
   editTask: EditTaskDepsOut;
+  /**
+   * Empties the journal - rows and recordings - and resolves with the number of audio paths that survived.
+   * Optional so the graph stays constructible in tests that never erase; the settings sheet refuses to
+   * promise a deletion it has no way to perform.
+   */
+  eraseJournal?: () => Promise<number>;
   /** Runs the queue once; the check-in flow calls this while the user is looking at the sheet. */
   runQueue(): Promise<{ offline: boolean }>;
   /** The AI activity screen's rows. */
@@ -82,7 +88,7 @@ export interface AssemblyOptions {
   onOpenDay: (dayId: string) => void;
   onOpenMedia: (mediaId: string) => void;
   onExport: () => void;
-  onStartRecording: () => void;
+  onStartRecording: () => void;  eraseJournal?: () => Promise<number>;
 }
 
 export function assemble(options: AssemblyOptions): AssembledDeps {
@@ -210,6 +216,7 @@ export function assemble(options: AssemblyOptions): AssembledDeps {
     }),
     today,
     entries: entriesDeps,
+    eraseJournal: options.eraseJournal,
     runQueue,
     activity: (limit) => aiLog.list(limit),
   };
