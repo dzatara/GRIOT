@@ -89,7 +89,7 @@
     },
     "quick": {
       "prompt": "What is on your mind?",
-      "title": "Quick check-in"
+      "title": "Journal entry"
     },
     "record": "Record",
     "stop": "Stop",

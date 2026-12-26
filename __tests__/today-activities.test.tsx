@@ -82,7 +82,9 @@ describe('the day\'s records under the tasks', () => {
     await waitFor(() =>
       expect(view.getByText('Just thinking out loud about the week, nothing to do yet')).toBeTruthy(),
     );
-    expect(view.getByText('checkin.quick.title')).toBeTruthy();
+    // The label under an entry names the writing, not the recording slot: "just thinking out loud" is a
+    // thought, and the check-in type said only that it was quick.
+    expect(view.getByText('kind.thought')).toBeTruthy();
   });
 
   it('shows the record alongside the items it produced', async () => {

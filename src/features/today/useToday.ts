@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { categoriseEntry } from '../../ai/organise/category';
 import type { ItemStatus } from '../../contracts/common';
 import type {
   NextCheckInVM,
@@ -151,12 +152,14 @@ export function useToday(deps: TodayDeps): UseToday {
       .map((entry) => {
         const words = (entry.transcript ?? entry.rawText ?? '').trim();
         const firstLine = words.split('\n')[0] ?? '';
+        // What it is, not when it was recorded: the label under an entry names the kind of writing it holds.
+        const category = categoriseEntry(words);
         return {
           id: entry.id,
           timeLabel: localClock(entry.createdAt),
           preview: firstLine.slice(0, 140),
           body: words,
-          typeLabel: deps.t(`checkin.${entry.type}.title`),
+          categoryLabel: deps.t(`kind.${category.kind}`),
           pending: words.length === 0,
         };
       });

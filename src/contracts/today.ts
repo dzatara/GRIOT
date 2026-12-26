@@ -46,8 +46,11 @@ export interface TodayActivityVM {
    * view-model, which is the wrong place for it.
    */
   body: string;
-  /** 'Morning check-in', 'Quick check-in'. */
-  typeLabel: string;
+  /**
+   * What kind of writing the entry holds - Thought, Idea, Dream, Win, Note - read from its keywords. The
+   * check-in type said when it was recorded, which is not what a person wants under the words.
+   */
+  categoryLabel: string;
   /** True when the words are still pending (queued transcription), so the row can say so. */
   pending: boolean;
 }

@@ -197,7 +197,7 @@ export function TodayScreen({ vm, state, commands, onEditItem }: TodayScreenProp
                           onPress={() => setExpanded(open ? null : activity.id)}
                           accessibilityRole="button"
                           accessibilityState={{ expanded: open }}
-                          accessibilityLabel={`${activity.typeLabel}, ${activity.timeLabel}: ${words}`}
+                          accessibilityLabel={`${activity.categoryLabel}, ${activity.timeLabel}: ${words}`}
                           accessibilityHint={open ? t('today.collapse') : t('today.expand')}
                         >
                           <AppText variant="caption" tone="secondary" style={styles.activityTime}>
@@ -209,7 +209,7 @@ export function TodayScreen({ vm, state, commands, onEditItem }: TodayScreenProp
                             </AppText>
                             <View style={styles.activityMeta}>
                               <AppText variant="caption" tone="tertiary">
-                                {activity.typeLabel}
+                                {activity.categoryLabel}
                               </AppText>
                               {/* Drawn, not typed. The down-arrow glyph is missing from some system fonts and did not
                                   render on the Pixel at all; a caret made of borders always draws. Down when
