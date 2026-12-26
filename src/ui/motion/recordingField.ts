@@ -86,6 +86,14 @@ export const FIELD = {
    */
   spring: { push: 0.28, decay: 2.4, frequency: 1.6, bounce: 0.3 },
   smoothing: { attack: 0.35, release: 0.06 },
+  /**
+   * The swell's timing.
+   *
+   * A linear ramp reads as a machine changing size. Rising, the cloud overshoots slightly and settles (an
+   * ease-out-back); falling, it eases away over a longer time than it took to arrive, which is how a struck
+   * thing behaves. Both numbers are here rather than inline so a test can hold them.
+   */
+  swell: { attackMs: 220, releaseMs: 380, overshoot: 1.6 },
   /** Below quietLevel the field is blue; above loudLevel it is red; between, it blends. */
   presence: { quiet: 0.06, loud: 0.2 },
   randomness: { spin: [0.7, 1.5], jitter: [0.82, 1.18], gain: [0.5, 1.7], drift: [-0.35, 0.35], size: [0.7, 1.35] },

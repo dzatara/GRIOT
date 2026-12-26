@@ -71,21 +71,23 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
       },
       transcriptContent: { padding: theme.space[3] },
 
+      // The review fills the sheet, so its controls land at the foot of it rather than mid-screen.
+      review: { flex: 1, justifyContent: 'space-between' as const, gap: theme.space[4] },
+      reviewBody: { flex: 1, gap: theme.space[3] },
+
       // The extracted items are a footnote to the text, so the title may wrap to two lines rather than
       // stretching the row to the width of a paragraph.
       itemTitle: { flex: 1 },
       // The extracted items are a footnote to the words now, not the point of the screen.
       itemList: { gap: theme.space[1] },
 
-      // Correct, re-record, keep: the two secondary actions sit left, the primary holds the right edge,
-      // where the thumb that just finished recording already is.
+      // Correct, take it again, keep: three equal controls in one row at the foot of the sheet.
       actionsRow: {
         flexDirection: 'row' as const,
         alignItems: 'center' as const,
         gap: theme.space[2],
-        paddingTop: theme.space[3],
       },
-      spacer: { flex: 1 },
+      action: { flex: 1 },
     }),
     [theme],
   );
@@ -130,87 +132,92 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
           <Skeleton height={theme.type.title.lineHeight * 2} label={t('common.loading')} />
           <Skeleton height={theme.size.touchTarget} width="60%" label={t('common.loading')} />
         </View>
+      ) : vm.phase === 'review' ? (
+        /*
+         * The review owns the whole sheet, and the buttons sit at its foot.
+         *
+         * It used to be stacked under the prompt card, which put the three controls somewhere in the middle
+         * of the screen and left them below the fold on a long transcript. The prompt has been answered by
+         * this point: the person is looking at their words, deciding whether to keep them.
+         */
+        <View style={styles.review}>
+          <View style={styles.reviewBody}>
+            {vm.partialLabel ? (
+              // Not an error and not a success: part of the recording produced no words. Saying so
+              // beats letting a gap pass as a complete entry.
+              <AppText variant="caption" tone="secondary" accessibilityLiveRegion="polite">
+                {vm.partialLabel}
+              </AppText>
+            ) : null}
+
+            <View style={styles.transcriptBlock}>
+              <AppText variant="caption" tone="tertiary">
+                {vm.transcriptLabel}
+              </AppText>
+              {vm.editingTranscript ? (
+                <TranscriptField
+                  value={vm.transcript ?? ''}
+                  onChange={commands.setTranscript}
+                  label={vm.transcriptLabel}
+                />
+              ) : (
+                <ScrollView
+                  style={styles.transcriptScroll}
+                  contentContainerStyle={styles.transcriptContent}
+                  showsVerticalScrollIndicator
+                  accessibilityLabel={`${vm.transcriptLabel}: ${vm.transcript ?? ''}`}
+                >
+                  <AppText variant="body">{vm.transcript ?? ''}</AppText>
+                </ScrollView>
+              )}
+            </View>
+
+            {vm.items.length > 0 ? (
+              <View style={styles.itemList}>
+                {vm.items.map((item) => (
+                  <View key={item.id} style={styles.item}>
+                    <AppText variant="caption" tone="secondary">
+                      {item.timeLabel ?? ''}
+                    </AppText>
+                    <AppText variant="caption" style={styles.itemTitle} numberOfLines={2}>
+                      {item.title}
+                    </AppText>
+                    <ConfidenceBadge visible={item.lowConfidence} />
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+
+          {/* Three equal controls in one row at the foot of the sheet: correct the words, take it again,
+              keep it. Save is the only filled one, because it is the one that ends the task. */}
+          <View style={styles.actionsRow}>
+            <View style={styles.action}>
+              <Button
+                fullWidth
+                label={vm.editingTranscript ? vm.doneEditingLabel : vm.editLabel}
+                onPress={commands.toggleEditing}
+                variant="secondary"
+              />
+            </View>
+            <View style={styles.action}>
+              <Button fullWidth label={vm.reRecordLabel} onPress={commands.reRecord} variant="secondary" />
+            </View>
+            <View style={styles.action}>
+              <Button fullWidth label={vm.savedLabel} onPress={commands.save} disabled={!vm.canSave} />
+            </View>
+          </View>
+        </View>
       ) : (
         <>
           <PromptCard type={vm.type} prompt={vm.prompt} />
-
           {vm.phase === 'typing' ? (
             <TypedEditor vm={vm} onSubmit={commands.submitText} />
           ) : null}
-
-          {vm.phase === 'review' ? (
-            <View style={styles.stack}>
-              {vm.partialLabel ? (
-                // Not an error and not a success: part of the recording produced no words. Saying so
-                // beats letting a gap pass as a complete entry.
-                <AppText variant="caption" tone="secondary" accessibilityLiveRegion="polite">
-                  {vm.partialLabel}
-                </AppText>
-              ) : null}
-
-              {/*
-                The words come first. This step used to open on a list of extracted chores, which hid the one
-                thing the person had actually said: the transcript is the entry, the items are the app's
-                reading of it.
-              */}
-              <View style={styles.transcriptBlock}>
-                <AppText variant="caption" tone="tertiary">
-                  {vm.transcriptLabel}
-                </AppText>
-                {vm.editingTranscript ? (
-                  <TranscriptField
-                    value={vm.transcript ?? ''}
-                    onChange={commands.setTranscript}
-                    label={vm.transcriptLabel}
-                  />
-                ) : (
-                  <ScrollView
-                    style={styles.transcriptScroll}
-                    contentContainerStyle={styles.transcriptContent}
-                    showsVerticalScrollIndicator
-                    accessibilityLabel={`${vm.transcriptLabel}: ${vm.transcript ?? ''}`}
-                  >
-                    <AppText variant="body">{vm.transcript ?? ''}</AppText>
-                  </ScrollView>
-                )}
-              </View>
-
-              {vm.items.length > 0 ? (
-                <View style={styles.itemList}>
-                  {vm.items.map((item) => (
-                    <View key={item.id} style={styles.item}>
-                      <AppText variant="caption" tone="secondary">
-                        {item.timeLabel ?? ''}
-                      </AppText>
-                      <AppText variant="caption" style={styles.itemTitle} numberOfLines={2}>
-                        {item.title}
-                      </AppText>
-                      <ConfidenceBadge visible={item.lowConfidence} />
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-
-              {/*
-                Three ways out, in the order a thumb meets them: correct the words, throw the take away, keep
-                it. Save is the only filled control on the screen, because it is the one that ends the task.
-              */}
-              <View style={styles.actionsRow}>
-                <Button
-                  label={vm.editingTranscript ? vm.doneEditingLabel : vm.editLabel}
-                  onPress={commands.toggleEditing}
-                  variant="ghost"
-                />
-                <Button label={vm.reRecordLabel} onPress={commands.reRecord} variant="ghost" />
-                <View style={styles.spacer} />
-                <Button label={vm.savedLabel} onPress={commands.save} disabled={!vm.canSave} />
-              </View>
-            </View>
-          ) : (
-            // The field sits above the control, and the control sits at the foot of the sheet where a
-            // thumb reaches without shifting the phone. The order is the requirement: swapping these
-            // two is what puts the primary action in the bottom third of the screen.
-            <View style={styles.controls}>
+          {/* The field sits above the control, and the control sits at the foot of the sheet where a
+              thumb reaches without shifting the phone. The order is the requirement: swapping these
+              two is what puts the primary action in the bottom third of the screen. */}
+          <View style={styles.controls}>
               {vm.phase === 'recording' ? (
                 <RecordingField level={vm.level} />
               ) : null}
@@ -242,7 +249,6 @@ export function CheckInSheet({ vm, state, commands, visible }: CheckInSheetProps
                 />
               </View>
             </View>
-          )}
         </>
       )}
     </AppSheet>

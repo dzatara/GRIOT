@@ -94,6 +94,7 @@ export function RecordingField({ level, paused = false, size = 220 }: RecordingF
 
   const clock = useRef(new Animated.Value(0)).current;
   const presenceValue = useRef(new Animated.Value(0)).current;
+  const lastLevel = useRef(0);
   const dim = useRef(new Animated.Value(1)).current;
   const loop = useRef<Animated.CompositeAnimation | null>(null);
 
@@ -127,10 +128,20 @@ export function RecordingField({ level, paused = false, size = 220 }: RecordingF
 
   useEffect(() => {
     const clamped = Math.max(0, Math.min(1, level));
+    const rising = clamped >= lastLevel.current;
+    lastLevel.current = clamped;
 
+    /*
+     * Easing, not a constant rate.
+     *
+     * A straight ramp in both directions reads as a machine changing size. Rising, the cloud overshoots a
+     * little and settles; falling, it takes longer to leave than it did to arrive. The numbers live in
+     * FIELD.swell, so a test can hold them rather than trusting the eye.
+     */
     Animated.timing(presenceValue, {
       toValue: clamped,
-      duration: 160,
+      duration: rising ? FIELD.swell.attackMs : FIELD.swell.releaseMs,
+      easing: rising ? Easing.out(Easing.back(FIELD.swell.overshoot)) : Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
 
@@ -166,12 +177,8 @@ export function RecordingField({ level, paused = false, size = 220 }: RecordingF
         extrapolate: 'clamp' as const,
       });
 
-      // The voice swells each dot as well as the cloud, by its own gain: a shared swell reads as one object
-      // breathing, a per-dot one reads as a reaction.
-      const voiceScale = presenceValue.interpolate({
-        inputRange: [0, 1],
-        outputRange: [1, 1 + FIELD.levelGainOnSize * 0.35 * point.gain],
-      });
+      const translateX = clock.interpolate({ inputRange, outputRange: xs.map((x) => x - diameter / 2) });
+      const translateY = clock.interpolate({ inputRange, outputRange: ys.map((y) => y - diameter / 2) });
 
       return {
         key: `${index}`,
@@ -183,21 +190,9 @@ export function RecordingField({ level, paused = false, size = 220 }: RecordingF
           borderRadius: diameter / 2,
           backgroundColor: colour,
         },
-        transform: [
-          { scale: Animated.multiply(depthScale, voiceScale) },
-          {
-            translateX: clock.interpolate({
-              inputRange,
-              outputRange: xs.map((x) => x - diameter / 2),
-            }),
-          },
-          {
-            translateY: clock.interpolate({
-              inputRange,
-              outputRange: ys.map((y) => y - diameter / 2),
-            }),
-          },
-        ],
+        // Position first, then size: with the scale first the translate is multiplied by it, which drags dots
+        // toward the container's corner and is what made the swell look lopsided.
+        transform: [{ translateX }, { translateY }, { scale: depthScale }],
       };
     });
   }, [points, table, clock, presenceValue, capturing, theme.color.accent, theme.color.recording]);

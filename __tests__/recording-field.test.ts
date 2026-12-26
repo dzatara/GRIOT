@@ -285,3 +285,13 @@ describe('the refinements', () => {
     expect(FIELD.levelGainOnSize).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('the swell timing', () => {
+  it('overshoots on the way up and takes longer to leave', () => {
+    // Rising: ease-out-back overshoots and settles, which is what makes it read as a struck thing rather than
+    // a value changing. Falling: slower than the rise, because a snap back is what looks mechanical.
+    expect(FIELD.swell.overshoot).toBeGreaterThan(1);
+    expect(FIELD.swell.attackMs).toBeLessThan(FIELD.swell.releaseMs);
+    expect(FIELD.swell.attackMs).toBeGreaterThanOrEqual(150);
+  });
+});
