@@ -61,12 +61,22 @@ export interface FieldParams {
 }
 
 export const FIELD = {
-  points: 190,
-  scaleGain: 0.22,
+  /**
+   * Halved from 190 on request: at 95 the cloud still reads as a sphere but the eye can follow individual
+   * dots, and each one is doing visible work instead of crowding its neighbours.
+   */
+  points: 95,
+  /** How much the cloud grows for a full voice: this is the reaction the eye is meant to notice. */
+  scaleGain: 0.45,
   baseRadius: 0.2,
   focal: 0.42,
   dotSize: { near: 1.9, far: 0.75 },
-  levelGainOnSize: 0.5,
+  levelGainOnSize: 1,
+  /**
+   * Depth to size. A dot nearer the viewer is drawn larger than one further away — the cue that makes the
+   * cloud read as a volume rather than a flat spiral of dots. `far` is the ratio a dot at the back gets.
+   */
+  perspectiveSize: { near: 1, far: 0.42 },
   haloFrom: 0.78,
   swellGain: 0.05,
   /**
@@ -144,10 +154,24 @@ export function createLevelSmoother(
   };
 }
 
-/** How much the cloud grows for a given level. Never more than a fifth. */
+/** How much the cloud grows for a given level. */
 export function scaleFor(level: number): number {
   'worklet';
   return 1 + Math.max(0, Math.min(1, level)) * FIELD.scaleGain;
+}
+
+/**
+ * The size ratio for a dot at a given depth, 0 (back) .. 1 (front).
+ *
+ * This is the depth cue. A dot at the back is drawn at `far` of the size of one at the front, and the ratio
+ * moves with the dot as it turns: a constant size per dot, averaged over its orbit, is what made the cloud
+ * read flat.
+ */
+export function sizeFor(depth: number): number {
+  'worklet';
+  const { near, far } = FIELD.perspectiveSize;
+  const clamped = Math.max(0, Math.min(1, depth));
+  return far + clamped * (near - far);
 }
 
 /**

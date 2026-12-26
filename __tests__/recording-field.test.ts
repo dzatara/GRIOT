@@ -6,6 +6,7 @@ import {
   projectField,
   scaleFor,
   scatterFor,
+  sizeFor,
   type FieldParams,
   type FieldPoint,
 } from '../src/ui/motion/recordingField';
@@ -242,5 +243,45 @@ describe('the size the review asked for', () => {
       expect(p.size).toBeLessThanOrEqual(FIELD.randomness.size[1]);
     }
     expect(new Set(points.map((p) => p.size)).size).toBeGreaterThan(100);
+  });
+});
+
+/**
+ * The three refinements asked for after watching it on the phone.
+ *
+ * Each is a property, not a look: half the particles, size that tracks depth on the frame being drawn, and a
+ * reaction to the voice strong enough to see without being told it is happening.
+ */
+describe('the refinements', () => {
+  it('draws half as many particles as before', () => {
+    expect(FIELD.points).toBe(95);
+    expect(createField(1)).toHaveLength(95);
+  });
+
+  it('makes a near dot larger than a far one, and says how much by', () => {
+    // The cue only reads if the ratio is decisive: a 42% dot at the back against a full-size one at the front.
+    expect(sizeFor(1)).toBe(1);
+    expect(sizeFor(0)).toBeCloseTo(0.42, 5);
+    expect(sizeFor(0.5)).toBeCloseTo(0.71, 5);
+
+    // Monotonic, and clamped: depth outside 0..1 must not invert the cue.
+    let previous = 0;
+    for (let depth = 0; depth <= 1.0001; depth += 0.05) {
+      const size = sizeFor(depth);
+      expect(size).toBeGreaterThanOrEqual(previous);
+      previous = size;
+    }
+    expect(sizeFor(-1)).toBe(sizeFor(0));
+    expect(sizeFor(2)).toBe(sizeFor(1));
+  });
+
+  it('reacts to the voice harder than the old fifth', () => {
+    // The cloud used to grow 22% at full voice, which was not visible from arm's length while speaking.
+    expect(scaleFor(0)).toBe(1);
+    expect(scaleFor(1)).toBeCloseTo(1 + FIELD.scaleGain, 5);
+    expect(FIELD.scaleGain).toBeGreaterThanOrEqual(0.4);
+
+    // And each dot swells by its own gain on top of that, so the reaction is not one object breathing.
+    expect(FIELD.levelGainOnSize).toBeGreaterThanOrEqual(1);
   });
 });

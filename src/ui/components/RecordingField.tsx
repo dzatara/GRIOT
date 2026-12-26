@@ -3,7 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { useT } from '../i18n/useT';
 import { useTheme } from '../theme/useTheme';
-import { createField, FIELD, presence, type FieldPoint } from '../motion/recordingField';
+import { createField, FIELD, presence, sizeFor, type FieldPoint } from '../motion/recordingField';
 
 /**
  * The recording field, drawn with React Native's own views.
@@ -18,7 +18,12 @@ import { createField, FIELD, presence, type FieldPoint } from '../motion/recordi
  * - **Every dot's arc is precomputed once.** One rotation at the field's speed is sampled into a table of
  *   positions; each dot interpolates along that table from a single shared clock. The animation runs on the
  *   native driver, so the JS thread stays free while the app records and parses a transcript.
- * - **One clock, 190 interpolations.** No per-frame `setValue`, no re-render while it turns.
+ * - **One dot per projection step.** 95 dots, halved from 190: the cloud still reads as a sphere, but each
+ *   dot is now big enough to follow, and its size changes as the cloud turns.
+ * - **Size is depth, frame by frame.** A dot is drawn at the front's size and scaled down by its own depth on
+ *   that frame, so a dot at the back is visibly smaller than one in front. Older builds gave every dot one
+ *   size — the average of its orbit — which is why the field read as flat.
+ * - **One clock, 95 interpolations.** No per-frame `setValue`, no narrating re-render while it turns.
  * - **Depth as two layers.** Near dots sit in a brighter layer than far ones; that, plus per-dot size, is
  *   the 3D cue. Per-dot alpha would need a re-render every frame, which is what this avoids.
  * - **Colour is state, not animation.** Red while capturing, blue when quiet: one re-render per crossing.
@@ -140,6 +145,9 @@ export function RecordingField({ level, paused = false, size = 220 }: RecordingF
 
   const dots = useMemo(() => {
     const colour = capturing ? theme.color.recording : theme.color.accent;
+    // Every dot is laid out at the front's size; depth scales it down frame by frame. One base size keeps the
+    // per-frame scale comparable between dots, which is what makes near-versus-far legible at a glance.
+    const baseDiameter = FIELD.dotSize.near * 2;
 
     return points.map((point, index) => {
       const xs = table.xs[index] ?? [];
@@ -148,37 +156,51 @@ export function RecordingField({ level, paused = false, size = 220 }: RecordingF
       const meanDepth = depths.length
         ? depths.reduce((total, depth) => total + depth, 0) / depths.length
         : 0.5;
-      const diameter =
-        FIELD.dotSize.far + meanDepth * (FIELD.dotSize.near - FIELD.dotSize.far);
       const inputRange = xs.map((_, frame) => frame);
+      const diameter = baseDiameter * point.size;
+
+      // Size follows depth on the frame being drawn, not on average. This is the 3D cue.
+      const depthScale = clock.interpolate({
+        inputRange,
+        outputRange: depths.map((depth) => sizeFor(depth)),
+        extrapolate: 'clamp' as const,
+      });
+
+      // The voice swells each dot as well as the cloud, by its own gain: a shared swell reads as one object
+      // breathing, a per-dot one reads as a reaction.
+      const voiceScale = presenceValue.interpolate({
+        inputRange: [0, 1],
+        outputRange: [1, 1 + FIELD.levelGainOnSize * 0.35 * point.gain],
+      });
 
       return {
         key: `${index}`,
         near: meanDepth > 0.5,
         style: {
           position: 'absolute' as const,
-          width: diameter * 2,
-          height: diameter * 2,
-          borderRadius: diameter,
+          width: diameter,
+          height: diameter,
+          borderRadius: diameter / 2,
           backgroundColor: colour,
         },
         transform: [
+          { scale: Animated.multiply(depthScale, voiceScale) },
           {
             translateX: clock.interpolate({
               inputRange,
-              outputRange: xs.map((x) => x - diameter),
+              outputRange: xs.map((x) => x - diameter / 2),
             }),
           },
           {
             translateY: clock.interpolate({
               inputRange,
-              outputRange: ys.map((y) => y - diameter),
+              outputRange: ys.map((y) => y - diameter / 2),
             }),
           },
         ],
       };
     });
-  }, [points, table, clock, capturing, theme.color.accent, theme.color.recording]);
+  }, [points, table, clock, presenceValue, capturing, theme.color.accent, theme.color.recording]);
 
   const nearDots = dots.filter((dot) => dot.near);
   const farDots = dots.filter((dot) => !dot.near);
