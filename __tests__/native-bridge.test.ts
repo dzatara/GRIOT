@@ -117,3 +117,55 @@ describe('the transcriber the app calls', () => {
     expect(transcriber.engines).toContain('platform:ios:siri');
   });
 });
+
+/**
+ * The model download is a wait, not a failure.
+ *
+ * The engine used to refuse with "the on-device model still needs its one-time download" and nothing in the app
+ * ever called downloadModel: on a new phone the first check-in could not succeed, and no amount of recording
+ * helped. The download now happens where the engine is asked to work, once per process.
+ */
+describe('the one-time model download', () => {
+  it('downloads the model and then transcribes, instead of giving up', async () => {
+    let available = false;
+    let downloads = 0;
+
+    const fake: NativeSpeechBridge = {
+      capabilities: async () => ({
+        available,
+        downloadable: !available,
+        supportsOnDevice: true,
+        authorised: true,
+      }),
+      requestAuthorization: async () => 'authorised',
+      downloadModel: async () => {
+        downloads += 1;
+        available = true;
+        return true;
+      },
+      transcribeFile: async () => ({ text: 'Call the studio about the mix' }),
+    };
+
+    const result = await createNativePlatformSpeech('android', fake)!.transcribeFile('seg-0.m4a', 'en');
+    expect(downloads).toBe(1);
+    expect(result.text).toBe('Call the studio about the mix');
+  });
+
+  it('tries the download only once, so a failure does not repeat on every check-in', async () => {
+    let downloads = 0;
+    const fake: NativeSpeechBridge = {
+      capabilities: async () => ({ available: false, downloadable: true, supportsOnDevice: true, authorised: true }),
+      requestAuthorization: async () => 'authorised',
+      downloadModel: async () => {
+        downloads += 1;
+        return true;
+      },
+      transcribeFile: async () => ({ text: 'never' }),
+    };
+
+    const speech = createNativePlatformSpeech('android', fake)!;
+    await expect(speech.transcribeFile('seg-0.m4a', 'en')).rejects.toThrow(/download/i);
+    await expect(speech.transcribeFile('seg-1.m4a', 'en')).rejects.toThrow(/download/i);
+    expect(downloads).toBe(1);
+  });
+});

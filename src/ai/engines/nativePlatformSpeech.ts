@@ -43,6 +43,9 @@ export function createNativePlatformSpeech(
   const name =
     platform === 'ios' ? 'platform:ios:siri' : platform === 'android' ? 'platform:android:mlkit' : `platform:${platform}`;
 
+  // One download attempt per process: retrying a download on every check-in would be worse than failing once.
+  let downloadAttempted = false;
+
   return {
     name,
     languages: ['en', 'fr'],
@@ -51,11 +54,26 @@ export function createNativePlatformSpeech(
     usesNetwork: false,
 
     async transcribeFile(file, language) {
-      const capabilities = await bridge.capabilities();
+      let capabilities = await bridge.capabilities();
+
+      /*
+       * The model is downloaded on first use, not compiled in. That download used to be a dead end: the engine
+       * refused with "the on-device model still needs its one-time download" and nothing in the app ever called
+       * downloadModel, so a first check-in on a new phone could never succeed. A one-time download is a wait,
+       * not a failure, so it happens here — once per process — and the transcription then proceeds.
+       */
+      if (!capabilities.available && capabilities.downloadable && bridge.downloadModel && !downloadAttempted) {
+        downloadAttempted = true;
+        try {
+          await bridge.downloadModel();
+          capabilities = await bridge.capabilities();
+        } catch {
+          // Keep the original capabilities: the reason below says more than the download's own error did.
+        }
+      }
 
       if (!capabilities.available) {
-        // The one-time model download is a "not yet", not a "no": say which, so the UI can offer a
-        // progress state instead of an error.
+        // A missing model is a "not yet", not a "no": say which, so the UI can offer a wait instead of an error.
         const reason = capabilities.downloadable
           ? 'the on-device model still needs its one-time download'
           : (capabilities.reason ?? 'the platform recogniser is unavailable');

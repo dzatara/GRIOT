@@ -43,7 +43,8 @@
             "minSdkVersion": 26,
             "buildArchs": [
               "arm64-v8a"
-            ]
+            ],
+            "extraProguardRules": "## ML Kit (speech recognition)\n# MlKitInitProvider instantiates this registrar by name at app start. R8 kept the class but removed its\n# no-arg constructor, so every ML Kit call failed with \"ML Kit speech recognition is unavailable\" while the\n# audio, the model and the code were all fine: ComponentDiscovery: NoSuchMethodException:\n# CommonComponentRegistrar.<init> [] . Keep the reflection surface, not just the classes.\n-keep class com.google.mlkit.** { *; }\n-keep class com.google.android.gms.internal.mlkit_** { *; }\n-keepclassmembers class * implements com.google.mlkit.common.internal.MlKitComponentRegistrar {\n    public <init>(...);\n}\n-dontwarn com.google.mlkit.**"
           }
         }
       ],
