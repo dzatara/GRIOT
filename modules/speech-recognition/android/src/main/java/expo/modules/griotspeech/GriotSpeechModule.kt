@@ -199,7 +199,8 @@ class GriotSpeechModule : Module() {
             Log.i(
               TAG,
               "decoded pcm bytes=${result.file.length()} rate=${result.sourceRate}->16000 " +
-                "channels=${result.channels} samples=${result.samples} ms=${result.millis}"
+                "channels=${result.channels} samples=${result.samples} ms=${result.millis} " +
+                "peak=${result.peak}/${Short.MAX_VALUE} rms=${result.rms}"
             )
           }
 

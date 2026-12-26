@@ -31,6 +31,10 @@ object PcmDecoder {
     val channels: Int,
     val samples: Int,
     val millis: Long,
+    /** Peak absolute sample, 0..32767. A microphone that captured nothing shows up here as a zero. */
+    val peak: Int,
+    /** Root mean square, 0..32767: how loud the take is overall, not just its loudest moment. */
+    val rms: Int,
   )
 
   /**
@@ -110,12 +114,25 @@ object PcmDecoder {
     target.writeBytes(resampled)
 
     val samples = resampled.size / BYTES_PER_SAMPLE
+    // Measured on the samples we are about to hand over, not on the source: this is what the recogniser hears.
+    var peak = 0
+    var sumSquares = 0.0
+    for (index in 0 until samples) {
+      val value = readSample(resampled, index)
+      val magnitude = kotlin.math.abs(value)
+      if (magnitude > peak) peak = magnitude
+      sumSquares += value.toDouble() * value.toDouble()
+    }
+    val rms = if (samples == 0) 0 else kotlin.math.sqrt(sumSquares / samples).toInt()
+
     return Result(
       file = target,
       sourceRate = sourceRate,
       channels = channels,
       samples = samples,
       millis = if (SAMPLE_RATE == 0) 0 else samples * 1000L / SAMPLE_RATE,
+      peak = peak,
+      rms = rms,
     )
   }
 
