@@ -175,10 +175,37 @@ class GriotSpeechModule : Module() {
         }
 
         var audio: AudioSource? = null
+        var decoded: File? = null
         try {
           val file = File(path)
           Log.i(TAG, "transcribeFile ${describe(file)} lang=$language")
-          audio = AudioSource.fromFile(file)
+
+          /*
+           * The recogniser is handed PCM, always.
+           *
+           * `AudioSource.fromFile` derives its audio format from the extension, and on the Pixel that produced
+           * a stream the engine could not turn into words: ERROR_TYPE_NO_SPEECH_DETECTED on 71 KB of 16 kHz
+           * mono AAC after 40 audio-level frames. Decoding here means the engine always receives the one
+           * format every recogniser reads, whatever container the recorder wrote.
+           */
+          val recognised: File
+          if (file.extension.equals("wav", ignoreCase = true)) {
+            decoded = null
+            recognised = file
+          } else {
+            val cacheDir = (appContext.reactContext ?: throw IllegalStateException("no Android context")).cacheDir
+            val target = File(cacheDir, "griotspeech-${System.currentTimeMillis()}.wav")
+            val result = WavTranscoder.toFile(file, target)
+            decoded = target
+            recognised = target
+            Log.i(
+              TAG,
+              "decoded wav bytes=${result.wav.length()} rate=${result.sourceRate}->16000 " +
+                "channels=${result.channels} samples=${result.samples} ms=${result.ms}"
+            )
+          }
+
+          audio = AudioSource.fromFile(recognised)
           Log.i(
             TAG,
             "audioSource mode=${audio.mode} encoding=${audio.audioFormat.encoding} " +
@@ -222,6 +249,7 @@ class GriotSpeechModule : Module() {
                 Log.e(
                   TAG,
                   "error code=${e.errorCode} aiCoreType=${e.aiCoreErrorType} aiCoreCode=${e.aiCoreErrorCode} " +
+                    "peakLevel=$peakLevel " +
                     "msg=${e.message}"
                 )
                 val reason = e.message ?: "Recognition failed"
@@ -233,8 +261,9 @@ class GriotSpeechModule : Module() {
         } catch (error: Throwable) {
           promise.reject("E_TRANSCRIBE", error.message ?: "Transcription failed", error)
         } finally {
-          // One descriptor per check-in would leak otherwise.
+          // One leak per check-in otherwise: the decoded WAV is only needed for the length of the recognition.
           audio?.close()
+          decoded?.delete()
         }
       }
     }
