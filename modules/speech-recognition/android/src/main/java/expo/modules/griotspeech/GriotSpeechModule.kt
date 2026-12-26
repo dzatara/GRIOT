@@ -181,27 +181,25 @@ class GriotSpeechModule : Module() {
           Log.i(TAG, "transcribeFile ${describe(file)} lang=$language")
 
           /*
-           * The recogniser is handed PCM, always.
+           * The recogniser is handed raw PCM named `.pcm`, always.
            *
-           * `AudioSource.fromFile` derives its audio format from the extension, and on the Pixel that produced
-           * a stream the engine could not turn into words: ERROR_TYPE_NO_SPEECH_DETECTED on 71 KB of 16 kHz
-           * mono AAC after 40 audio-level frames. Decoding here means the engine always receives the one
-           * format every recogniser reads, whatever container the recorder wrote.
+           * `AudioSource.fromFile` derives its format from the file name: only `raw` and `pcm` become 16-bit PCM;
+           * every other extension gets a "compressed" label this build refuses with NO_SPEECH_DETECTED - after a
+           * decode that had already produced 10.5 s of correct audio. The decode itself lives in PcmDecoder.
            */
           val recognised: File
-          if (file.extension.equals("wav", ignoreCase = true)) {
-            decoded = null
+          if (file.extension.equals("pcm", ignoreCase = true) || file.extension.equals("raw", ignoreCase = true)) {
             recognised = file
           } else {
             val cacheDir = (appContext.reactContext ?: throw IllegalStateException("no Android context")).cacheDir
-            val target = File(cacheDir, "griotspeech-${System.currentTimeMillis()}.wav")
-            val result = WavTranscoder.toFile(file, target)
+            val target = File(cacheDir, "griotspeech-${System.currentTimeMillis()}.pcm")
+            val result = PcmDecoder.decode(file, target)
             decoded = target
             recognised = target
             Log.i(
               TAG,
-              "decoded wav bytes=${result.wav.length()} rate=${result.sourceRate}->16000 " +
-                "channels=${result.channels} samples=${result.samples} ms=${result.ms}"
+              "decoded pcm bytes=${result.file.length()} rate=${result.sourceRate}->16000 " +
+                "channels=${result.channels} samples=${result.samples} ms=${result.millis}"
             )
           }
 

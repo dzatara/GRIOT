@@ -5,32 +5,39 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.RandomAccessFile
 
 /**
- * Decodes a recorded file to 16 kHz mono 16-bit PCM in a WAV container.
+ * Decodes a recorded file into raw 16 kHz mono 16-bit PCM.
  *
- * Why this exists: ML Kit's `AudioSource.fromFile` decides its audio format from the file's *extension* -
- * `raw`/`pcm` become PCM_16BIT, anything else becomes a single "compressed" constant. On the Pixel that
- * constant produced `ERROR_TYPE_NO_SPEECH_DETECTED` on a file we know contained speech (71 KB of MP4/AAC at
- * 16 kHz mono, and the recogniser emitted 40 audio-level frames before giving up).
+ * Two facts decided this design, both read off the device rather than from documentation:
  *
- * Decoding here means the recogniser is always handed the one format every engine on both platforms accepts,
- * whatever the recorder produced. It also means the platform's own decoder does the work, so no extra
- * dependency is added for it.
+ * 1. ML Kit's `AudioSource.fromFile` chooses its audio format from the file *extension*, not from the bytes.
+ *    Only `raw` and `pcm` map to 16-bit PCM; every other extension - `.m4a`, and to our cost `.wav` too - gets
+ *    one generic "compressed" label that this build refuses with `ERROR_TYPE_NO_SPEECH_DETECTED`.
+ * 2. The AAC in our own recordings decodes perfectly with MediaCodec: a 10.5 s take became 337,964 bytes of
+ *    PCM at 16 kHz mono before the recogniser was even asked.
+ *
+ * So the recogniser is handed a file named `.pcm` containing headerless samples, and the decode happens here.
+ * That keeps the recorder free to write whatever suits it and leaves no format question at the boundary.
  */
-object WavTranscoder {
-  private const val TARGET_RATE = 16_000
+object PcmDecoder {
+  private const val SAMPLE_RATE = 16_000
   private const val BYTES_PER_SAMPLE = 2
   private const val TIMEOUT_US = 10_000L
 
-  data class Result(val wav: File, val sourceRate: Int, val channels: Int, val samples: Int, val ms: Long)
+  data class Result(
+    val file: File,
+    val sourceRate: Int,
+    val channels: Int,
+    val samples: Int,
+    val millis: Long,
+  )
 
   /**
-   * Writes [target] from [source]. Returns what it found on the way, so the caller can log a decode that
-   * produced no samples instead of silently handing over an empty file.
+   * Writes [target] from [source], and reports what it found on the way: a decode that yields no samples must
+   * say so at the boundary rather than hand the recogniser an empty file.
    */
-  fun toFile(source: File, target: File): Result {
+  fun decode(source: File, target: File): Result {
     val extractor = MediaExtractor()
     extractor.setDataSource(source.absolutePath)
 
@@ -80,21 +87,17 @@ object WavTranscoder {
         }
 
         val outputIndex = codec.dequeueOutputBuffer(info, TIMEOUT_US)
-        when {
-          outputIndex >= 0 -> {
-            val buffer = codec.getOutputBuffer(outputIndex)
-            if (buffer != null && info.size > 0) {
-              val chunk = ByteArray(info.size)
-              buffer.position(info.offset)
-              buffer.limit(info.offset + info.size)
-              buffer.get(chunk)
-              decoded.write(chunk)
-            }
-            codec.releaseOutputBuffer(outputIndex, false)
-            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
+        if (outputIndex >= 0) {
+          val buffer = codec.getOutputBuffer(outputIndex)
+          if (buffer != null && info.size > 0) {
+            val chunk = ByteArray(info.size)
+            buffer.position(info.offset)
+            buffer.limit(info.offset + info.size)
+            buffer.get(chunk)
+            decoded.write(chunk)
           }
-          outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> Unit
-          else -> Unit
+          codec.releaseOutputBuffer(outputIndex, false)
+          if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
         }
       }
     } finally {
@@ -103,22 +106,20 @@ object WavTranscoder {
       runCatching { extractor.release() }
     }
 
-    val pcm = decoded.toByteArray()
-    val downmixed = toMono(pcm, channels)
-    val resampled = resample(downmixed, sourceRate, TARGET_RATE)
-    writeWav(target, resampled, TARGET_RATE)
+    val resampled = resample(toMono(decoded.toByteArray(), channels), sourceRate, SAMPLE_RATE)
+    target.writeBytes(resampled)
 
     val samples = resampled.size / BYTES_PER_SAMPLE
     return Result(
-      wav = target,
+      file = target,
       sourceRate = sourceRate,
       channels = channels,
       samples = samples,
-      ms = if (TARGET_RATE == 0) 0 else samples * 1000L / TARGET_RATE,
+      millis = if (SAMPLE_RATE == 0) 0 else samples * 1000L / SAMPLE_RATE,
     )
   }
 
-  /** Averages interleaved channels down to one: the recogniser takes mono, and picking channel 0 loses half. */
+  /** Averages interleaved channels down to one: the recogniser takes mono, and dropping channel 0 loses half. */
   private fun toMono(pcm: ByteArray, channels: Int): ByteArray {
     if (channels <= 1) return pcm
     val frames = pcm.size / (BYTES_PER_SAMPLE * channels)
@@ -127,9 +128,7 @@ object WavTranscoder {
     for (frame in 0 until frames) {
       var total = 0
       for (channel in 0 until channels) {
-        val offset = (frame * channels + channel) * BYTES_PER_SAMPLE
-        val sample = ((pcm[offset + 1].toInt() shl 8) or (pcm[offset].toInt() and 0xFF)).toShort().toInt()
-        total += sample
+        total += readSample(pcm, frame * channels + channel)
       }
       val mixed = (total / channels).toShort()
       out[destination] = (mixed.toInt() and 0xFF).toByte()
@@ -139,10 +138,11 @@ object WavTranscoder {
     return out
   }
 
-  /** Linear resampling. The model wants 16 kHz; a 44.1 kHz recording would otherwise be read at the wrong speed. */
+  /** Linear resampling: a 44.1 kHz take read as 16 kHz would play at the wrong speed, and nothing would parse. */
   private fun resample(pcm: ByteArray, fromRate: Int, toRate: Int): ByteArray {
     if (fromRate == toRate || fromRate <= 0) return pcm
     val inputFrames = pcm.size / BYTES_PER_SAMPLE
+    if (inputFrames == 0) return pcm
     val outputFrames = (inputFrames.toLong() * toRate / fromRate).toInt()
     val out = ByteArray(outputFrames * BYTES_PER_SAMPLE)
 
@@ -164,41 +164,5 @@ object WavTranscoder {
     val offset = index * BYTES_PER_SAMPLE
     if (offset + 1 >= pcm.size) return 0
     return ((pcm[offset + 1].toInt() shl 8) or (pcm[offset].toInt() and 0xFF)).toShort().toInt()
-  }
-
-  /** A canonical 44-byte WAV header, then the samples. Mono, 16-bit, little-endian. */
-  private fun writeWav(file: File, pcm: ByteArray, rate: Int) {
-    RandomAccessFile(file, "rw").use { out ->
-      out.setLength(0)
-      val dataSize = pcm.size
-      val byteRate = rate * BYTES_PER_SAMPLE
-
-      fun writeAscii(value: String) = out.write(value.toByteArray(Charsets.US_ASCII))
-      fun writeIntLE(value: Int) {
-        out.write(value and 0xFF)
-        out.write((value shr 8) and 0xFF)
-        out.write((value shr 16) and 0xFF)
-        out.write((value shr 24) and 0xFF)
-      }
-      fun writeShortLE(value: Int) {
-        out.write(value and 0xFF)
-        out.write((value shr 8) and 0xFF)
-      }
-
-      writeAscii("RIFF")
-      writeIntLE(36 + dataSize)
-      writeAscii("WAVE")
-      writeAscii("fmt ")
-      writeIntLE(16)
-      writeShortLE(1) // PCM
-      writeShortLE(1) // mono
-      writeIntLE(rate)
-      writeIntLE(byteRate)
-      writeShortLE(BYTES_PER_SAMPLE)
-      writeShortLE(16)
-      writeAscii("data")
-      writeIntLE(dataSize)
-      out.write(pcm)
-    }
   }
 }

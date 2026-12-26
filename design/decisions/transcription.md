@@ -80,3 +80,23 @@ own audio capture for the microphone), and we do not need the network for the de
   did it not transcribe?" has an answer.
 - A configured-but-wrong endpoint falls back silently. Right for the recording, wrong for the wallet:
   settings must show the last failure (F-21).
+
+## What Android actually required (18 Dec 2026, from the device)
+
+Three failures in a row had the same symptom and three different causes. The last two are worth recording
+because neither is in the vendor's documentation:
+
+1. **R8 removed ML Kit's reflection surface.** Release builds minify. `MlKitInitProvider` instantiates
+   `CommonComponentRegistrar` by name at app start; R8 kept the class and dropped its no-arg constructor, so
+   initialisation failed and every call answered "ML Kit speech recognition is unavailable". Keep rules for
+   `com.google.mlkit.**` and the registrar's constructor fixed it. Any release build of this app needs them.
+
+2. **`AudioSource.fromFile` reads the file *extension*, not the bytes.** Its bytecode takes
+   `File.getName()`, splits at the last `.`, lowercases, and returns `ENCODING_PCM_16BIT` only when the result
+   is exactly `raw` or `pcm`; everything else gets one generic "compressed" constant. Our `.m4a` recordings
+   were therefore never decoded, and — this is the part that cost an extra build — neither was a `.wav` we
+   produced ourselves, because `wav` is not `pcm`.
+
+The route that works is therefore: decode with `MediaExtractor` + `MediaCodec`, downmix to mono by averaging,
+resample to 16 kHz when needed, and write **headerless samples to a file named `.pcm`**. That is what the
+recogniser expects, and it is now what it is always given, whatever container the recorder wrote.
